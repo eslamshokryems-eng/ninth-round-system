@@ -22,6 +22,7 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/memberships", label: "Memberships" },
   { href: "/expiring", label: "Expiring" },
   { href: "/trainers", label: "Trainers" },
+  { href: "/challenges", label: "Competitions" },
   { href: "/hr", label: "HR" },
   { href: "/reports", label: "Reports" },
   { href: "/profile", label: "Profile" },
