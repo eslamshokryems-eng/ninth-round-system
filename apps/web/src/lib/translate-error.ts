@@ -16,6 +16,7 @@ const ERROR_CODE_TO_MESSAGE: Record<string, string> = {
   RECEIPT_NUMBER_REQUIRED: "Enter the receipt number.",
   INVALID_PRICE: "Price cannot be negative.",
   INVALID_DISCOUNT: "Discount must be between 0 and the price.",
+  INVALID_START_DATE: "Enter a valid start date.",
   PHONE_ALREADY_REGISTERED: "This phone number is already registered to another member.",
   RECEIPT_NUMBER_TAKEN: "This receipt number has already been used.",
   ACTIVE_MEMBERSHIP_OF_TYPE_EXISTS: "This member already has an active membership of this type.",

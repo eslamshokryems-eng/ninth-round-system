@@ -22,7 +22,18 @@ export class RenewMembershipUseCase implements UseCase<RenewMembershipInput, Ren
     if (input.discount < 0 || input.discount > input.price) {
       return err(domainError("INVALID_DISCOUNT", "Discount must be between 0 and the price."));
     }
+    if (input.startDate != null && !isCalendarDate(input.startDate)) {
+      return err(domainError("INVALID_START_DATE", "Start date must be a valid date (YYYY-MM-DD)."));
+    }
 
     return this.renewals.renew(input);
   }
+}
+
+/** YYYY-MM-DD that is a real calendar date (rejects e.g. 2026-02-30). Any past or future date is allowed. */
+function isCalendarDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [y = 0, m = 0, d = 0] = value.split("-").map(Number);
+  const date = new Date(Date.UTC(y, m - 1, d));
+  return date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d;
 }

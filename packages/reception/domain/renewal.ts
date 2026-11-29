@@ -12,6 +12,8 @@ export interface RenewMembershipInput {
   sessionCount: number | null;
   programType: ProgramType | null;
   soldBy: string | null;
+  /** Renew / Upgrade start date chosen by Reception (YYYY-MM-DD, any date). Omitted = server rule: greatest(current end date, today). */
+  startDate?: string | null;
 }
 
 export interface RenewMembershipOutput {

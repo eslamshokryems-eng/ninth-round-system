@@ -93,6 +93,7 @@ const ictx = await browser.newContext({ viewport: { width: 390, height: 844 }, u
 await ictx.addInitScript(() => { delete window.PushManager; });
 const ip = await ictx.newPage(); await login(ip, { email: "sales1@9thround.local" });
 await ip.goto(`${BASE}/sales`, { waitUntil: "networkidle" });
+await ip.getByTestId("push-reminders").waitFor({ timeout: 20000 }).catch(() => {}); // the toggle renders after auth bootstrap
 note("W05 iPhone in Safari (not installed): shows 'Add to Home Screen' guidance instead of a broken button",
   await ip.getByTestId("push-ios-install").isVisible().catch(() => false) && !(await ip.getByTestId("push-enable").isVisible().catch(() => false)));
 const hctx = await browser.newContext({ viewport: { width: 390, height: 844 }, userAgent: IPHONE_UA });
@@ -100,10 +101,13 @@ await hctx.grantPermissions(["notifications"], { origin: BASE });
 await hctx.addInitScript(stub("https://web.push.apple.com/e2e-iphone", "Object.defineProperty(navigator, 'standalone', { get: () => true });"));
 const hp = await hctx.newPage(); await login(hp, { email: "sales1@9thround.local" });
 await hp.goto(`${BASE}/sales`, { waitUntil: "networkidle" });
-await hp.getByTestId("push-enable").click().catch(() => {}); await hp.waitForTimeout(2500);
+await hp.getByTestId("push-enable").waitFor({ timeout: 20000 }).catch(() => {});
+await hp.getByTestId("push-enable").click().catch(() => {});
+await hp.getByTestId("push-disable").waitFor({ timeout: 15000 }).catch(() => {}); await hp.waitForTimeout(500);
 note("W06 iPhone Home Screen app (iOS 16.4+): device registered (platform ios)",
   sql(`select platform||'/'||(revoked_at is null) from push_subscriptions where endpoint like '%e2e-iphone'`).trim() === "ios/true");
-await hp.getByTestId("push-disable").click().catch(() => {}); await hp.waitForTimeout(2000);
+await hp.getByTestId("push-disable").click().catch(() => {});
+await hp.getByTestId("push-enable").waitFor({ timeout: 15000 }).catch(() => {}); await hp.waitForTimeout(500);
 note("W07 'Turn off' revokes this device only", sql(`select string_agg(right(endpoint,7)||':'||(revoked_at is not null), ',' order by endpoint) from push_subscriptions`).trim() === "android:false,-iphone:true");
 
 // ===== service worker shows a pushed notification (full Chromium, new headless: DevTools push delivery) =====

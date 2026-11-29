@@ -55,4 +55,29 @@ describe("RenewMembershipUseCase", () => {
 
     expect(result.isErr && result.error.code).toBe("RECEIPT_NUMBER_TAKEN");
   });
+
+  it("passes a manual start date (any date, past or future) through to the repository", async () => {
+    for (const startDate of ["2026-01-15", "2027-06-30"]) {
+      const repo = fakeRenewalRepository();
+      const result = await new RenewMembershipUseCase(repo).execute(buildRenewMembershipInput({ startDate }));
+      expect(result.isOk).toBe(true);
+      expect(repo.lastInput?.startDate).toBe(startDate);
+    }
+  });
+
+  it("keeps the server rule when no start date is given", async () => {
+    const repo = fakeRenewalRepository();
+    const result = await new RenewMembershipUseCase(repo).execute(buildRenewMembershipInput());
+    expect(result.isOk).toBe(true);
+    expect(repo.lastInput?.startDate ?? null).toBeNull();
+  });
+
+  it("rejects a malformed or impossible start date before hitting the repository", async () => {
+    for (const startDate of ["2026-02-30", "29/11/2026", "2026-13-01", "abc"]) {
+      const repo = fakeRenewalRepository();
+      const result = await new RenewMembershipUseCase(repo).execute(buildRenewMembershipInput({ startDate }));
+      expect(result.isErr && result.error.code).toBe("INVALID_START_DATE");
+      expect(repo.lastInput).toBeNull();
+    }
+  });
 });

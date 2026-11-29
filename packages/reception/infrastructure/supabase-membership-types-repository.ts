@@ -10,7 +10,7 @@ export class SupabaseMembershipTypesRepository implements MembershipTypesReposit
   async listActive(): Promise<Result<MembershipType[]>> {
     const { data, error } = await this.client
       .from("membership_types")
-      .select("id, name, duration_days, price")
+      .select("id, name, duration_days, price, upgrade_only")
       .eq("is_active", true)
       .order("duration_days", { ascending: true });
 
@@ -24,6 +24,7 @@ export class SupabaseMembershipTypesRepository implements MembershipTypesReposit
         name: row.name,
         durationDays: row.duration_days,
         price: Number(row.price),
+        upgradeOnly: row.upgrade_only === true,
       })),
     );
   }

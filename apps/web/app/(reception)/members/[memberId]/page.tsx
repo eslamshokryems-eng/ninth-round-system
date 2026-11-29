@@ -85,6 +85,8 @@ export default function MemberDetailPage() {
   const [renewTypeId, setRenewTypeId] = useState<string | null>(null);
   const [renewReceiptNumber, setRenewReceiptNumber] = useState("");
   const [renewPriceText, setRenewPriceText] = useState("");
+  /** "" = not edited yet -> the field shows (and submits) the automatic start date. */
+  const [renewStartDate, setRenewStartDate] = useState("");
   const [renewDiscountText, setRenewDiscountText] = useState("0");
   const [renewPaymentMethod, setRenewPaymentMethod] = useState<PaymentMethod | null>(null);
   const [renewError, setRenewError] = useState<string | null>(null);
@@ -124,6 +126,7 @@ export default function MemberDetailPage() {
   const [upgradeTypeId, setUpgradeTypeId] = useState<string | null>(null);
   const [upgradePriceText, setUpgradePriceText] = useState("");
   const [upgradeDiscountText, setUpgradeDiscountText] = useState("0");
+  const [upgradeStartDate, setUpgradeStartDate] = useState("");
   const [upgradeReceiptNumber, setUpgradeReceiptNumber] = useState("");
   const [upgradePaymentMethod, setUpgradePaymentMethod] = useState<PaymentMethod | null>(null);
   const [upgradeSalesPerson, setUpgradeSalesPerson] = useState<StaffCandidate | null>(null);
@@ -178,7 +181,9 @@ export default function MemberDetailPage() {
 
   useEffect(() => {
     void (async () => {
-      const result = await getReceptionModule().listMembershipTypes.execute();
+      // includeUpgradeOnly: the Upgrade list needs Upgrade-only packages (e.g. "2 months"); Renew / Add Package use
+      // standardMembershipTypes below, which hides them.
+      const result = await getReceptionModule().listMembershipTypes.execute({ includeUpgradeOnly: true });
       if (result.isOk) setMembershipTypes(result.value);
     })();
   }, []);
@@ -241,6 +246,7 @@ export default function MemberDetailPage() {
       sessionCount: renewWantsCoach && renewSessionCountText.trim() ? Number(renewSessionCountText) : null,
       programType: renewProgramType,
       soldBy: renewSalesPerson.profileId,
+      startDate: renewStartIso,
     });
 
     setIsRenewing(false);
@@ -252,6 +258,7 @@ export default function MemberDetailPage() {
 
     setRenewSuccess(`Renewed — new membership ${result.value.membershipNumber}, valid until ${result.value.endDate}.`);
     setIsRenewOpen(false);
+    setRenewStartDate("");
     setRenewWantsCoach(false);
     setRenewCoach(null);
     setRenewSessionCountText("");
@@ -319,21 +326,31 @@ export default function MemberDetailPage() {
   const currentMembershipType = activeMembership
     ? (membershipTypes.find((t) => t.name === activeMembership.membershipTypeName) ?? null)
     : null;
+  /** Renew and Add Package never offer Upgrade-only packages. */
+  const standardMembershipTypes = membershipTypes.filter((t) => !t.upgradeOnly);
   const eligibleUpgradeTypes = currentMembershipType
     ? membershipTypes.filter((t) => t.durationDays > currentMembershipType.durationDays)
     : [];
   const selectedUpgradeType = membershipTypes.find((t) => t.id === upgradeTypeId) ?? null;
 
-  /** Preview only — mirrors renew_membership()'s own start_date/end_date arithmetic exactly (greatest(current end date, today) + new duration_days), so this matches what the server actually computes on submit. */
+  // Start / end dates for Renew and Upgrade. Pure calendar-date arithmetic on YYYY-MM-DD strings (no time-zone
+  // conversion). The start date is editable (any date); untouched, it is renew_membership()'s own rule:
+  // greatest(current active end date, today). End = start + the package's duration_days, as on the server.
+  const now = new Date();
+  const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const autoStartIso = activeMembership && activeMembership.endDate > todayIso ? activeMembership.endDate : todayIso;
+  const renewStartIso = renewStartDate || autoStartIso;
+  const upgradeStartIso = upgradeStartDate || autoStartIso;
+  const renewType = standardMembershipTypes.find((t) => t.id === renewTypeId) ?? null;
+  function addDaysIso(startIso: string, days: number): string | null {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(startIso)) return null;
+    const [y = 0, m = 1, d = 1] = startIso.split("-").map(Number);
+    return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+  }
+  /** Preview only — same arithmetic as renew_membership() with the chosen start date. */
   function computeUpgradeNewExpiry(): string | null {
     if (!activeMembership || !selectedUpgradeType) return null;
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const currentEnd = new Date(activeMembership.endDate);
-    const startDate = currentEnd.getTime() > today.getTime() ? currentEnd : today;
-    const newEnd = new Date(startDate);
-    newEnd.setDate(newEnd.getDate() + selectedUpgradeType.durationDays);
-    return newEnd.toISOString().slice(0, 10);
+    return addDaysIso(upgradeStartIso, selectedUpgradeType.durationDays);
   }
 
   /**
@@ -364,6 +381,7 @@ export default function MemberDetailPage() {
       sessionCount: activeMembership.sessionCount,
       programType: activeMembership.programType,
       soldBy: upgradeSalesPerson.profileId,
+      startDate: upgradeStartIso,
     });
 
     setIsUpgrading(false);
@@ -380,6 +398,7 @@ export default function MemberDetailPage() {
     setUpgradeTypeId(null);
     setUpgradePriceText("");
     setUpgradeDiscountText("0");
+    setUpgradeStartDate("");
     setUpgradeReceiptNumber("");
     setUpgradePaymentMethod(null);
     setUpgradeSalesPerson(null);
@@ -534,7 +553,7 @@ export default function MemberDetailPage() {
         <Card className="space-y-4">
           <h2 className="text-sm font-semibold text-ink">Renew Membership</h2>
           <div className="grid gap-3 sm:grid-cols-2">
-            {membershipTypes.map((type) => (
+            {standardMembershipTypes.map((type) => (
               <OptionCard
                 key={type.id}
                 label={type.name}
@@ -550,7 +569,13 @@ export default function MemberDetailPage() {
           <div className="grid gap-3 sm:grid-cols-2">
             <TextField label="Price" type="number" value={renewPriceText} onChange={(e) => setRenewPriceText(e.target.value)} />
             <TextField label="Discount" type="number" value={renewDiscountText} onChange={(e) => setRenewDiscountText(e.target.value)} />
+            <TextField label="Start Date" type="date" value={renewStartIso} onChange={(e) => setRenewStartDate(e.target.value)} />
           </div>
+          {renewType ? (
+            <p className="text-sm text-muted">
+              New Expiry: <span className="font-medium text-ink">{addDaysIso(renewStartIso, renewType.durationDays) ?? "—"}</span>
+            </p>
+          ) : null}
           <div className="grid gap-3 sm:grid-cols-4">
             {PAYMENT_METHODS.map((option) => (
               <OptionCard
@@ -627,7 +652,7 @@ export default function MemberDetailPage() {
             </p>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
-            {membershipTypes.map((type) => (
+            {standardMembershipTypes.map((type) => (
               <OptionCard
                 key={type.id}
                 label={type.name}
@@ -818,6 +843,12 @@ export default function MemberDetailPage() {
                   value={upgradeDiscountText}
                   onChange={(e) => setUpgradeDiscountText(e.target.value)}
                 />
+                <TextField
+                  label="Start Date"
+                  type="date"
+                  value={upgradeStartIso}
+                  onChange={(e) => setUpgradeStartDate(e.target.value)}
+                />
               </div>
               <TextField
                 label="Receipt Number"
@@ -874,8 +905,8 @@ export default function MemberDetailPage() {
               <p className="mt-1 text-sm font-medium text-ink">{activeMembership.endDate}</p>
             </div>
             <div>
-              <p className="text-xs font-medium uppercase tracking-wide text-muted">New Expiry</p>
-              <p className="mt-1 text-sm font-medium text-ink">{computeUpgradeNewExpiry()}</p>
+              <p className="text-xs font-medium uppercase tracking-wide text-muted">New Start → New Expiry</p>
+              <p className="mt-1 text-sm font-medium text-ink">{upgradeStartIso} → {computeUpgradeNewExpiry()}</p>
             </div>
             <div className="sm:col-span-2">
               <p className="text-xs font-medium uppercase tracking-wide text-muted">Upgrade Difference</p>

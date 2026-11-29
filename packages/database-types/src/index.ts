@@ -153,6 +153,7 @@ export interface MembershipTypeRow {
   duration_days: number;
   price: number;
   is_active: boolean;
+  upgrade_only: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -480,6 +481,9 @@ export interface Database {
           p_notes: string | null;
           p_coach_id?: string | null;
           p_session_count?: number | null;
+          p_program_type?: string | null;
+          p_sold_by?: string | null;
+          p_start_date?: string | null;
         };
         Returns: { membership_id: string; membership_number: string; start_date: string; end_date: string }[];
       };

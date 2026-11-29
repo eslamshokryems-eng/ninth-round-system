@@ -348,30 +348,39 @@ function ident(name) {
   return `"${name}"`;
 }
 
-/** Parses a PostgREST `select=` into plain columns and to-one embeds. */
+/**
+ * Parses a PostgREST `select=` into plain columns and embeds (recursive). An embed is to-one (this relation holds the
+ * foreign key: child -> parent) or to-many (the target holds a foreign key to this relation, e.g. members -> memberships).
+ */
 function parseSelect(select, relation) {
   if (!select || select.trim() === "*") return { columns: ["*"], embeds: [] };
   const columns = [];
   const embeds = [];
   for (const part of splitTopLevel(select)) {
-    const piece = part.trim();
+    const piece = part.trim().replace(/\s+/g, " ");
     // alias:target(cols)  |  target(cols)  |  target!hint(cols)
     // `target` is either a table name or the name of the foreign-key COLUMN
     // on this relation (PostgREST accepts both).
-    const embed = /^(?:([a-zA-Z_][a-zA-Z0-9_]*):)?([a-zA-Z_][a-zA-Z0-9_]*)(?:!([a-zA-Z0-9_]+))?\s*\((.*)\)$/.exec(piece);
+    const embed = /^(?:([a-zA-Z_][a-zA-Z0-9_]*):)?([a-zA-Z_][a-zA-Z0-9_]*)(?:!([a-zA-Z0-9_]+))?\s*\((.*)\)$/s.exec(piece);
     if (embed) {
       const [, alias, target, hint, inner] = embed;
       // with a hint, use exactly that constraint (a table can have several foreign keys to the same parent, e.g. leads -> profiles)
       const hinted = hint ? FOREIGN_KEYS_BY_NAME.get(hint) : undefined;
       let fk = hinted && hinted.child === relation && hinted.parent === target ? hinted : FOREIGN_KEYS.get(`${relation}->${target}`);
-      let table = target;
+      let table = target, many = false;
       if (!fk) {
         for (const candidate of FOREIGN_KEYS.values()) {
           if (candidate.child === relation && candidate.childColumn === target) { fk = candidate; table = candidate.parent; break; }
         }
       }
+      if (!fk) {
+        // to-many: the target table references this relation (exactly one such key, or the hinted one)
+        const back = hinted && hinted.child === target && hinted.parent === relation ? [hinted]
+          : [...FOREIGN_KEYS_BY_NAME.values()].filter((c) => c.child === target && c.parent === relation);
+        if (back.length === 1) { fk = back[0]; many = true; }
+      }
       if (!fk) throw new SqlError(`ERROR:  the local gateway cannot embed "${target}" in "${relation}" (no single-column foreign key between them)`);
-      embeds.push({ table, alias: alias ?? table, columns: splitTopLevel(inner).map((c) => c.trim()), fk });
+      embeds.push({ table, alias: alias ?? table, many, fk, parsed: parseSelect(inner, table) });
       continue;
     }
     columns.push(piece);
@@ -380,26 +389,43 @@ function parseSelect(select, relation) {
   return { columns, embeds };
 }
 
-function buildSelectList(relation, parsed) {
-  const cols = parsed.columns.map((c) => (c === "*" ? `${ident(relation)}.*` : `${ident(relation)}.${ident(c)}`));
+let EMBED_SEQ = 0;
+/** `source` = the SQL alias of `relation` in the enclosing query; `embedOrder` = {alias: "col asc|desc"} from `<alias>.order=`. */
+function buildSelectList(relation, parsed, source = ident(relation), embedOrder = {}) {
+  const cols = parsed.columns.map((c) => (c === "*" ? `${source}.*` : `${source}.${ident(c)}`));
   for (const e of parsed.embeds) {
-    const innerCols = e.columns.map((c) => ident(c)).join(", ");
-    cols.push(
-      `(select row_to_json(_e) from (select ${innerCols} from public.${ident(e.table)} ` +
-        `where ${ident(e.table)}.${ident(e.fk.parentColumn)} = ${ident(relation)}.${ident(e.fk.childColumn)}) _e) as ${ident(e.alias)}`,
-    );
+    const a = `_e${EMBED_SEQ++}`;
+    const inner = buildSelectList(e.table, e.parsed, a, {});
+    if (e.many) {
+      const order = embedOrder[e.alias] ? ` order by ${embedOrder[e.alias]}` : "";
+      cols.push(
+        `(select coalesce(json_agg(row_to_json(_r)), '[]'::json) from (select ${inner} from public.${ident(e.table)} ${a} ` +
+          `where ${a}.${ident(e.fk.childColumn)} = ${source}.${ident(e.fk.parentColumn)}${order}) _r) as ${ident(e.alias)}`,
+      );
+    } else {
+      cols.push(
+        `(select row_to_json(_r) from (select ${inner} from public.${ident(e.table)} ${a} ` +
+          `where ${a}.${ident(e.fk.parentColumn)} = ${source}.${ident(e.fk.childColumn)}) _r) as ${ident(e.alias)}`,
+      );
+    }
   }
   return cols.join(", ");
 }
 
 function buildRestQuery(relation, params) {
   const parsed = parseSelect(params.get("select"), relation);
+  const embedOrder = {};
   const where = [];
   const order = [];
   let limit = null, offset = null;
 
   for (const [key, value] of params.entries()) {
     if (key === "select") continue;
+    if (/^[a-zA-Z_][a-zA-Z0-9_]*\.order$/.test(key)) {
+      const [col, ...mods] = value.split(",")[0].trim().split(".");
+      embedOrder[key.slice(0, -6)] = `${ident(col)} ${mods.includes("desc") ? "desc" : "asc"}`;
+      continue;
+    }
     if (key === "order") {
       for (const spec of splitTopLevel(value)) {
         const [col, ...mods] = spec.trim().split(".");
@@ -416,7 +442,7 @@ function buildRestQuery(relation, params) {
     where.push(filterSql(relation, key, value));
   }
 
-  let sql = `select ${buildSelectList(relation, parsed)} from public.${ident(relation)}`;
+  let sql = `select ${buildSelectList(relation, parsed, ident(relation), embedOrder)} from public.${ident(relation)}`;
   if (where.length) sql += ` where ${where.join(" and ")}`;
   if (order.length) sql += ` order by ${order.join(", ")}`;
   if (Number.isFinite(limit)) sql += ` limit ${limit}`;

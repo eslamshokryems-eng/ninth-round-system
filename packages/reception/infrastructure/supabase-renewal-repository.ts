@@ -24,6 +24,8 @@ export class SupabaseRenewalRepository implements RenewalRepository {
         p_session_count: input.sessionCount,
         p_program_type: input.programType,
         p_sold_by: input.soldBy,
+        // only sent when Reception chose a date, so callers without one (mobile app) keep the server rule
+        ...(input.startDate ? { p_start_date: input.startDate } : {}),
       })
       .single();
 

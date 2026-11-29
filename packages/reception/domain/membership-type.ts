@@ -3,4 +3,6 @@ export interface MembershipType {
   name: string;
   durationDays: number;
   price: number;
+  /** Offered only in the Upgrade Membership screen (hidden from registration, renew, add package and sales forms). */
+  upgradeOnly: boolean;
 }
