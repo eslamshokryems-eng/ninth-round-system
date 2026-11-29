@@ -10,6 +10,8 @@ import { translateErrorCode } from "../../../../src/lib/translate-error";
 import { Button } from "../../../../src/components/ui/button";
 import { Card } from "../../../../src/components/ui/card";
 import { TextField, TextAreaField } from "../../../../src/components/ui/text-field";
+import { DateField, INVALID_DATE } from "../../../../src/components/ui/date-field";
+import { addDaysIso, formatDate, formatLongDate, isIsoDate, todayIso as todayIsoNow } from "../../../../src/lib/dates";
 import { SelectField } from "../../../../src/components/ui/select-field";
 import { OptionCard } from "../../../../src/components/ui/option-card";
 import { QrCodeImage } from "../../../../src/components/ui/qr-code";
@@ -86,7 +88,7 @@ export default function MemberDetailPage() {
   const [renewReceiptNumber, setRenewReceiptNumber] = useState("");
   const [renewPriceText, setRenewPriceText] = useState("");
   /** "" = not edited yet -> the field shows (and submits) the automatic start date. */
-  const [renewStartDate, setRenewStartDate] = useState("");
+  const [renewStartDate, setRenewStartDate] = useState<string | null>(null);
   const [renewDiscountText, setRenewDiscountText] = useState("0");
   const [renewPaymentMethod, setRenewPaymentMethod] = useState<PaymentMethod | null>(null);
   const [renewError, setRenewError] = useState<string | null>(null);
@@ -104,7 +106,7 @@ export default function MemberDetailPage() {
   const [addPackageReceiptNumber, setAddPackageReceiptNumber] = useState("");
   const [addPackagePriceText, setAddPackagePriceText] = useState("");
   const [addPackageDiscountText, setAddPackageDiscountText] = useState("0");
-  const [addPackageStartDate, setAddPackageStartDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [addPackageStartDate, setAddPackageStartDate] = useState(() => todayIsoNow());
   const [addPackagePaymentMethod, setAddPackagePaymentMethod] = useState<PaymentMethod | null>(null);
   const [addPackageError, setAddPackageError] = useState<string | null>(null);
   const [isAddingPackage, setIsAddingPackage] = useState(false);
@@ -126,7 +128,7 @@ export default function MemberDetailPage() {
   const [upgradeTypeId, setUpgradeTypeId] = useState<string | null>(null);
   const [upgradePriceText, setUpgradePriceText] = useState("");
   const [upgradeDiscountText, setUpgradeDiscountText] = useState("0");
-  const [upgradeStartDate, setUpgradeStartDate] = useState("");
+  const [upgradeStartDate, setUpgradeStartDate] = useState<string | null>(null);
   const [upgradeReceiptNumber, setUpgradeReceiptNumber] = useState("");
   const [upgradePaymentMethod, setUpgradePaymentMethod] = useState<PaymentMethod | null>(null);
   const [upgradeSalesPerson, setUpgradeSalesPerson] = useState<StaffCandidate | null>(null);
@@ -199,7 +201,7 @@ export default function MemberDetailPage() {
       phone: phone.trim(),
       email: email.trim() || null,
       gender: gender || null,
-      dateOfBirth: dateOfBirth.trim() || null,
+      dateOfBirth: isIsoDate(dateOfBirth) ? dateOfBirth : null,
       nationalId: nationalId.trim() || null,
       emergencyContactName: emergencyContactName.trim() || null,
       emergencyContactPhone: emergencyContactPhone.trim() || null,
@@ -256,9 +258,9 @@ export default function MemberDetailPage() {
       return;
     }
 
-    setRenewSuccess(`Renewed — new membership ${result.value.membershipNumber}, valid until ${result.value.endDate}.`);
+    setRenewSuccess(`Renewed — new membership ${result.value.membershipNumber}, valid until ${formatDate(result.value.endDate)}.`);
     setIsRenewOpen(false);
-    setRenewStartDate("");
+    setRenewStartDate(null);
     setRenewWantsCoach(false);
     setRenewCoach(null);
     setRenewSessionCountText("");
@@ -300,7 +302,7 @@ export default function MemberDetailPage() {
       return;
     }
 
-    setAddPackageSuccess(`Added — new membership ${result.value.membershipNumber}, valid until ${result.value.endDate}.`);
+    setAddPackageSuccess(`Added — new membership ${result.value.membershipNumber}, valid until ${formatDate(result.value.endDate)}.`);
     setIsAddPackageOpen(false);
     setAddPackageTypeId(null);
     setAddPackageReceiptNumber("");
@@ -336,17 +338,16 @@ export default function MemberDetailPage() {
   // Start / end dates for Renew and Upgrade. Pure calendar-date arithmetic on YYYY-MM-DD strings (no time-zone
   // conversion). The start date is editable (any date); untouched, it is renew_membership()'s own rule:
   // greatest(current active end date, today). End = start + the package's duration_days, as on the server.
-  const now = new Date();
-  const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const todayIso = todayIsoNow();
   const autoStartIso = activeMembership && activeMembership.endDate > todayIso ? activeMembership.endDate : todayIso;
-  const renewStartIso = renewStartDate || autoStartIso;
-  const upgradeStartIso = upgradeStartDate || autoStartIso;
+  // null = not touched -> the automatic date; otherwise what the DateField reported ("YYYY-MM-DD", "" or "invalid")
+  const renewStartIso = renewStartDate ?? autoStartIso;
+  const upgradeStartIso = upgradeStartDate ?? autoStartIso;
   const renewType = standardMembershipTypes.find((t) => t.id === renewTypeId) ?? null;
-  function addDaysIso(startIso: string, days: number): string | null {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(startIso)) return null;
-    const [y = 0, m = 1, d = 1] = startIso.split("-").map(Number);
-    return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
-  }
+  const startQuickPicks = [
+    { label: "Today", value: todayIso },
+    ...(autoStartIso !== todayIso ? [{ label: "After current end", value: autoStartIso }] : []),
+  ];
   /** Preview only — same arithmetic as renew_membership() with the chosen start date. */
   function computeUpgradeNewExpiry(): string | null {
     if (!activeMembership || !selectedUpgradeType) return null;
@@ -392,13 +393,13 @@ export default function MemberDetailPage() {
     }
 
     setUpgradeSuccess(
-      `Upgraded to ${selectedUpgradeType.name} — new membership ${result.value.membershipNumber}, valid until ${result.value.endDate}.`,
+      `Upgraded to ${selectedUpgradeType.name} — new membership ${result.value.membershipNumber}, valid until ${formatDate(result.value.endDate)}.`,
     );
     setUpgradeStep("closed");
     setUpgradeTypeId(null);
     setUpgradePriceText("");
     setUpgradeDiscountText("0");
-    setUpgradeStartDate("");
+    setUpgradeStartDate(null);
     setUpgradeReceiptNumber("");
     setUpgradePaymentMethod(null);
     setUpgradeSalesPerson(null);
@@ -569,11 +570,15 @@ export default function MemberDetailPage() {
           <div className="grid gap-3 sm:grid-cols-2">
             <TextField label="Price" type="number" value={renewPriceText} onChange={(e) => setRenewPriceText(e.target.value)} />
             <TextField label="Discount" type="number" value={renewDiscountText} onChange={(e) => setRenewDiscountText(e.target.value)} />
-            <TextField label="Start Date" type="date" value={renewStartIso} onChange={(e) => setRenewStartDate(e.target.value)} />
           </div>
+          <DateField
+            label="Start Date" testId="renew-start" required value={renewStartIso} onChange={setRenewStartDate}
+            quickPicks={startQuickPicks}
+            hint={renewType && isIsoDate(renewStartIso) ? `→ ends ${formatLongDate(addDaysIso(renewStartIso, renewType.durationDays) ?? "")}` : null}
+          />
           {renewType ? (
             <p className="text-sm text-muted">
-              New Expiry: <span className="font-medium text-ink">{addDaysIso(renewStartIso, renewType.durationDays) ?? "—"}</span>
+              New Expiry: <span className="font-medium text-ink">{formatDate(addDaysIso(renewStartIso, renewType.durationDays))}</span>
             </p>
           ) : null}
           <div className="grid gap-3 sm:grid-cols-4">
@@ -633,7 +638,7 @@ export default function MemberDetailPage() {
           <Button
             onClick={() => void handleRenew()}
             isLoading={isRenewing}
-            disabled={!renewTypeId || !renewPaymentMethod || !renewSalesPerson || !renewReceiptNumber.trim()}
+            disabled={!renewTypeId || !renewPaymentMethod || !renewSalesPerson || !renewReceiptNumber.trim() || !isIsoDate(renewStartIso)}
           >
             Confirm Renewal
           </Button>
@@ -677,13 +682,11 @@ export default function MemberDetailPage() {
               value={addPackageDiscountText}
               onChange={(e) => setAddPackageDiscountText(e.target.value)}
             />
-            <TextField
-              label="Start Date"
-              type="date"
-              value={addPackageStartDate}
-              onChange={(e) => setAddPackageStartDate(e.target.value)}
-            />
           </div>
+          <DateField
+            label="Start Date" testId="add-package-start" required value={addPackageStartDate} onChange={setAddPackageStartDate}
+            quickPicks={[{ label: "Today", value: todayIso }]}
+          />
           <div className="grid gap-3 sm:grid-cols-4">
             {PAYMENT_METHODS.map((option) => (
               <OptionCard
@@ -743,7 +746,7 @@ export default function MemberDetailPage() {
           <Button
             onClick={() => void handleAddPackage()}
             isLoading={isAddingPackage}
-            disabled={!addPackageTypeId || !addPackagePaymentMethod || !addPackageSalesPerson || !addPackageReceiptNumber.trim()}
+            disabled={!addPackageTypeId || !addPackagePaymentMethod || !addPackageSalesPerson || !addPackageReceiptNumber.trim() || !isIsoDate(addPackageStartDate)}
           >
             Confirm
           </Button>
@@ -771,7 +774,7 @@ export default function MemberDetailPage() {
             </div>
             <div>
               <p className="text-xs font-medium uppercase tracking-wide text-muted">Current Expiry</p>
-              <p className="mt-1 text-sm font-medium text-ink">{activeMembership.endDate}</p>
+              <p className="mt-1 text-sm font-medium text-ink">{formatDate(activeMembership.endDate)}</p>
             </div>
             <div>
               <p className="text-xs font-medium uppercase tracking-wide text-muted">Status</p>
@@ -825,7 +828,7 @@ export default function MemberDetailPage() {
                     </div>
                   </div>
                   <p className="text-sm text-muted">
-                    New Expiry: <span className="font-medium text-ink">{computeUpgradeNewExpiry()}</span>
+                    New Expiry: <span className="font-medium text-ink">{formatDate(computeUpgradeNewExpiry())}</span>
                   </p>
                 </>
               ) : null}
@@ -843,13 +846,12 @@ export default function MemberDetailPage() {
                   value={upgradeDiscountText}
                   onChange={(e) => setUpgradeDiscountText(e.target.value)}
                 />
-                <TextField
-                  label="Start Date"
-                  type="date"
-                  value={upgradeStartIso}
-                  onChange={(e) => setUpgradeStartDate(e.target.value)}
-                />
               </div>
+              <DateField
+                label="Start Date" testId="upgrade-start" required value={upgradeStartIso} onChange={setUpgradeStartDate}
+                quickPicks={startQuickPicks}
+                hint={selectedUpgradeType && isIsoDate(upgradeStartIso) ? `→ ends ${formatLongDate(computeUpgradeNewExpiry() ?? "")}` : null}
+              />
               <TextField
                 label="Receipt Number"
                 value={upgradeReceiptNumber}
@@ -876,7 +878,7 @@ export default function MemberDetailPage() {
                 <Button
                   type="button"
                   onClick={() => setUpgradeStep("confirm")}
-                  disabled={!upgradeTypeId || !upgradePaymentMethod || !upgradeSalesPerson || !upgradeReceiptNumber.trim()}
+                  disabled={!upgradeTypeId || !upgradePaymentMethod || !upgradeSalesPerson || !upgradeReceiptNumber.trim() || !isIsoDate(upgradeStartIso)}
                 >
                   Continue
                 </Button>
@@ -902,11 +904,11 @@ export default function MemberDetailPage() {
             </div>
             <div>
               <p className="text-xs font-medium uppercase tracking-wide text-muted">Current Expiry</p>
-              <p className="mt-1 text-sm font-medium text-ink">{activeMembership.endDate}</p>
+              <p className="mt-1 text-sm font-medium text-ink">{formatDate(activeMembership.endDate)}</p>
             </div>
             <div>
               <p className="text-xs font-medium uppercase tracking-wide text-muted">New Start → New Expiry</p>
-              <p className="mt-1 text-sm font-medium text-ink">{upgradeStartIso} → {computeUpgradeNewExpiry()}</p>
+              <p className="mt-1 text-sm font-medium text-ink">{formatDate(upgradeStartIso)} → {formatDate(computeUpgradeNewExpiry())}</p>
             </div>
             <div className="sm:col-span-2">
               <p className="text-xs font-medium uppercase tracking-wide text-muted">Upgrade Difference</p>
@@ -948,7 +950,7 @@ export default function MemberDetailPage() {
               </option>
             ))}
           </SelectField>
-          <TextField label="Date of Birth" placeholder="YYYY-MM-DD" value={dateOfBirth} onChange={(e) => setDateOfBirth(e.target.value)} />
+          <DateField label="Date of Birth" testId="dob" value={dateOfBirth} onChange={setDateOfBirth} />
           <TextField label="National ID" value={nationalId} onChange={(e) => setNationalId(e.target.value)} />
           <TextField label="Emergency Contact Name" value={emergencyContactName} onChange={(e) => setEmergencyContactName(e.target.value)} />
           <TextField label="Emergency Contact Phone" value={emergencyContactPhone} onChange={(e) => setEmergencyContactPhone(e.target.value)} />
@@ -957,7 +959,7 @@ export default function MemberDetailPage() {
         </div>
         {errorMessage ? <p className="text-sm text-red-400">{errorMessage}</p> : null}
         {savedAt ? <p className="text-sm text-gold">Changes saved.</p> : null}
-        <Button onClick={() => void handleSave()} isLoading={isSaving} disabled={!fullName.trim() || !phone.trim()}>
+        <Button onClick={() => void handleSave()} isLoading={isSaving} disabled={!fullName.trim() || !phone.trim() || dateOfBirth === INVALID_DATE}>
           Save
         </Button>
       </Card>
@@ -1045,7 +1047,7 @@ export default function MemberDetailPage() {
                     <td className="py-2 pr-4 text-muted">{programLabel(entry.programType)}</td>
                     <td className="py-2 pr-4 text-muted">{entry.membershipNumber}</td>
                     <td className="py-2 pr-4 text-muted">
-                      {entry.startDate} → {entry.endDate}
+                      {formatDate(entry.startDate)} → {formatDate(entry.endDate)}
                     </td>
                     {role && CAN_MANAGE_PAYMENTS.has(role) ? (
                       <td className="py-2 pr-4 text-gold">{entry.finalPrice.toLocaleString()} EGP</td>
@@ -1095,8 +1097,8 @@ export default function MemberDetailPage() {
               <tbody>
                 {checkInHistory.map((entry) => (
                   <tr key={entry.checkInId} className="border-t border-white/5">
-                    <td className="py-2 pr-4 text-ink">{entry.checkedInAt.toLocaleDateString()}</td>
-                    <td className="py-2 pr-4 text-muted">{entry.checkedInAt.toLocaleTimeString()}</td>
+                    <td className="py-2 pr-4 text-ink">{formatDate(`${entry.checkedInAt.getFullYear()}-${String(entry.checkedInAt.getMonth() + 1).padStart(2, "0")}-${String(entry.checkedInAt.getDate()).padStart(2, "0")}`)}</td>
+                    <td className="py-2 pr-4 text-muted">{entry.checkedInAt.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</td>
                     <td className="py-2 pr-4 text-muted">{entry.checkedInByName ?? "—"}</td>
                   </tr>
                 ))}

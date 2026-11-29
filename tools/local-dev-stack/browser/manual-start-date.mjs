@@ -14,6 +14,17 @@ const register = (name, phone, type, startExpr) => sql(`${asAdmin} select member
   p_discount => 0, p_start_date => ${startExpr}, p_payment_method => 'cash', p_notes => null)`).split("\n").pop().trim();
 const active = (m) => sql(`select t.name||'|'||ms.start_date||'|'||ms.end_date from memberships ms join membership_types t on t.id=ms.membership_type_id where ms.member_id='${m}' and ms.status='active'`);
 const plusDays = (d, n) => sql(`select ('${d}'::date + ${n})::text`);
+const dmy = (iso) => iso.replace(/^(\d{4})-(\d{2})-(\d{2})$/, "$3/$2/$1");
+const dateBox = (page, label, part) => page.getByLabel(`${label} ${part}`, { exact: true });
+async function readDate(page, label) {
+  const [d, m, y] = await Promise.all(["day", "month", "year"].map((x) => dateBox(page, label, x).inputValue()));
+  return `${y}-${m}-${d}`;
+}
+async function fillDate(page, label, iso) {
+  const [y, m, d] = iso.split("-");
+  await dateBox(page, label, "day").fill(d); await dateBox(page, label, "month").fill(m); await dateBox(page, label, "year").fill(y);
+  await page.waitForTimeout(150);
+}
 const today = sql(`select (now() at time zone 'Africa/Cairo')::date`);
 
 sql(`truncate device_verification_codes`);
@@ -30,17 +41,17 @@ async function soldBy() { await p.getByPlaceholder("Search by name").fill("Sameh
 // 1. Renew with a manual (future) date
 await p.goto(`${BASE}/members/${mRenew}`, { waitUntil: "networkidle" }); await p.waitForTimeout(1000);
 await p.getByRole("button", { name: "Renew Membership" }).click(); await p.waitForTimeout(300);
-const renewStart = p.getByLabel("Start Date");
-note("M01 Renew: Start Date field shown, prefilled with the automatic date (current end date)", (await renewStart.inputValue()) === endRenew, `${await renewStart.inputValue()} vs ${endRenew}`);
+const r0 = await readDate(p, "Start Date");
+note("M01 Renew: Start Date (DD/MM/YYYY boxes) prefilled with the automatic date (current end date)", r0 === endRenew, `${r0} vs ${endRenew}`);
 await card("One Month").click();
-await renewStart.fill("2027-01-05"); await p.waitForTimeout(200);
-note("M02 Renew: New Expiry follows the chosen date (2027-01-05 + 30)", (await text(p)).includes("New Expiry: 2027-02-04"));
+await fillDate(p, "Start Date", "2027-01-05");
+note("M02 Renew: New Expiry follows the chosen date (2027-01-05 + 30)", (await text(p)).includes("New Expiry: 04/02/2027"));
 await p.getByLabel("Receipt Number").fill("MSD-R1"); await p.getByLabel("Price", { exact: true }).fill("900");
 await card("Cash").click(); await soldBy();
 await shot(p, "M02-renew-manual-date");
 await p.getByRole("button", { name: "Confirm Renewal" }).click(); await p.waitForTimeout(2500);
 note("M03 Renew saved with the manual date: One Month 2027-01-05 -> 2027-02-04", active(mRenew) === "One Month|2027-01-05|2027-02-04", active(mRenew));
-note("M04 Renew success message shows the new expiry", (await text(p)).includes("valid until 2027-02-04"));
+note("M04 Renew success message shows the new expiry", (await text(p)).includes("valid until 04/02/2027"));
 
 // 2. Renew without touching the date = previous behaviour
 await p.goto(`${BASE}/members/${mKeep}`, { waitUntil: "networkidle" }); await p.waitForTimeout(1000);
@@ -55,21 +66,58 @@ note("M05 Renew with the date untouched = old rule (starts at current end date)"
 // 3. Upgrade a lapsed member with a manual PAST date
 await p.goto(`${BASE}/members/${mUpg}`, { waitUntil: "networkidle" }); await p.waitForTimeout(1000);
 await p.getByRole("button", { name: "Upgrade Membership" }).click(); await p.waitForTimeout(300);
-const upStart = p.getByLabel("Start Date");
-note("M06 Upgrade: Start Date prefilled with today for a lapsed member", (await upStart.inputValue()) === today, `${await upStart.inputValue()} vs ${today}`);
+const u0 = await readDate(p, "Start Date");
+note("M06 Upgrade: Start Date prefilled with today for a lapsed member", u0 === today, `${u0} vs ${today}`);
 await card("Three Months").click();
-await upStart.fill("2026-11-01"); await p.waitForTimeout(200);
-note("M07 Upgrade: New Expiry follows the chosen date (2026-11-01 + 90)", (await text(p)).includes("New Expiry: 2027-01-30"));
+await fillDate(p, "Start Date", "2026-11-01");
+note("M07 Upgrade: New Expiry follows the chosen date (2026-11-01 + 90)", (await text(p)).includes("New Expiry: 30/01/2027"));
 await p.getByLabel("New Package Price").fill("2500"); await p.getByLabel("Receipt Number").fill("MSD-U1");
 await card("Cash").click(); await soldBy();
 await p.getByRole("button", { name: "Continue" }).click(); await p.waitForTimeout(300);
-note("M08 Upgrade confirm step shows New Start -> New Expiry", (await text(p)).includes("2026-11-01 → 2027-01-30"));
+note("M08 Upgrade confirm step shows New Start -> New Expiry", (await text(p)).includes("01/11/2026 → 30/01/2027"));
 await shot(p, "M08-upgrade-confirm");
 await p.getByRole("button", { name: "Confirm Upgrade" }).click(); await p.waitForTimeout(2500);
 note("M09 Upgrade saved with the manual past date: Three Months 2026-11-01 -> 2027-01-30", active(mUpg) === "Three Months|2026-11-01|2027-01-30", active(mUpg));
 
-// 4. New Member registration and Add Package still have their own editable dates (unchanged)
-await p.goto(`${BASE}/members/new`, { waitUntil: "networkidle" }); await p.waitForTimeout(800);
-note("M10 New Member registration: Start Date still editable", (await p.getByLabel("Start Date").isEditable()));
+// 4. DateField behaviour (New Member page)
+await p.goto(`${BASE}/members/new`, { waitUntil: "networkidle" }); await p.waitForTimeout(1000);
+note("M10 New Member: Start Date is three boxes (day / month / year), prefilled with today", (await readDate(p, "Start Date")) === today);
+await dateBox(p, "Start Date", "day").fill("٠٥"); await dateBox(p, "Start Date", "month").fill("٠١"); await dateBox(p, "Start Date", "year").fill("٢٠٢٧"); await p.waitForTimeout(150);
+note("M11 Arabic digits typed on an Arabic keyboard become English digits", (await readDate(p, "Start Date")) === "2027-01-05", await readDate(p, "Start Date"));
+note("M12 readable line under the field (English)", (await p.getByTestId("start-date-readable").innerText()).startsWith("Tuesday 05 Jan 2027"));
+await fillDate(p, "Start Date", "2026-02-30");
+note("M13 impossible date (30/02/2026) shows an error", (await text(p)).includes("This date does not exist."));
+await p.getByTestId("start-date").getByRole("button", { name: "Today" }).click(); await p.waitForTimeout(150);
+note("M14 'Today' quick button fills today's date", (await readDate(p, "Start Date")) === today);
+await dateBox(p, "Start Date", "day").fill(""); await dateBox(p, "Start Date", "day").pressSequentially("09"); await p.waitForTimeout(150);
+note("M15 typing two digits in Day jumps to Month", await dateBox(p, "Start Date", "month").evaluate((el) => el === document.activeElement));
+await shot(p, "M15-new-member-date");
+
+// 5. Renew: impossible date blocks saving; quick buttons
+await p.goto(`${BASE}/members/${mKeep}`, { waitUntil: "networkidle" }); await p.waitForTimeout(1000);
+await p.getByRole("button", { name: "Renew Membership" }).click(); await p.waitForTimeout(300);
+await card("One Month").click(); await p.getByLabel("Receipt Number").fill("MSD-R9"); await p.getByLabel("Price", { exact: true }).fill("900");
+await card("Cash").click(); await soldBy();
+await fillDate(p, "Start Date", "2027-02-29");
+note("M16 Renew: impossible date (29/02/2027) disables Confirm Renewal", await p.getByRole("button", { name: "Confirm Renewal" }).isDisabled());
+await p.getByTestId("renew-start").getByRole("button", { name: "After current end" }).click(); await p.waitForTimeout(150);
+const keepEnd = sql(`select end_date from memberships where member_id='${mKeep}' and status='active'`);
+note("M17 'After current end' restores the automatic date and re-enables saving", (await readDate(p, "Start Date")) === keepEnd && (await p.getByRole("button", { name: "Confirm Renewal" }).isEnabled()));
+note("M18 member page shows dates as dd/mm/yyyy (current expiry, history)", (await text(p)).includes(dmy(keepEnd)) && !(await text(p)).includes(`${keepEnd} →`));
+
+// 6. Date of Birth saved through the boxes
+await p.getByRole("button", { name: "Cancel Renewal" }).click();
+await fillDate(p, "Date of Birth", "1995-07-14");
+await p.getByRole("button", { name: "Save", exact: true }).first().click(); await p.waitForTimeout(2000);
+note("M19 Date of Birth typed as 14/07/1995 is saved as 1995-07-14", sql(`select date_of_birth from members where id='${mKeep}'`) === "1995-07-14");
+
+// 7. phone width
+const mctx = await browser.newContext({ viewport: { width: 390, height: 844 }, storageState: await s.ctx.storageState() });
+const mp = await mctx.newPage();
+await mp.goto(`${BASE}/members/${mKeep}`, { waitUntil: "networkidle" }); await mp.waitForTimeout(1000);
+await mp.getByRole("button", { name: "Renew Membership" }).click(); await mp.waitForTimeout(300);
+const overflow = await mp.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+note("M20 phone 390 px: date boxes fit, no horizontal scroll", overflow <= 1, `overflow=${overflow}px`);
+await shot(mp, "M20-phone-renew");
 await browser.close();
 process.exit(summarize("Manual start date (Renew / Upgrade)"));

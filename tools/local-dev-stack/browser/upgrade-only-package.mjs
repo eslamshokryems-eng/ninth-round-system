@@ -13,6 +13,17 @@ const register = (name, phone, type, startExpr) => sql(`${asAdmin} select member
   p_national_id => null, p_membership_type_id => '${typeId(type)}', p_receipt_number => 'UPO-${phone}', p_price => 1000,
   p_discount => 0, p_start_date => ${startExpr}, p_payment_method => 'cash', p_notes => null)`).split("\n").pop().trim();
 const cairoToday = () => sql(`select (now() at time zone 'Africa/Cairo')::date`);
+const dmy = (iso) => iso.replace(/^(\d{4})-(\d{2})-(\d{2})$/, "$3/$2/$1");
+const dateBox = (page, label, part) => page.getByLabel(`${label} ${part}`, { exact: true });
+async function readDate(page, label) {
+  const [d, m, y] = await Promise.all(["day", "month", "year"].map((x) => dateBox(page, label, x).inputValue()));
+  return `${y}-${m}-${d}`;
+}
+async function fillDate(page, label, iso) {
+  const [y, m, d] = iso.split("-");
+  await dateBox(page, label, "day").fill(d); await dateBox(page, label, "month").fill(m); await dateBox(page, label, "year").fill(y);
+  await page.waitForTimeout(150);
+}
 const plusDays = (d, n) => sql(`select ('${d}'::date + ${n})::text`);
 
 sql(`truncate device_verification_codes`);
@@ -49,7 +60,7 @@ note("U04 Upgrade (from One Month): '2 months' offered next to every existing op
 const oldEnd = endOf(mFuture), expected = plusDays(oldEnd, 60);
 await p.locator("button").filter({ hasText: /^\s*2 months\s*$/ }).first().click(); await p.waitForTimeout(300);
 let t = await text(p);
-note("U05 Upgrade preview: New Expiry = current end + 60 days", t.includes(`New Expiry: ${expected}`), `current end ${oldEnd}, expected ${expected}`);
+note("U05 Upgrade preview: New Expiry = current end + 60 days", t.includes(`New Expiry: ${dmy(expected)}`), `current end ${oldEnd}, expected ${expected}`);
 await shot(p, "U05-upgrade-preview");
 await p.getByLabel("New Package Price").fill("1800");
 await p.getByLabel("Receipt Number").fill("UPO-UPG-1");
@@ -62,7 +73,7 @@ t = await text(p);
 const row = sql(`select t.name||'|'||m.start_date||'|'||m.end_date||'|'||(m.end_date-m.start_date) from memberships m join membership_types t on t.id=m.membership_type_id where m.member_id='${mFuture}' and m.status='active'`);
 const oldStatus = sql(`select string_agg(status::text, ',' order by created_at) from memberships where member_id='${mFuture}'`);
 note("U06 Upgrade saved: active '2 months', start = old end, end = start + 60", row === `2 months|${oldEnd}|${expected}|60`, row);
-note("U07 previous One Month membership closed (expired), success message shown", oldStatus === "expired,active" && t.includes(`Upgraded to 2 months`) && t.includes(expected), oldStatus);
+note("U07 previous One Month membership closed (expired), success message shown", oldStatus === "expired,active" && t.includes(`Upgraded to 2 months`) && t.includes(dmy(expected)), oldStatus);
 await shot(p, "U07-upgraded");
 
 // 3. lapsed member (end date already passed): start = today
@@ -71,8 +82,8 @@ await p.getByRole("button", { name: "Upgrade Membership" }).click(); await p.wai
 await p.locator("button").filter({ hasText: /^\s*2 months\s*$/ }).first().click(); await p.waitForTimeout(300);
 const today = cairoToday(), expLapsed = plusDays(today, 60);
 t = await text(p);
-const shown = (t.match(/New Expiry: (\d{4}-\d{2}-\d{2})/) ?? [])[1];
-note("U08 lapsed member preview: New Expiry = today + 60", shown === expLapsed, `shown ${shown}, expected ${expLapsed}`);
+const shown = (t.match(/New Expiry: (\d{2}\/\d{2}\/\d{4})/) ?? [])[1];
+note("U08 lapsed member preview: New Expiry = today + 60", shown === dmy(expLapsed), `shown ${shown}, expected ${expLapsed}`);
 const srv = sql(`${asAdmin} select start_date||'|'||end_date from public.renew_membership(p_member_id => '${mLapsed}', p_membership_type_id => '${typeId("2 months")}', p_receipt_number => 'UPO-UPG-2', p_price => 1800, p_discount => 0, p_payment_method => 'cash', p_notes => 'Upgraded from One Month to 2 months')`).split("\n").pop();
 note("U09 lapsed member server dates: start = today, end = today + 60", srv === `${today}|${expLapsed}`, srv);
 

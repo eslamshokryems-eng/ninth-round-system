@@ -10,6 +10,8 @@ import { translateErrorCode } from "../../../../src/lib/translate-error";
 import { Button } from "../../../../src/components/ui/button";
 import { Card } from "../../../../src/components/ui/card";
 import { TextField, TextAreaField } from "../../../../src/components/ui/text-field";
+import { DateField, INVALID_DATE } from "../../../../src/components/ui/date-field";
+import { addDaysIso, formatDate, formatLongDate, isIsoDate, todayIso } from "../../../../src/lib/dates";
 import { OptionCard } from "../../../../src/components/ui/option-card";
 import { QrCodeImage } from "../../../../src/components/ui/qr-code";
 import { StaffPicker } from "../../../../src/components/staff-picker";
@@ -34,16 +36,6 @@ const PROGRAM_TYPES: { value: ProgramType; label: string }[] = [
   { value: "mma", label: "MMA" },
 ];
 
-function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
-}
-
-function addDaysIso(dateIso: string, days: number): string | null {
-  const base = new Date(dateIso);
-  if (Number.isNaN(base.getTime())) return null;
-  base.setDate(base.getDate() + days);
-  return base.toISOString().slice(0, 10);
-}
 
 interface SuccessState {
   membershipNumber: string;
@@ -141,7 +133,9 @@ export default function AddMemberPage() {
     membershipTypeId !== null &&
     paymentMethod !== null &&
     salesPerson !== null &&
-    price >= 0;
+    price >= 0 &&
+    isIsoDate(startDate) &&
+    dateOfBirth !== INVALID_DATE;
 
   async function handleSave() {
     if (!branchId || !membershipTypeId || !paymentMethod || !salesPerson) return;
@@ -178,7 +172,7 @@ export default function AddMemberPage() {
       fullName: fullName.trim(),
       phone: phone.trim(),
       gender,
-      dateOfBirth: dateOfBirth.trim() || null,
+      dateOfBirth: isIsoDate(dateOfBirth) ? dateOfBirth : null,
       nationalId: nationalId.trim() || null,
       membershipTypeId,
       receiptNumber: receiptNumber.trim(),
@@ -275,7 +269,7 @@ export default function AddMemberPage() {
           <TextField label="Receipt Number" value={receiptNumber} onChange={(e) => setReceiptNumber(e.target.value)} />
           <TextField label="Full Name" value={fullName} onChange={(e) => setFullName(e.target.value)} />
           <TextField label="Mobile Number" value={phone} onChange={(e) => setPhone(e.target.value)} />
-          <TextField label="Date of Birth" placeholder="YYYY-MM-DD" value={dateOfBirth} onChange={(e) => setDateOfBirth(e.target.value)} />
+          <DateField label="Date of Birth" testId="dob" value={dateOfBirth} onChange={setDateOfBirth} />
           <TextField label="National ID" value={nationalId} onChange={(e) => setNationalId(e.target.value)} />
           <TextField label="Address" value={address} onChange={(e) => setAddress(e.target.value)} />
           <TextField label="Emergency Contact Name" value={emergencyContactName} onChange={(e) => setEmergencyContactName(e.target.value)} />
@@ -306,8 +300,12 @@ export default function AddMemberPage() {
         <div className="grid gap-4 sm:grid-cols-2">
           <TextField label="Price" type="number" value={priceText} onChange={(e) => setPriceText(e.target.value)} />
           <TextField label="Discount" type="number" value={discountText} onChange={(e) => setDiscountText(e.target.value)} />
-          <TextField label="Start Date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
-          <TextField label="End Date" value={endDate ?? "Select a membership type"} disabled />
+          <DateField
+            label="Start Date" testId="start-date" required value={startDate} onChange={setStartDate}
+            quickPicks={[{ label: "Today", value: todayIso() }]}
+            hint={endDate ? `→ ends ${formatLongDate(endDate)}` : null}
+          />
+          <TextField label="End Date" value={endDate ? formatDate(endDate) : "Select a membership type"} disabled />
         </div>
         <div className="flex items-center justify-between rounded-lg bg-black/30 px-4 py-3">
           <span className="text-sm text-muted">Final Price</span>
