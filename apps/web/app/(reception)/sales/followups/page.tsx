@@ -10,6 +10,7 @@ import { translateErrorCode } from "../../../../src/lib/translate-error";
 import { Button } from "../../../../src/components/ui/button";
 import { Card } from "../../../../src/components/ui/card";
 import { SALES_ROLES } from "../../../../src/lib/staff-roles";
+import { formatDateTime } from "../../../../src/lib/dates";
 
 type Tab = "today" | "overdue";
 
@@ -95,7 +96,7 @@ export default function FollowupsPage() {
                     </Link>
                   </td>
                   <td className="px-4 py-3 text-muted">{followup.leadPhone}</td>
-                  <td className={`px-4 py-3 ${tab === "overdue" ? "text-red-400" : "text-muted"}`}>{followup.dueAt.toLocaleString()}</td>
+                  <td className={`px-4 py-3 ${tab === "overdue" ? "text-red-400" : "text-muted"}`}>{formatDateTime(followup.dueAt)}</td>
                   <td className="px-4 py-3 text-muted">{followup.note ?? "—"}</td>
                   <td className="px-4 py-3">
                     <button type="button" onClick={() => void handleComplete(followup.followupId)} className="text-xs font-medium text-gold hover:text-gold-soft">

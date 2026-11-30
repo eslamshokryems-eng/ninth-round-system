@@ -13,6 +13,8 @@ import { TextField, TextAreaField } from "../../../src/components/ui/text-field"
 import { StaffPicker } from "../../../src/components/staff-picker";
 import { DateRangePicker, type DateRange } from "../../../src/components/date-range-picker";
 import { monthRange } from "../../../src/components/receipts-calendar";
+import { formatDate, isIsoDate } from "../../../src/lib/dates";
+import { DateField } from "../../../src/components/ui/date-field";
 
 const today = new Date();
 
@@ -151,8 +153,8 @@ export function TargetsTab() {
               </option>
             ))}
           </SelectField>
-          <TextField label="Period Start" type="date" value={newPeriodStart} onChange={(e) => setNewPeriodStart(e.target.value)} />
-          <TextField label="Period End" type="date" value={newPeriodEnd} onChange={(e) => setNewPeriodEnd(e.target.value)} />
+          <DateField label="Period Start" testId="period-start" required value={newPeriodStart} onChange={setNewPeriodStart} />
+          <DateField label="Period End" testId="period-end" required value={newPeriodEnd} onChange={setNewPeriodEnd} />
           <TextField
             label="Target Amount (EGP)"
             type="number"
@@ -166,7 +168,7 @@ export function TargetsTab() {
         </div>
         {formError ? <p className="mt-3 text-sm text-red-400">{formError}</p> : null}
         <div className="mt-4">
-          <Button onClick={() => void handleCreate()} disabled={!newStaff || !newAmount} isLoading={isSaving}>
+          <Button onClick={() => void handleCreate()} disabled={!newStaff || !newAmount || !isIsoDate(newPeriodStart) || !isIsoDate(newPeriodEnd)} isLoading={isSaving}>
             Save Target
           </Button>
         </div>
@@ -198,7 +200,7 @@ export function TargetsTab() {
                       <div className="flex flex-wrap items-center gap-3">
                         <span className="text-sm font-medium text-ink">{target.staffName}</span>
                         <span className="text-xs capitalize text-muted">
-                          {target.periodType} · {target.periodStart} → {target.periodEnd}
+                          {target.periodType} · {formatDate(target.periodStart)} → {formatDate(target.periodEnd)}
                         </span>
                       </div>
                       <div className="flex flex-wrap gap-3">
@@ -226,7 +228,7 @@ export function TargetsTab() {
                       <div>
                         <p className="text-sm font-medium text-ink">{target.staffName}</p>
                         <p className="text-xs capitalize text-muted">
-                          {target.periodType} · {target.periodStart} → {target.periodEnd}
+                          {target.periodType} · {formatDate(target.periodStart)} → {formatDate(target.periodEnd)}
                         </p>
                         {target.notes ? <p className="mt-1 text-xs text-muted">{target.notes}</p> : null}
                       </div>

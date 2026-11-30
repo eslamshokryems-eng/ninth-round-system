@@ -1,6 +1,8 @@
 "use client";
 
-import { TextField } from "./ui/text-field";
+import { useEffect, useState } from "react";
+import { DateField } from "./ui/date-field";
+import { isIsoDate } from "../lib/dates";
 import { Button } from "./ui/button";
 import { toDateKey } from "./receipts-calendar";
 
@@ -43,6 +45,11 @@ export interface DateRangePickerProps {
 
 /** Shared by every Reports tab — preset buttons (Today/This Week/This Month/Last Month) plus explicit From/To fields for a custom range. */
 export function DateRangePicker({ value, onChange }: DateRangePickerProps) {
+  // what is typed in the boxes; the range only changes once a complete, valid date is entered
+  const [from, setFrom] = useState(value.startDate);
+  const [to, setTo] = useState(value.endDate);
+  useEffect(() => setFrom(value.startDate), [value.startDate]);
+  useEffect(() => setTo(value.endDate), [value.endDate]);
   return (
     <div className="flex flex-wrap items-end gap-3">
       <div className="flex gap-2">
@@ -52,20 +59,8 @@ export function DateRangePicker({ value, onChange }: DateRangePickerProps) {
           </Button>
         ))}
       </div>
-      <TextField
-        label="From"
-        type="date"
-        value={value.startDate}
-        onChange={(e) => onChange({ ...value, startDate: e.target.value })}
-        className="w-40"
-      />
-      <TextField
-        label="To"
-        type="date"
-        value={value.endDate}
-        onChange={(e) => onChange({ ...value, endDate: e.target.value })}
-        className="w-40"
-      />
+      <DateField label="From" testId="range-from" value={from} onChange={(v) => { setFrom(v); if (isIsoDate(v)) onChange({ ...value, startDate: v }); }} />
+      <DateField label="To" testId="range-to" value={to} onChange={(v) => { setTo(v); if (isIsoDate(v)) onChange({ ...value, endDate: v }); }} />
     </div>
   );
 }

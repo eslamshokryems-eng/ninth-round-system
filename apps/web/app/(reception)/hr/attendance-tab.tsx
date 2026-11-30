@@ -9,6 +9,7 @@ import { getCurrentPosition } from "../../../src/lib/geolocation";
 import { Card } from "../../../src/components/ui/card";
 import { Button } from "../../../src/components/ui/button";
 import { BranchLocationCard } from "./branch-location-card";
+import { todayIso } from "../../../src/lib/dates";
 
 function formatTime(date: Date): string {
   return date.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
@@ -49,7 +50,7 @@ export function AttendanceTab() {
       setIsLoadingBranch(false);
       return;
     }
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayIso();
     const result = await getHrModule().listAttendance.execute({ branchId, startDate: today, endDate: today });
     setIsLoadingBranch(false);
     if (result.isOk) setBranchRecords(result.value);

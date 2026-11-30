@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { ExpiringMembership } from "@9thround/reception";
 import { useAuthStore } from "../../../src/features/auth/store";
 import { getReceptionModule } from "../../../src/lib/composition-root";
+import { formatDate } from "../../../src/lib/dates";
 
 function daysRemaining(endDate: string): number {
   return Math.ceil((new Date(endDate).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
@@ -66,7 +67,7 @@ export default function ExpiringPage() {
                       <p className="text-xs text-muted">{membership.memberPhone}</p>
                     </td>
                     <td className="px-4 py-3 text-muted">{membership.membershipNumber}</td>
-                    <td className="px-4 py-3 text-muted">{membership.endDate}</td>
+                    <td className="px-4 py-3 text-muted">{formatDate(membership.endDate)}</td>
                     <td className={`px-4 py-3 font-medium ${remaining <= 3 ? "text-red-400" : "text-gold"}`}>
                       {remaining <= 0 ? "Today" : `${remaining} day${remaining === 1 ? "" : "s"}`}
                     </td>

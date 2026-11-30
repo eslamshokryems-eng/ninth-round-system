@@ -6,7 +6,9 @@ import { isTerminalOutcome, suggestNextActionAt } from "@9thround/sales";
 import { getSalesModule } from "../../lib/composition-root";
 import { Button } from "../ui/button";
 import { SelectField } from "../ui/select-field";
-import { TextAreaField, TextField } from "../ui/text-field";
+import { TextAreaField } from "../ui/text-field";
+import { DateTimeField } from "../ui/date-field";
+import { formatDateTime, isDateTimeLocal } from "../../lib/dates";
 
 const KINDS: { value: InteractionKind; label: string }[] = [
   { value: "call", label: "Phone call" },
@@ -80,13 +82,13 @@ export function InteractionForm({ leadId, leadName, defaultKind = "call", onDone
     const result = await getSalesModule().logLeadInteraction.execute({
       leadId, kind, outcome, note,
       nextKind: closing ? null : nextKind,
-      nextAt: closing || !nextAt ? null : new Date(nextAt),
+      nextAt: closing || !isDateTimeLocal(nextAt) ? null : new Date(nextAt),
       lostReason: closing && lost ? lost : null,
       interestLevel: interest || null,
     });
     setBusy(false);
     if (result.isErr) { setError(result.error.message); return; }
-    onDone(closing ? `${leadName} was closed as lost.` : `Contact recorded. Next action scheduled for ${new Date(nextAt).toLocaleString()}.`);
+    onDone(closing ? `${leadName} was closed as lost.` : `Contact recorded. Next action scheduled for ${formatDateTime(new Date(nextAt))}.`);
   }
 
   return (
@@ -111,7 +113,7 @@ export function InteractionForm({ leadId, leadName, defaultKind = "call", onDone
           <SelectField label="Next action" value={nextKind} onChange={(e) => setNextKind(e.target.value as NextActionKind)}>
             {NEXT_KINDS.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
           </SelectField>
-          <TextField label="When" type="datetime-local" value={nextAt} onChange={(e) => setNextAt(e.target.value)} />
+          <DateTimeField label="When" testId="next-at" required value={nextAt} onChange={setNextAt} />
         </div>
       )}
       <SelectField label="Interest level (optional)" value={interest} onChange={(e) => setInterest(e.target.value as InterestLevel | "")}>
@@ -146,10 +148,11 @@ export function NextActionForm({ leadId, leadName, onDone, onCancel }: NextActio
   async function submit() {
     setBusy(true);
     setError(null);
+    if (!isDateTimeLocal(at)) { setBusy(false); setError("Enter the follow-up date and time."); return; }
     const result = await getSalesModule().setLeadNextAction.execute({ leadId, kind, at: new Date(at), note });
     setBusy(false);
     if (result.isErr) { setError(result.error.message); return; }
-    onDone(`Next action for ${leadName} scheduled for ${new Date(at).toLocaleString()}.`);
+    onDone(`Next action for ${leadName} scheduled for ${formatDateTime(new Date(at))}.`);
   }
 
   return (
@@ -159,7 +162,7 @@ export function NextActionForm({ leadId, leadName, onDone, onCancel }: NextActio
         <SelectField label="Next action" value={kind} onChange={(e) => setKind(e.target.value as NextActionKind)}>
           {NEXT_KINDS.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
         </SelectField>
-        <TextField label="When" type="datetime-local" value={at} onChange={(e) => setAt(e.target.value)} />
+        <DateTimeField label="When" testId="next-action-at" required value={at} onChange={setAt} />
       </div>
       <TextAreaField label="Note (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
       {error ? <p className="text-sm text-red-400" role="alert">{error}</p> : null}

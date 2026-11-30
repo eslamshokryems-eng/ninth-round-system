@@ -16,6 +16,7 @@ import { EmptyState } from "../../../../src/components/ui/empty-state";
 import { StatusBadge, type StatusTone } from "../../../../src/components/ui/status-badge";
 import { SkeletonTable } from "../../../../src/components/ui/loading-skeleton";
 import { SALES_ROLES } from "../../../../src/lib/staff-roles";
+import { formatDay } from "../../../../src/lib/dates";
 
 const STATUS_LABEL: Record<LeadStatus, string> = {
   new: "New",
@@ -227,7 +228,7 @@ export default function LeadsPage() {
                     <td className="px-4 py-3 text-muted">{SOURCE_LABEL[lead.source]}</td>
                     <td className="px-4 py-3 text-muted">{lead.interestedMembershipTypeName ?? "—"}</td>
                     <td className="px-4 py-3 text-muted">{lead.assignedToName ?? "Unassigned"}</td>
-                    <td className="px-4 py-3 text-muted">{lead.createdAt.toLocaleDateString()}</td>
+                    <td className="px-4 py-3 text-muted">{formatDay(lead.createdAt)}</td>
                   </tr>
                 ))}
               </tbody>

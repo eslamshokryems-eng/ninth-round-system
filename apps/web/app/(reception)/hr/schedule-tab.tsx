@@ -11,12 +11,13 @@ import { Button } from "../../../src/components/ui/button";
 import { SelectField } from "../../../src/components/ui/select-field";
 import { TextField } from "../../../src/components/ui/text-field";
 import { StaffPicker } from "../../../src/components/staff-picker";
+import { todayIso } from "../../../src/lib/dates";
 
 const DAY_LABELS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 const isAdmin = (role: string | null) => role === "branch_manager" || role === "super_admin";
 
-const today = new Date().toISOString().slice(0, 10);
+const today = todayIso();
 
 function isOnLeaveToday(profileId: string, leaveRequests: LeaveRequest[]): boolean {
   return leaveRequests.some(

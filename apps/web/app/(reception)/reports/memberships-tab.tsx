@@ -12,6 +12,7 @@ import { Button } from "../../../src/components/ui/button";
 import { DateRangePicker, type DateRange } from "../../../src/components/date-range-picker";
 import { BreakdownBars } from "../../../src/components/breakdown-bars";
 import { monthRange } from "../../../src/components/receipts-calendar";
+import { formatDate } from "../../../src/lib/dates";
 
 const today = new Date();
 
@@ -122,7 +123,7 @@ export function MembershipsTab() {
                         <td className="px-4 py-3 text-ink">{row.memberFullName}</td>
                         <td className="px-4 py-3 text-muted">{row.membershipTypeName}</td>
                         <td className="px-4 py-3 text-muted">
-                          {row.startDate} → {row.endDate}
+                          {formatDate(row.startDate)} → {formatDate(row.endDate)}
                         </td>
                         <td className="px-4 py-3">
                           <span className={row.isNewMember ? "text-gold" : "text-muted"}>{row.isNewMember ? "New Member" : "Renewal"}</span>

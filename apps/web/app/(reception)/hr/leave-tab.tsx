@@ -7,7 +7,9 @@ import { getHrModule } from "../../../src/lib/composition-root";
 import { translateErrorCode } from "../../../src/lib/translate-error";
 import { Card } from "../../../src/components/ui/card";
 import { Button } from "../../../src/components/ui/button";
-import { TextField, TextAreaField } from "../../../src/components/ui/text-field";
+import { TextAreaField } from "../../../src/components/ui/text-field";
+import { formatDate, isIsoDate } from "../../../src/lib/dates";
+import { DateField } from "../../../src/components/ui/date-field";
 
 const isAdmin = (role: string | null) => role === "branch_manager" || role === "super_admin";
 
@@ -78,14 +80,14 @@ export function LeaveTab() {
       <Card>
         <h2 className="mb-3 text-lg font-semibold text-ink">Request Time Off</h2>
         <div className="grid gap-4 sm:grid-cols-2">
-          <TextField label="Start date" type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} />
-          <TextField label="End date" type="date" value={endDate} onChange={(event) => setEndDate(event.target.value)} />
+          <DateField label="Start date" testId="leave-start" required value={startDate} onChange={setStartDate} />
+          <DateField label="End date" testId="leave-end" required value={endDate} onChange={setEndDate} />
           <div className="sm:col-span-2">
             <TextAreaField label="Reason" value={reason} onChange={(event) => setReason(event.target.value)} />
           </div>
         </div>
         {error ? <p className="mt-3 text-sm text-red-400">{error}</p> : null}
-        <Button className="mt-4" onClick={() => void handleSubmit()} isLoading={isSubmitting} disabled={!startDate || !endDate}>
+        <Button className="mt-4" onClick={() => void handleSubmit()} isLoading={isSubmitting} disabled={!isIsoDate(startDate) || !isIsoDate(endDate)}>
           Submit Request
         </Button>
       </Card>
@@ -98,7 +100,7 @@ export function LeaveTab() {
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
                   <p className="text-sm font-medium text-ink">
-                    {request.startDate} → {request.endDate}
+                    {formatDate(request.startDate)} → {formatDate(request.endDate)}
                   </p>
                   <p className="text-sm text-muted">{request.reason}</p>
                 </div>
@@ -144,7 +146,7 @@ export function LeaveTab() {
                 {ownRequests.map((request) => (
                   <tr key={request.id} className="border-t border-white/5">
                     <td className="px-4 py-3 text-ink">
-                      {request.startDate} → {request.endDate}
+                      {formatDate(request.startDate)} → {formatDate(request.endDate)}
                     </td>
                     <td className="px-4 py-3 text-muted">{request.reason}</td>
                     <td className={`px-4 py-3 font-medium capitalize ${STATUS_CLASS[request.status]}`}>

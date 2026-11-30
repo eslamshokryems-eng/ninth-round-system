@@ -15,6 +15,7 @@ import { StatCard } from "../../../src/components/ui/stat-card";
 import { StatusBadge } from "../../../src/components/ui/status-badge";
 import { TextAreaField } from "../../../src/components/ui/text-field";
 import { InteractionForm, NextActionForm } from "../../../src/components/sales/interaction-form";
+import { formatDateTime } from "../../../src/lib/dates";
 
 const BUCKET_TITLE: Record<WorklistBucket, string> = {
   overdue: "Overdue — do these first",
@@ -33,7 +34,7 @@ const NEXT_LABEL: Record<string, string> = { call: "Call", whatsapp: "WhatsApp",
 const SOURCE_LABEL: Record<string, string> = { walk_in: "Walk-in", phone: "Phone", facebook: "Facebook", instagram: "Instagram", referral: "Referral", website: "Website", other: "Other" };
 const STATUS_LABEL: Record<string, string> = { new: "New", contacted: "Contacted", follow_up: "Follow-up" };
 const INTEREST_TONE = { hot: "danger", warm: "warning", cold: "info" } as const;
-const fmt = (d: Date | null) => (d ? d.toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "—");
+const fmt = (d: Date | null) => (d ? formatDateTime(d) : "—");
 
 type Panel = { leadId: string; kind: "contact" | "schedule" | "note"; defaultKind?: "call" | "whatsapp" | "visit" } | null;
 

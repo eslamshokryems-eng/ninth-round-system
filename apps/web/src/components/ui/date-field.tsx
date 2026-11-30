@@ -20,9 +20,9 @@ export interface DateFieldProps {
   /** one-tap buttons, e.g. [{ label: "Today", value: todayIso() }] */
   quickPicks?: { label: string; value: string }[];
   /** extra text after the readable date, e.g. "→ ends Thursday 04 Feb 2027" */
-  hint?: string | null;
-  disabled?: boolean;
-  testId?: string;
+  hint?: string | null | undefined;
+  disabled?: boolean | undefined;
+  testId?: string | undefined;
 }
 
 const BOX = "rounded-lg border border-white/10 bg-black/30 px-2 py-2.5 text-center text-sm text-ink placeholder:text-muted focus:border-gold focus:outline-none disabled:opacity-50";
@@ -112,6 +112,76 @@ export function DateField({ label, value, onChange, required = false, quickPicks
       ) : showError ? (
         <span className="text-xs text-red-400">{complete ? "This date does not exist." : "Enter day, month and year."}</span>
       ) : null}
+    </div>
+  );
+}
+
+export interface DateTimeFieldProps {
+  label: string;
+  /** "YYYY-MM-DDTHH:MM" local time (same format as <input type="datetime-local">) */
+  value: string;
+  onChange: (value: string) => void;
+  required?: boolean;
+  testId?: string | undefined;
+}
+
+/**
+ * Date (DD / MM / YYYY boxes) + time (HH : MM boxes and AM / PM), English digits only.
+ * onChange receives "YYYY-MM-DDTHH:MM" (24-hour), "" when everything is empty, or "invalid".
+ */
+export function DateTimeField({ label, value, onChange, required = false, testId }: DateTimeFieldProps) {
+  const parse = (v: string) => {
+    const m = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})$/.exec(v);
+    if (!m) return { date: "", hh: "", mm: "", pm: false };
+    const h = Number(m[2]);
+    return { date: m[1] ?? "", hh: String(h % 12 || 12).padStart(2, "0"), mm: m[3] ?? "", pm: h >= 12 };
+  };
+  const [state, setState] = useState(() => parse(value));
+  const lastEmitted = useRef<string>(value);
+  const id = (testId ?? label).replace(/\s+/g, "-").toLowerCase();
+
+  useEffect(() => {
+    if (value !== lastEmitted.current) {
+      lastEmitted.current = value;
+      setState(parse(value));
+    }
+  }, [value]);
+
+  function update(next: { date: string; hh: string; mm: string; pm: boolean }) {
+    setState(next);
+    let out: string;
+    if ((next.date === "" || next.date === INVALID_DATE) && !next.hh && !next.mm) out = next.date === INVALID_DATE ? INVALID_DATE : "";
+    else {
+      const h12 = Number(next.hh), min = Number(next.mm);
+      const okTime = next.hh !== "" && next.mm !== "" && h12 >= 1 && h12 <= 12 && min >= 0 && min <= 59;
+      out = isIsoDate(next.date) && okTime
+        ? `${next.date}T${String((h12 % 12) + (next.pm ? 12 : 0)).padStart(2, "0")}:${String(min).padStart(2, "0")}`
+        : INVALID_DATE;
+    }
+    lastEmitted.current = out;
+    onChange(out);
+  }
+
+  const badTime = state.hh !== "" && state.mm !== "" && !(Number(state.hh) >= 1 && Number(state.hh) <= 12 && Number(state.mm) <= 59);
+  return (
+    <div className="flex flex-col gap-1.5" data-testid={testId}>
+      <DateField label={label} value={state.date} required={required} onChange={(d) => update({ ...state, date: d })} testId={testId ? `${testId}-date` : undefined} />
+      <div className="flex flex-wrap items-center gap-1.5" dir="ltr" role="group" aria-label={`${label} time`} id={`${id}-time`}>
+        <span className="mr-1 text-xs text-muted">Time</span>
+        <input aria-label={`${label} hour`} placeholder="HH" inputMode="numeric" maxLength={2} className={`${BOX} w-14`} value={state.hh}
+          onChange={(e) => update({ ...state, hh: toEnglishDigits(e.target.value).slice(0, 2) })} />
+        <span className="text-muted">:</span>
+        <input aria-label={`${label} minute`} placeholder="MM" inputMode="numeric" maxLength={2} className={`${BOX} w-14`} value={state.mm}
+          onChange={(e) => update({ ...state, mm: toEnglishDigits(e.target.value).slice(0, 2) })} />
+        {(["AM", "PM"] as const).map((p) => (
+          <button key={p} type="button" aria-pressed={state.pm === (p === "PM")}
+            className={`rounded-pill border px-3 py-1.5 text-xs ${state.pm === (p === "PM") ? "border-gold text-gold" : "border-white/10 text-muted"}`}
+            onClick={() => update({ ...state, pm: p === "PM" })}>
+            {p}
+          </button>
+        ))}
+      </div>
+      {badTime ? <span className="text-xs text-red-400">Enter a time between 01:00 and 12:59.</span> : null}
     </div>
   );
 }

@@ -19,6 +19,8 @@ import { translateErrorCode } from "../../../../../src/lib/translate-error";
 import { Button } from "../../../../../src/components/ui/button";
 import { Card } from "../../../../../src/components/ui/card";
 import { TextField, TextAreaField } from "../../../../../src/components/ui/text-field";
+import { DateField, DateTimeField, INVALID_DATE } from "../../../../../src/components/ui/date-field";
+import { formatDateTime, isDateTimeLocal, isIsoDate, todayIso } from "../../../../../src/lib/dates";
 import { OptionCard } from "../../../../../src/components/ui/option-card";
 import { SelectField } from "../../../../../src/components/ui/select-field";
 import { QrCodeImage } from "../../../../../src/components/ui/qr-code";
@@ -67,9 +69,6 @@ const ACTION_LABEL: Record<string, string> = {
 
 const CAN_ASSIGN_OTHERS = new Set(["branch_manager", "super_admin"]);
 
-function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
-}
 
 /** Lead Detail (Phase 6) — Profile/Interest/Assignment, Follow-ups, Timeline (via get_lead_timeline()), Convert-to-Member, Mark Lost/Restore. */
 export default function LeadDetailPage() {
@@ -218,7 +217,7 @@ export default function LeadDetailPage() {
   }
 
   async function handleCreateFollowup() {
-    if (!newDueAt || !detail) return;
+    if (!isDateTimeLocal(newDueAt) || !detail) return;
     setFollowupError(null);
     setIsCreatingFollowup(true);
 
@@ -312,7 +311,7 @@ export default function LeadDetailPage() {
       paymentMethod,
       notes: null,
       nationalId: nationalId.trim() || null,
-      dateOfBirth: dateOfBirth.trim() || null,
+      dateOfBirth: isIsoDate(dateOfBirth) ? dateOfBirth : null,
       address: null,
       emergencyContactName: null,
       emergencyContactPhone: null,
@@ -431,10 +430,10 @@ export default function LeadDetailPage() {
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <TextField label="Receipt Number" value={receiptNumber} onChange={(e) => setReceiptNumber(e.target.value)} />
-            <TextField label="Start Date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+            <DateField label="Start Date" testId="convert-start" required value={startDate} onChange={setStartDate} quickPicks={[{ label: "Today", value: todayIso() }]} />
             <TextField label="Price" type="number" value={priceText} onChange={(e) => setPriceText(e.target.value)} />
             <TextField label="Discount" type="number" value={discountText} onChange={(e) => setDiscountText(e.target.value)} />
-            <TextField label="Date of Birth" placeholder="YYYY-MM-DD" value={dateOfBirth} onChange={(e) => setDateOfBirth(e.target.value)} />
+            <DateField label="Date of Birth" testId="convert-dob" value={dateOfBirth} onChange={setDateOfBirth} />
             <TextField label="National ID" value={nationalId} onChange={(e) => setNationalId(e.target.value)} />
           </div>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -446,7 +445,7 @@ export default function LeadDetailPage() {
           <Button
             onClick={() => void handleConvert()}
             isLoading={isConverting}
-            disabled={!convertTypeId || !paymentMethod || !receiptNumber.trim()}
+            disabled={!convertTypeId || !paymentMethod || !receiptNumber.trim() || !isIsoDate(startDate) || dateOfBirth === INVALID_DATE}
           >
             Confirm Conversion
           </Button>
@@ -522,9 +521,9 @@ export default function LeadDetailPage() {
       <Card className="space-y-4">
         <h2 className="text-sm font-semibold text-ink">Follow-ups</h2>
         <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
-          <TextField label="Due" type="datetime-local" value={newDueAt} onChange={(e) => setNewDueAt(e.target.value)} />
+          <DateTimeField label="Due" testId="new-due" required value={newDueAt} onChange={setNewDueAt} />
           <TextField label="Note (optional)" value={newNote} onChange={(e) => setNewNote(e.target.value)} />
-          <Button className="self-end" onClick={() => void handleCreateFollowup()} isLoading={isCreatingFollowup} disabled={!newDueAt}>
+          <Button className="self-end" onClick={() => void handleCreateFollowup()} isLoading={isCreatingFollowup} disabled={!isDateTimeLocal(newDueAt)}>
             Schedule
           </Button>
         </div>
@@ -539,7 +538,7 @@ export default function LeadDetailPage() {
             {followups.map((followup) => (
               <li key={followup.followupId} className="flex items-center justify-between rounded-lg border border-white/10 bg-black/20 px-3 py-2">
                 <div>
-                  <p className="text-sm text-ink">{followup.dueAt.toLocaleString()}</p>
+                  <p className="text-sm text-ink">{formatDateTime(followup.dueAt)}</p>
                   {followup.note ? <p className="text-xs text-muted">{followup.note}</p> : null}
                 </div>
                 <div className="flex gap-3">
@@ -569,7 +568,7 @@ export default function LeadDetailPage() {
                 <p className="text-sm text-ink">{ACTION_LABEL[entry.action] ?? entry.action}</p>
                 <p className="text-xs text-muted">
                   {entry.actorFullName ?? "System"} {entry.actorRole ? `(${entry.actorRole.replace("_", " ")})` : ""} ·{" "}
-                  {entry.occurredAt.toLocaleString()}
+                  {formatDateTime(entry.occurredAt)}
                 </p>
               </li>
             ))}

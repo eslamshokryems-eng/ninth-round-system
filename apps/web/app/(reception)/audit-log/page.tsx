@@ -9,6 +9,8 @@ import { TextField } from "../../../src/components/ui/text-field";
 import { SelectField } from "../../../src/components/ui/select-field";
 import { Button } from "../../../src/components/ui/button";
 import { translateErrorCode } from "../../../src/lib/translate-error";
+import { formatDateTime, isIsoDate } from "../../../src/lib/dates";
+import { DateField } from "../../../src/components/ui/date-field";
 
 const ACTIONS = [
   "login",
@@ -79,8 +81,10 @@ export default function AuditLogPage() {
   const [action, setAction] = useState("");
   const [entityType, setEntityType] = useState("");
   const [actorRole, setActorRole] = useState("");
-  const [fromDate, setFromDate] = useState("");
-  const [toDate, setToDate] = useState("");
+  const [fromDateRaw, setFromDate] = useState("");
+  const [toDateRaw, setToDate] = useState("");
+  const fromDate = isIsoDate(fromDateRaw) ? fromDateRaw : "";
+  const toDate = isIsoDate(toDateRaw) ? toDateRaw : "";
 
   const load = useCallback(async () => {
     setIsLoading(true);
@@ -149,8 +153,8 @@ export default function AuditLogPage() {
               </option>
             ))}
           </SelectField>
-          <TextField label="From" type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} />
-          <TextField label="To" type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} />
+          <DateField label="From" testId="audit-from" value={fromDateRaw} onChange={setFromDate} />
+          <DateField label="To" testId="audit-to" value={toDateRaw} onChange={setToDate} />
         </div>
       </Card>
 
@@ -176,7 +180,7 @@ export default function AuditLogPage() {
             <tbody>
               {entries.map((entry) => (
                 <tr key={entry.id} className="border-t border-white/5">
-                  <td className="px-4 py-3 text-muted">{entry.occurredAt.toLocaleString()}</td>
+                  <td className="px-4 py-3 text-muted">{formatDateTime(entry.occurredAt)}</td>
                   <td className="px-4 py-3 text-ink">{entry.actorFullName ?? "System"}</td>
                   <td className="px-4 py-3 capitalize text-muted">{entry.actorRole?.replace("_", " ") ?? "—"}</td>
                   <td className="px-4 py-3 capitalize text-ink">{entry.action.replace(/_/g, " ")}</td>

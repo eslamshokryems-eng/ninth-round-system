@@ -10,8 +10,10 @@ import { Card } from "../../../src/components/ui/card";
 import { Button } from "../../../src/components/ui/button";
 import { TextField } from "../../../src/components/ui/text-field";
 import { StaffPicker } from "../../../src/components/staff-picker";
+import { formatDate, isIsoDate, todayIso } from "../../../src/lib/dates";
+import { DateField } from "../../../src/components/ui/date-field";
 
-const today = new Date().toISOString().slice(0, 10);
+const today = todayIso();
 
 /** super_admin only, enforced both by the page (parent) and the database — see supabase/migrations/20260811000001_hr_system.sql. */
 export function PayrollTab() {
@@ -83,16 +85,11 @@ export function PayrollTab() {
             value={monthlyAmount}
             onChange={(event) => setMonthlyAmount(event.target.value)}
           />
-          <TextField
-            label="Effective from"
-            type="date"
-            value={effectiveFrom}
-            onChange={(event) => setEffectiveFrom(event.target.value)}
-          />
+          <DateField label="Effective from" testId="effective-from" required value={effectiveFrom} onChange={setEffectiveFrom} />
         </div>
         {error ? <p className="mt-3 text-sm text-red-400">{error}</p> : null}
         {successMessage ? <p className="mt-3 text-sm text-emerald-400">{successMessage}</p> : null}
-        <Button className="mt-4" onClick={() => void handleSetSalary()} isLoading={isSaving} disabled={!selectedStaff || !monthlyAmount}>
+        <Button className="mt-4" onClick={() => void handleSetSalary()} isLoading={isSaving} disabled={!selectedStaff || !monthlyAmount || !isIsoDate(effectiveFrom)}>
           Save
         </Button>
       </Card>
@@ -124,7 +121,7 @@ export function PayrollTab() {
                   <tr key={entry.id} className="border-t border-white/5">
                     <td className="px-4 py-3 text-ink">{entry.fullName ?? "—"}</td>
                     <td className="px-4 py-3 capitalize text-muted">{entry.role.replace("_", " ")}</td>
-                    <td className="px-4 py-3 text-muted">{entry.effectiveFrom}</td>
+                    <td className="px-4 py-3 text-muted">{formatDate(entry.effectiveFrom)}</td>
                     <td className="px-4 py-3 text-right font-medium text-gold">
                       {entry.monthlyAmount.toLocaleString()} EGP
                     </td>

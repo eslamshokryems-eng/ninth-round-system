@@ -26,12 +26,13 @@ note("A6 quick actions: tel: link, wa.me link opening in a new tab (WhatsApp is 
 // validation: record contact without a next action
 await olga.getByRole("button", { name: "Record contact" }).click(); await wait(s1.page, 500);
 const form = s1.page.getByTestId("interaction-form");
-await form.getByLabel("When").fill(""); await form.getByRole("button", { name: "Save" }).click(); await wait(s1.page, 1200);
+for (const part of ["day", "month", "year"]) await form.getByLabel(`When ${part}`, { exact: true }).fill(""); // clear the date boxes
+await form.getByRole("button", { name: "Save" }).click(); await wait(s1.page, 1200);
 note("A7 recording a contact WITHOUT a next action is refused with a clear message; nothing saved", /Schedule the next action/.test(await text(s1.page)) && val(`select count(*) from lead_activities where lead_id='${LEAD(1)}' and kind in ('call','whatsapp','visit')`) === "0");
 await form.getByLabel("How did it go?").selectOption("interested"); await form.getByLabel("What did you do?").selectOption("whatsapp");
 await form.getByLabel("Notes").fill("asked about the 3-month plan"); await form.getByLabel("Interest level (optional)").selectOption("hot");
-const nextVal = await form.getByLabel("When").inputValue();
-note("A8 the next date is pre-filled with an editable suggestion from the outcome (+2 days for interested)", nextVal.length === 16);
+const nextParts = await Promise.all(["day", "month", "year", "hour", "minute"].map((x) => form.getByLabel(`When ${x}`, { exact: true }).inputValue()));
+note("A8 the next date is pre-filled with an editable suggestion from the outcome (+2 days for interested), as DD/MM/YYYY + time", nextParts.every((v) => /^\d{2,4}$/.test(v)), nextParts.join(" "));
 await form.getByLabel("Next action").selectOption("visit"); await form.getByRole("button", { name: "Save" }).click(); await wait(s1.page, 3500);
 t = await text(s1.page); await shot(s1.page, "A9-after-contact");
 note("A9 contact recorded: success notice shown; the lead is NOT overdue any more and stays visible with its new next action", /Contact recorded/.test(t) && !/Overdue by 2 day/.test(t) && (await s1.page.getByTestId("lead-card").filter({ hasText: "Overdue Olga" }).count()) === 1);

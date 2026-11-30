@@ -14,6 +14,8 @@ import { FilterBar } from "../../../src/components/ui/filter-bar";
 import { EmptyState } from "../../../src/components/ui/empty-state";
 import { StatusBadge, membershipStatusTone } from "../../../src/components/ui/status-badge";
 import { SkeletonTable } from "../../../src/components/ui/loading-skeleton";
+import { isIsoDate } from "../../../src/lib/dates";
+import { DateField } from "../../../src/components/ui/date-field";
 
 const deriveStatus = deriveMembershipStatus;
 
@@ -31,8 +33,11 @@ export default function MembersPage() {
 
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
-  const [fromDate, setFromDate] = useState("");
-  const [toDate, setToDate] = useState("");
+  // raw = what is typed in the date boxes; the filter only uses complete, valid dates
+  const [fromDateRaw, setFromDate] = useState("");
+  const [toDateRaw, setToDate] = useState("");
+  const fromDate = isIsoDate(fromDateRaw) ? fromDateRaw : "";
+  const toDate = isIsoDate(toDateRaw) ? toDateRaw : "";
   const [results, setResults] = useState<MemberSearchResult[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
@@ -155,26 +160,8 @@ export default function MembersPage() {
             </option>
           ))}
         </SelectField>
-        <TextField
-          label="Expiration From"
-          type="date"
-          value={fromDate}
-          onChange={(event) => {
-            setFromDate(event.target.value);
-            setPage(1);
-          }}
-          className="w-40"
-        />
-        <TextField
-          label="Expiration To"
-          type="date"
-          value={toDate}
-          onChange={(event) => {
-            setToDate(event.target.value);
-            setPage(1);
-          }}
-          className="w-40"
-        />
+        <DateField label="Expiration From" testId="exp-from" value={fromDateRaw} onChange={(v) => { setFromDate(v); setPage(1); }} />
+        <DateField label="Expiration To" testId="exp-to" value={toDateRaw} onChange={(v) => { setToDate(v); setPage(1); }} />
       </FilterBar>
 
       {currentError ? (

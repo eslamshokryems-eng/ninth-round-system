@@ -8,6 +8,7 @@ import { Card } from "../ui/card";
 import { StatusBadge } from "../ui/status-badge";
 import { TextAreaField } from "../ui/text-field";
 import { InteractionForm, NextActionForm } from "./interaction-form";
+import { formatDateTime } from "../../lib/dates";
 
 const KIND_LABEL: Record<string, string> = {
   call: "Phone call", whatsapp: "WhatsApp contact", visit: "Gym visit", follow_up: "Follow-up", note: "Note", status_change: "Change",
@@ -18,7 +19,7 @@ const OUTCOME_LABEL: Record<string, string> = {
   not_ready: "Not ready", attended_visit: "Attended a visit", no_show: "No show", not_interested: "Not interested", other: "Other",
 };
 const INTEREST_TONE = { hot: "danger", warm: "warning", cold: "info" } as const;
-const when = (d: Date) => d.toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+const when = (d: Date) => formatDateTime(d);
 
 function describe(a: LeadActivity): string {
   const d = a.detail as Record<string, string | null | undefined>;

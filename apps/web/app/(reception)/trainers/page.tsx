@@ -13,12 +13,10 @@ import { PageHeader } from "../../../src/components/ui/page-header";
 import { EmptyState } from "../../../src/components/ui/empty-state";
 import { StatusBadge, membershipStatusTone } from "../../../src/components/ui/status-badge";
 import { SkeletonTable } from "../../../src/components/ui/loading-skeleton";
+import { formatDate } from "../../../src/lib/dates";
 
 type SortMode = "soonest" | "latest" | "name";
 
-function formatDate(dateIso: string): string {
-  return new Date(dateIso).toLocaleDateString("en-US", { day: "2-digit", month: "short", year: "numeric" });
-}
 
 /**
  * Trainers (view-only) — reads the existing coach assignment

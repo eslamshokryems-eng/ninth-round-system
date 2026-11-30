@@ -5,6 +5,7 @@ import type { RecentCheckInEntry } from "@9thround/reception";
 import { getReceptionModule } from "../../../src/lib/composition-root";
 import { ReceiptsCalendar, monthRange, toDateKey } from "../../../src/components/receipts-calendar";
 import { Button } from "../../../src/components/ui/button";
+import { formatTime } from "../../../src/lib/dates";
 
 const today = new Date();
 
@@ -121,7 +122,7 @@ export default function CheckInHistoryPage() {
                 <tr key={entry.checkInId} className="border-t border-white/5">
                   <td className="px-4 py-3 text-muted">{toDateKey(entry.checkedInAt)}</td>
                   <td className="px-4 py-3 text-muted">
-                    {entry.checkedInAt.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })}
+                    {formatTime(entry.checkedInAt)}
                   </td>
                   <td className="px-4 py-3 text-ink">{entry.memberName}</td>
                 </tr>

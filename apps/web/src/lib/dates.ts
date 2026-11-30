@@ -47,3 +47,36 @@ export function formatLongDate(iso: string): string {
   const weekday = WEEKDAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
   return `${weekday} ${String(d).padStart(2, "0")} ${MONTHS[m - 1]} ${y}`;
 }
+
+/** A Date's LOCAL calendar date as YYYY-MM-DD (toISOString() would give the UTC date: yesterday before 02:00 in Cairo). */
+export function localIso(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+/** Date -> "02:30 PM" (English, 12-hour). */
+export function formatTime(date: Date | null | undefined): string {
+  if (!date || Number.isNaN(date.getTime())) return "—";
+  const h = date.getHours();
+  return `${String(h % 12 || 12).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+}
+
+/** Date -> "05/01/2027 02:30 PM". */
+export function formatDateTime(date: Date | null | undefined): string {
+  if (!date || Number.isNaN(date.getTime())) return "—";
+  return `${formatDate(localIso(date))} ${formatTime(date)}`;
+}
+
+/** Date or ISO timestamp string -> "05/01/2027" in local time. Plain "YYYY-MM-DD" strings are formatted as-is. */
+export function formatDay(value: Date | string | null | undefined): string {
+  if (!value) return "—";
+  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)) return formatDate(value);
+  const date = typeof value === "string" ? new Date(value) : value;
+  return Number.isNaN(date.getTime()) ? String(value) : formatDate(localIso(date));
+}
+
+/** "YYYY-MM-DDTHH:MM" (local, like <input type="datetime-local">) that is a real date and time. */
+export function isDateTimeLocal(value: string | null | undefined): value is string {
+  if (!value) return false;
+  const m = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})$/.exec(value);
+  return !!m && isIsoDate(m[1]) && Number(m[2]) < 24 && Number(m[3]) < 60;
+}

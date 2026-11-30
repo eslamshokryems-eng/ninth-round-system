@@ -28,6 +28,7 @@ import {
   programLabel,
   targetTotalsByStaff,
 } from "./shared";
+import { formatDate } from "../../../src/lib/dates";
 
 const PROGRAM_TYPES: { value: ProgramType; label: string }[] = [
   { value: "ninth_round", label: "9th Round" },
@@ -492,7 +493,7 @@ export function SalesPerformanceTab() {
                       <tbody>
                         {transactions.map((tx) => (
                           <tr key={tx.paymentId} className="border-t border-white/5">
-                            <td className="px-4 py-3 text-muted">{tx.paymentDate}</td>
+                            <td className="px-4 py-3 text-muted">{formatDate(tx.paymentDate)}</td>
                             <td className="px-4 py-3 text-ink">{tx.memberFullName}</td>
                             <td className="px-4 py-3 text-muted">{tx.membershipNumber}</td>
                             <td className="px-4 py-3 text-muted">{programLabel(tx.programType)}</td>

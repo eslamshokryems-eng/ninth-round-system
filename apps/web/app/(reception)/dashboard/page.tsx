@@ -14,6 +14,7 @@ import { EmptyState } from "../../../src/components/ui/empty-state";
 import { SkeletonCardRow } from "../../../src/components/ui/loading-skeleton";
 import { CheckInTrendChart } from "../../../src/components/check-in-trend-chart";
 import { DashboardCheckInBox } from "../../../src/components/dashboard-check-in-box";
+import { formatDate, formatTime } from "../../../src/lib/dates";
 
 const canSeeRevenue = (role: string | null) => role === "branch_manager" || role === "super_admin";
 const CAN_CHECK_IN = new Set(["reception", "branch_manager", "super_admin"]);
@@ -273,7 +274,7 @@ export default function DashboardPage() {
                     >
                       {entry.memberName}
                     </Link>
-                    <p className="text-xs text-muted">{entry.checkedInAt.toLocaleTimeString()}</p>
+                    <p className="text-xs text-muted">{formatTime(entry.checkedInAt)}</p>
                   </div>
                 </li>
               ))}
@@ -315,7 +316,7 @@ export default function DashboardPage() {
                         </Link>
                       </td>
                       <td className="py-2 pr-4 text-muted">{membership.membershipNumber}</td>
-                      <td className="py-2 pr-4 text-muted">{membership.endDate}</td>
+                      <td className="py-2 pr-4 text-muted">{formatDate(membership.endDate)}</td>
                     </tr>
                   ))}
                 </tbody>

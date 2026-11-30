@@ -7,6 +7,7 @@ import { authorizedFetch, type ApiErrorBody } from "../../../src/lib/authorized-
 import { Card } from "../../../src/components/ui/card";
 import { TextField } from "../../../src/components/ui/text-field";
 import { Button } from "../../../src/components/ui/button";
+import { formatDateTime } from "../../../src/lib/dates";
 
 interface DeviceRow {
   deviceId: string;
@@ -22,7 +23,7 @@ interface DeviceRow {
 }
 
 function formatDate(value: string): string {
-  return new Date(value).toLocaleString();
+  return formatDateTime(new Date(value));
 }
 
 async function authorizedGet(path: string): Promise<Response | null> {

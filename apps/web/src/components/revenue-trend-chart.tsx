@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 import type { RevenueTrendPoint } from "@9thround/reception";
+import { formatDate } from "../lib/dates";
 
 interface RevenueTrendChartProps {
   points: RevenueTrendPoint[];
@@ -78,7 +79,7 @@ export function RevenueTrendChart({ points, color = "#d4af37" }: RevenueTrendCha
           .filter((_, i) => i % labelStride === 0)
           .map((p) => (
             <text key={p.date} x={p.x} y={HEIGHT - 6} textAnchor="middle" className="fill-muted text-[10px]">
-              {p.date.slice(5)}
+              {`${p.date.slice(8, 10)}/${p.date.slice(5, 7)}`}
             </text>
           ))}
 
@@ -108,7 +109,7 @@ export function RevenueTrendChart({ points, color = "#d4af37" }: RevenueTrendCha
           style={{ left: `${(hovered.x / WIDTH) * 100}%` }}
         >
           <p className="font-semibold text-ink">{hovered.total.toLocaleString()} EGP</p>
-          <p className="text-muted">{hovered.date}</p>
+          <p className="text-muted">{formatDate(hovered.date)}</p>
         </div>
       ) : null}
     </div>

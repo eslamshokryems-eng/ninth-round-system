@@ -8,10 +8,12 @@ import { getReceptionModule } from "../../../src/lib/composition-root";
 import { ReceiptsCalendar, monthRange, toDateKey } from "../../../src/components/receipts-calendar";
 import { Button } from "../../../src/components/ui/button";
 import { Card } from "../../../src/components/ui/card";
-import { TextField, TextAreaField } from "../../../src/components/ui/text-field";
+import { TextAreaField } from "../../../src/components/ui/text-field";
 import { OptionCard } from "../../../src/components/ui/option-card";
 import { StaffPicker } from "../../../src/components/staff-picker";
 import { BreakdownBars } from "../../../src/components/breakdown-bars";
+import { formatDate, isIsoDate } from "../../../src/lib/dates";
+import { DateField } from "../../../src/components/ui/date-field";
 
 const today = new Date();
 
@@ -274,7 +276,7 @@ export default function ReceiptsPage() {
             </p>
             <p>
               <span className="text-muted">Payment Date: </span>
-              <span className="text-ink">{deleteTarget.paymentDate}</span>
+              <span className="text-ink">{formatDate(deleteTarget.paymentDate)}</span>
             </p>
             <p>
               <span className="text-muted">Amount: </span>
@@ -348,18 +350,12 @@ export default function ReceiptsPage() {
                   <td className="px-4 py-3 text-muted">
                     {editingPaymentId === receipt.paymentId ? (
                       <div className="flex items-center gap-2">
-                        <TextField
-                          label=""
-                          aria-label="Payment date"
-                          type="date"
-                          value={editDateValue}
-                          onChange={(event) => setEditDateValue(event.target.value)}
-                          className="!py-1"
-                        />
+                        <DateField label="Payment date" testId="edit-payment-date" required value={editDateValue} onChange={setEditDateValue} />
                         <Button
                           variant="primary"
                           className="!px-3 !py-1 text-xs"
                           isLoading={isSavingDate}
+                          disabled={!isIsoDate(editDateValue)}
                           onClick={() => void saveEditDate(receipt.paymentId)}
                         >
                           Save
@@ -370,7 +366,7 @@ export default function ReceiptsPage() {
                       </div>
                     ) : (
                       <div className="flex items-center gap-2">
-                        <span>{receipt.paymentDate}</span>
+                        <span>{formatDate(receipt.paymentDate)}</span>
                         {role === "super_admin" ? (
                           <button
                             type="button"
