@@ -8,11 +8,12 @@ import type { ExpenseRow } from "@9thround/database-types";
 function toExpense(row: ExpenseRow): Expense {
   return {
     id: row.id,
-    category: row.category,
+    category: row.category ?? "other",
     description: row.description,
     amount: row.amount,
     expenseDate: row.expense_date,
-    paymentMethod: row.payment_method,
+    // new expenses can use card / bank transfer; the old mobile screen only knows the membership methods ("card" shows as "visa")
+    paymentMethod: (row.payment_method === "card" ? "visa" : row.payment_method) as Expense["paymentMethod"],
     receiptReference: row.receipt_reference,
     notes: row.notes,
     createdAt: row.created_at,

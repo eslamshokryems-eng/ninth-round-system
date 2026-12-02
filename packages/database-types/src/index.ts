@@ -214,16 +214,37 @@ export interface CheckInRow {
 export interface ExpenseRow {
   id: string;
   branch_id: string;
-  category: ExpenseCategory;
+  /** legacy enum kept in sync with category_id (old mobile app); new code uses category_id */
+  category: ExpenseCategory | null;
   description: string | null;
   amount: number;
   expense_date: string;
-  payment_method: MembershipPaymentMethod;
+  /** cash | card | bank_transfer | instapay | vodafone_cash (old app's "visa" is stored as "card") */
+  payment_method: string;
   receipt_reference: string | null;
   notes: string | null;
   created_by: string | null;
   created_at: string;
   updated_at: string;
+  expense_number: string;
+  category_id: string;
+  status: "pending" | "approved" | "paid" | "rejected" | "cancelled";
+  paid_from: string | null;
+  vendor_name: string | null;
+  attachment_path: string | null;
+  attachment_name: string | null;
+  attachment_type: string | null;
+  approved_by: string | null;
+  approved_at: string | null;
+  rejected_by: string | null;
+  rejected_at: string | null;
+  rejection_reason: string | null;
+  paid_by: string | null;
+  paid_at: string | null;
+  cancelled_by: string | null;
+  cancelled_at: string | null;
+  cancel_reason: string | null;
+  cancelled_from_status: string | null;
 }
 
 export interface OtherSaleRow {

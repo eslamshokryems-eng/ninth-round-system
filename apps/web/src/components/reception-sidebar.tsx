@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAuthStore } from "../features/auth/store";
 import { getIdentityModule } from "../lib/composition-root";
 
@@ -198,6 +198,23 @@ const SUPER_ADMIN_NAV_ITEMS: NavItem[] = [
  * capability boundary (check-in, money-visibility, super-admin-only), so
  * a new tier is one `if`, not a rewrite of nested branches.
  */
+/**
+ * Expenses — shown by PERMISSION (expenses.view), not by role: Super Admin and Branch Manager have it by default,
+ * and a Super Admin can grant it to anyone else (e.g. one receptionist) from Permissions. Inserted after Reports.
+ */
+const EXPENSES_NAV_ITEM: NavItem = { href: "/expenses", label: "Expenses" };
+
+function useCanViewExpenses(profileId: string | null): boolean {
+  const [can, setCan] = useState(false);
+  useEffect(() => {
+    if (!profileId) { setCan(false); return; }
+    let alive = true;
+    void getIdentityModule().checkPermission.execute("expenses.view").then((r) => { if (alive) setCan(r.isOk && r.value === true); });
+    return () => { alive = false; };
+  }, [profileId]);
+  return can;
+}
+
 function navItemsForRole(role: string | null): NavItem[] {
   let items = [...NAV_ITEMS];
   if (role === "coach" || role === "sales_employee") {
@@ -226,6 +243,8 @@ export function ReceptionSidebar({ variant = "desktop", onNavigate }: ReceptionS
   const router = useRouter();
   const fullName = useAuthStore((state) => state.fullName);
   const role = useAuthStore((state) => state.role);
+  const profileId = useAuthStore((state) => state.profileId);
+  const canViewExpenses = useCanViewExpenses(profileId);
   const setSignedOut = useAuthStore((state) => state.setSignedOut);
   const [isSigningOut, setIsSigningOut] = useState(false);
 
@@ -254,7 +273,14 @@ export function ReceptionSidebar({ variant = "desktop", onNavigate }: ReceptionS
       </div>
 
       <nav className="flex-1 space-y-1 overflow-y-auto px-3">
-        {navItemsForRole(role).map((item) => {
+        {(() => {
+          const items = navItemsForRole(role);
+          if (canViewExpenses) {
+            const at = items.findIndex((i) => i.href === "/reports");
+            items.splice(at >= 0 ? at + 1 : items.length, 0, EXPENSES_NAV_ITEM);
+          }
+          return items;
+        })().map((item) => {
           const isActive = pathname === item.href || pathname?.startsWith(`${item.href}/`);
           const Icon = item.icon;
           return (

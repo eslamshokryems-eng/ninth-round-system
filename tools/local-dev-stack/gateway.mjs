@@ -39,7 +39,7 @@
 import http from "node:http";
 import crypto from "node:crypto";
 import { execFile } from "node:child_process";
-import { writeFileSync, mkdtempSync, chmodSync } from "node:fs";
+import { writeFileSync, mkdtempSync, chmodSync, mkdirSync, readFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -582,6 +582,85 @@ function readBody(req) {
   });
 }
 
+// ---------------------------------------------------------------------------
+// Storage (minimal, local only): upload / signed URL / download for private buckets. Every upload and every signed
+// URL runs an INSERT / SELECT on storage.objects AS THE CALLER, so the real storage RLS policies decide access.
+// ---------------------------------------------------------------------------
+const STORAGE_DIR = mkdtempSync(join(tmpdir(), "gw-storage-"));
+
+function readRawBody(req) {
+  return new Promise((resolve, reject) => {
+    const chunks = []; let size = 0;
+    req.on("data", (c) => { chunks.push(c); size += c.length; if (size > 12 * 1024 * 1024) reject(new Error("body too large")); });
+    req.on("end", () => resolve(Buffer.concat(chunks)));
+    req.on("error", reject);
+  });
+}
+
+/** Extracts the file from a multipart/form-data body (storage-js sends Blobs as form data); raw bodies pass through. */
+function storageFile(req, raw) {
+  const ct = String(req.headers["content-type"] ?? "application/octet-stream");
+  const m = /boundary=(?:"([^"]+)"|([^;]+))/i.exec(ct);
+  if (!/multipart\/form-data/i.test(ct) || !m) return { data: raw, type: ct.split(";")[0].trim() };
+  const boundary = Buffer.from(`--${m[1] ?? m[2]}`);
+  let start = raw.indexOf(boundary);
+  while (start !== -1) {
+    const next = raw.indexOf(boundary, start + boundary.length);
+    if (next === -1) break;
+    const part = raw.subarray(start + boundary.length + 2, next - 2);
+    const headerEnd = part.indexOf("\r\n\r\n");
+    const headers = part.subarray(0, headerEnd).toString("utf8");
+    if (/filename=|content-type:/i.test(headers) && !/name="cacheControl"/i.test(headers)) {
+      const type = (/content-type:\s*([^\r\n;]+)/i.exec(headers)?.[1] ?? "application/octet-stream").trim();
+      return { data: part.subarray(headerEnd + 4), type };
+    }
+    start = next;
+  }
+  return { data: raw, type: "application/octet-stream" };
+}
+
+const signToken = (bucket, name, exp) => crypto.createHmac("sha256", JWT_SECRET).update(`${bucket}/${name}/${exp}`).digest("base64url");
+
+async function handleStorage(req, res, path, url) {
+  const sign = /^\/storage\/v1\/object\/sign\/([^/]+)\/(.+)$/.exec(path);
+  const object = /^\/storage\/v1\/object\/([^/]+)\/(.+)$/.exec(path);
+  if (sign && req.method === "GET") {
+    const [, bucket, name] = sign.map(decodeURIComponent);
+    const [exp, tok] = String(url.searchParams.get("token") ?? "").split(".");
+    if (!tok || Number(exp) < Date.now() / 1000 || tok !== signToken(bucket, name, exp)) return send(res, 400, { message: "invalid or expired token" });
+    const file = join(STORAGE_DIR, bucket, name);
+    if (!existsSync(file)) return send(res, 404, { message: "Object not found" });
+    const meta = JSON.parse(readFileSync(`${file}.meta.json`, "utf8"));
+    const body = readFileSync(file);
+    res.writeHead(200, { "Content-Type": meta.type, "Content-Length": body.length, ...CORS });
+    return res.end(body);
+  }
+  if (sign && req.method === "POST") {
+    const [, bucket, name] = sign.map(decodeURIComponent);
+    const body = await readBody(req);
+    const n = await runSql(asRequest(claimsFor(req), `select count(*) from storage.objects where bucket_id = ${lit(bucket)} and name = ${lit(name)};`));
+    if (Number(n) !== 1) return send(res, 400, { statusCode: "404", error: "not_found", message: "Object not found" });
+    const exp = Math.floor(Date.now() / 1000) + Number(body.expiresIn ?? 60);
+    return send(res, 200, { signedURL: `/object/sign/${encodeURIComponent(bucket)}/${name.split("/").map(encodeURIComponent).join("/")}?token=${exp}.${signToken(bucket, name, exp)}` });
+  }
+  if (object && req.method === "POST") {
+    const [, bucket, name] = object.map(decodeURIComponent);
+    if (name.includes("..")) return send(res, 400, { message: "invalid path" });
+    const { data, type } = storageFile(req, await readRawBody(req));
+    try {
+      await runSql(asRequest(claimsFor(req), `insert into storage.objects (bucket_id, name) values (${lit(bucket)}, ${lit(name)});`));
+    } catch (e) {
+      return send(res, /row-level|permission/i.test(e.message) ? 403 : 400, { statusCode: "403", error: "Unauthorized", message: e.message });
+    }
+    const file = join(STORAGE_DIR, bucket, name);
+    mkdirSync(join(file, ".."), { recursive: true });
+    writeFileSync(file, data);
+    writeFileSync(`${file}.meta.json`, JSON.stringify({ type, size: data.length }));
+    return send(res, 200, { Key: `${bucket}/${name}`, Id: crypto.randomUUID() });
+  }
+  return send(res, 404, { message: `the local gateway does not implement ${req.method} ${path}` });
+}
+
 function claimsFor(req) {
   const auth = req.headers.authorization ?? "";
   const token = auth.toLowerCase().startsWith("bearer ") ? auth.slice(7).trim() : null;
@@ -607,6 +686,7 @@ const server = http.createServer(async (req, res) => {
 
   try {
     // --- health -----------------------------------------------------------
+    if (path.startsWith("/storage/v1/")) return await handleStorage(req, res, path, url);
     if (path === "/" || path === "/health") {
       return send(res, 200, { gateway: "ninth-round-local", database: DB, functions: FUNCTIONS.size });
     }

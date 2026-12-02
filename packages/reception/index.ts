@@ -18,6 +18,8 @@ import { ListCheckInsByDateRangeUseCase } from "./application/list-check-ins-by-
 import { CheckInByQrCodeUseCase } from "./application/check-in-by-qr-code";
 import { UploadMemberPhotoUseCase } from "./application/upload-member-photo";
 import { RecordExpenseUseCase } from "./application/record-expense";
+import { ExpensesManagement } from "./application/expenses-management";
+import { SupabaseExpensesManagementRepository } from "./infrastructure/supabase-expenses-management-repository";
 import { ListExpensesUseCase } from "./application/list-expenses";
 import { RecordEquipmentSaleUseCase } from "./application/record-equipment-sale";
 import { ListEquipmentSalesUseCase } from "./application/list-equipment-sales";
@@ -231,6 +233,7 @@ export function createReceptionModule(client: TypedSupabaseClient) {
     listCheckInsByDateRange: new ListCheckInsByDateRangeUseCase(checkInRepository),
     checkInByQrCode: new CheckInByQrCodeUseCase(memberSearchRepository, checkInRepository),
     uploadMemberPhoto: new UploadMemberPhotoUseCase(memberPhotoRepository),
+    expenses: new ExpensesManagement(new SupabaseExpensesManagementRepository(client)),
     recordExpense: new RecordExpenseUseCase(expenseRepository),
     listExpenses: new ListExpensesUseCase(expenseRepository),
     recordEquipmentSale: new RecordEquipmentSaleUseCase(equipmentSaleRepository),
@@ -256,3 +259,5 @@ export function createReceptionModule(client: TypedSupabaseClient) {
     deletePerformanceTarget: new DeletePerformanceTargetUseCase(performanceTargetRepository),
   };
 }
+export * from "./domain/expenses-management";
+export { ExpensesManagement, validateExpenseInput, validateAttachment } from "./application/expenses-management";
