@@ -72,12 +72,12 @@ export default function FollowupsPage() {
       {isLoading ? (
         <p className="text-muted">Loading…</p>
       ) : errorMessage ? (
-        <p className="text-red-400">{errorMessage}</p>
+        <p className="text-danger">{errorMessage}</p>
       ) : followups.length === 0 ? (
         <p className="text-muted">{tab === "today" ? "No follow-ups due today." : "No overdue follow-ups."}</p>
       ) : (
-        <div className="overflow-x-auto rounded-card border border-white/5">
-          <table className="w-full text-left text-sm">
+        <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-sm">
+          <table className="ui-table w-full text-left text-sm">
             <thead className="bg-surface text-xs uppercase text-muted">
               <tr>
                 <th className="px-4 py-3">Lead</th>
@@ -89,17 +89,17 @@ export default function FollowupsPage() {
             </thead>
             <tbody>
               {followups.map((followup) => (
-                <tr key={followup.followupId} className="border-t border-white/5">
+                <tr key={followup.followupId} className="border-t border-line">
                   <td className="px-4 py-3">
-                    <Link href={`/sales/leads/${followup.leadId}`} className="font-medium text-ink hover:text-gold">
+                    <Link href={`/sales/leads/${followup.leadId}`} className="font-medium text-ink hover:text-brand">
                       {followup.leadFullName}
                     </Link>
                   </td>
                   <td className="px-4 py-3 text-muted">{followup.leadPhone}</td>
-                  <td className={`px-4 py-3 ${tab === "overdue" ? "text-red-400" : "text-muted"}`}>{formatDateTime(followup.dueAt)}</td>
+                  <td className={`px-4 py-3 ${tab === "overdue" ? "text-danger" : "text-muted"}`}>{formatDateTime(followup.dueAt)}</td>
                   <td className="px-4 py-3 text-muted">{followup.note ?? "—"}</td>
                   <td className="px-4 py-3">
-                    <button type="button" onClick={() => void handleComplete(followup.followupId)} className="text-xs font-medium text-gold hover:text-gold-soft">
+                    <button type="button" onClick={() => void handleComplete(followup.followupId)} className="text-xs font-medium text-brand hover:text-brand-hover">
                       Complete
                     </button>
                   </td>

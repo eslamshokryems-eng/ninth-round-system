@@ -44,12 +44,12 @@ export function ReceiptsCalendar({
   const monthLabel = firstOfMonth.toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
 
   return (
-    <div className="rounded-card border border-white/5 bg-surface p-4">
+    <div className="rounded-card border border-line bg-surface p-4">
       <div className="mb-3 flex items-center justify-between">
         <button
           type="button"
           onClick={onPrevMonth}
-          className="rounded-lg px-2 py-1 text-sm text-muted hover:bg-white/[0.06] hover:text-ink"
+          className="rounded-lg px-2 py-1 text-sm text-muted hover:bg-subtle hover:text-ink"
         >
           ←
         </button>
@@ -57,7 +57,7 @@ export function ReceiptsCalendar({
         <button
           type="button"
           onClick={onNextMonth}
-          className="rounded-lg px-2 py-1 text-sm text-muted hover:bg-white/[0.06] hover:text-ink"
+          className="rounded-lg px-2 py-1 text-sm text-muted hover:bg-subtle hover:text-ink"
         >
           →
         </button>
@@ -83,11 +83,11 @@ export function ReceiptsCalendar({
               type="button"
               onClick={() => onToggleDate(dateKey)}
               className={`flex flex-col items-center rounded-lg px-1 py-1.5 text-xs transition-colors ${
-                isSelected ? "bg-gold text-bg" : "text-ink hover:bg-white/[0.06]"
+                isSelected ? "bg-brand text-white" : "text-ink hover:bg-subtle"
               }`}
             >
               <span className="font-medium">{dayNumber}</span>
-              <span className={`mt-0.5 truncate text-[10px] ${isSelected ? "text-bg/80" : "text-muted"}`}>
+              <span className={`mt-0.5 truncate text-[10px] ${isSelected ? "text-white/80" : "text-muted"}`}>
                 {total ? total.toLocaleString() : "—"}
               </span>
             </button>

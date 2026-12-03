@@ -80,12 +80,12 @@ export default function ScanCheckInPage() {
       {isProcessing ? <p className="text-sm text-muted">Checking in…</p> : null}
 
       {result ? (
-        <Card className={result.isError ? "border-red-500/30" : "border-gold/30"}>
-          <p className={`text-lg font-semibold ${result.isError ? "text-red-400" : "text-gold"}`}>{result.text}</p>
+        <Card className={result.isError ? "border-danger/30" : "border-gold/30"}>
+          <p className={`text-lg font-semibold ${result.isError ? "text-danger" : "text-gold"}`}>{result.text}</p>
           {result.isError ? (
             <p className="mt-1 text-xs text-muted">
               Not the right member? Try again, or find them from{" "}
-              <Link href="/members" className="text-gold hover:text-gold-soft">
+              <Link href="/members" className="text-brand hover:text-brand-hover">
                 Members
               </Link>
               .

@@ -18,7 +18,7 @@ const PAD_BOTTOM = 24;
 const MAX_LABELS = 7;
 
 /** Same single-series line style as CheckInTrendChart — one series, no legend needed, labeled by the section title. */
-export function RevenueTrendChart({ points, color = "#d4af37" }: RevenueTrendChartProps) {
+export function RevenueTrendChart({ points, color = "#D92731" }: RevenueTrendChartProps) {
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
   const gradientId = `revenue-trend-fill-${useId()}`;
 
@@ -60,7 +60,7 @@ export function RevenueTrendChart({ points, color = "#d4af37" }: RevenueTrendCha
             y1={PAD_TOP + plotHeight * fraction}
             y2={PAD_TOP + plotHeight * fraction}
             stroke="currentColor"
-            className="text-white/5"
+            className="text-line"
             strokeWidth={1}
           />
         ))}
@@ -97,15 +97,15 @@ export function RevenueTrendChart({ points, color = "#d4af37" }: RevenueTrendCha
 
         {hovered ? (
           <>
-            <line x1={hovered.x} x2={hovered.x} y1={PAD_TOP} y2={PAD_TOP + plotHeight} stroke="currentColor" className="text-white/15" strokeWidth={1} />
-            <circle cx={hovered.x} cy={hovered.y} r={4} fill={color} stroke="#0b0b0d" strokeWidth={2} />
+            <line x1={hovered.x} x2={hovered.x} y1={PAD_TOP} y2={PAD_TOP + plotHeight} stroke="currentColor" className="text-line-strong" strokeWidth={1} />
+            <circle cx={hovered.x} cy={hovered.y} r={4} fill={color} stroke="#FFFFFF" strokeWidth={2} />
           </>
         ) : null}
       </svg>
 
       {hovered ? (
         <div
-          className="pointer-events-none absolute top-0 -translate-x-1/2 rounded-lg border border-white/10 bg-surface px-2.5 py-1.5 text-xs shadow-lg"
+          className="pointer-events-none absolute top-0 -translate-x-1/2 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs shadow-lg"
           style={{ left: `${(hovered.x / WIDTH) * 100}%` }}
         >
           <p className="font-semibold text-ink">{hovered.total.toLocaleString()} EGP</p>

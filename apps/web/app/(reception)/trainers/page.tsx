@@ -14,6 +14,7 @@ import { EmptyState } from "../../../src/components/ui/empty-state";
 import { StatusBadge, membershipStatusTone } from "../../../src/components/ui/status-badge";
 import { SkeletonTable } from "../../../src/components/ui/loading-skeleton";
 import { formatDate } from "../../../src/lib/dates";
+import { Users } from "../../../src/components/ui/icons";
 
 type SortMode = "soonest" | "latest" | "name";
 
@@ -143,7 +144,7 @@ export default function TrainersPage() {
                 key={trainer.trainerId}
                 type="button"
                 onClick={() => setSelectedTrainerId(trainer.trainerId)}
-                className="rounded-card border border-white/5 bg-surface p-5 text-left transition-colors hover:border-gold/40"
+                className="rounded-card border border-line bg-surface p-5 text-left transition-colors hover:border-gold/40"
               >
                 <p className="text-lg font-semibold text-ink">{trainer.fullName}</p>
                 <p className="mt-1 text-sm text-muted">
@@ -160,7 +161,7 @@ export default function TrainersPage() {
           </div>
 
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            <StatCard label="Total Players" value={summary.total} />
+            <StatCard label="Total Players" icon={Users} value={summary.total} />
             <StatCard label="Active" value={summary.active} tone="success" />
             <StatCard label="Expiring Soon" value={summary.expiringSoon} tone="warning" />
             <StatCard label="Expired" value={summary.expired} tone="danger" />
@@ -191,8 +192,8 @@ export default function TrainersPage() {
           </Card>
 
           {isLoadingPlayers ? (
-            <div className="overflow-x-auto rounded-card border border-white/5">
-              <table className="w-full text-left text-sm">
+            <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-sm">
+              <table className="ui-table w-full text-left text-sm">
                 <tbody>
                   <SkeletonTable rows={4} columns={4} />
                 </tbody>
@@ -211,8 +212,8 @@ export default function TrainersPage() {
               onAction={players.length > 0 && search ? () => setSearch("") : undefined}
             />
           ) : (
-            <div className="overflow-x-auto rounded-card border border-white/5">
-              <table className="w-full text-left text-sm">
+            <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-sm">
+              <table className="ui-table w-full text-left text-sm">
                 <thead className="bg-surface text-xs uppercase text-muted">
                   <tr>
                     <th className="px-4 py-3">Player</th>
@@ -225,7 +226,7 @@ export default function TrainersPage() {
                   {filteredPlayers.map((player) => {
                     const status = deriveMembershipStatus(player.status, player.endDate);
                     return (
-                      <tr key={player.membershipId} className="border-t border-white/5">
+                      <tr key={player.membershipId} className="border-t border-line">
                         <td className="px-4 py-3 text-ink">{player.memberFullName}</td>
                         <td className="px-4 py-3 text-muted">{formatDate(player.startDate)}</td>
                         <td className="px-4 py-3 text-muted">{formatDate(player.endDate)}</td>

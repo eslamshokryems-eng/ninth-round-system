@@ -70,7 +70,7 @@ export default function MembershipsPage() {
               <Link
                 key={member.memberId}
                 href={`/members/${member.memberId}?action=renew`}
-                className="flex items-center justify-between rounded-lg border border-white/5 bg-surface px-4 py-3 hover:border-gold/40"
+                className="flex items-center justify-between rounded-lg border border-line bg-surface px-4 py-3 hover:border-gold/40"
               >
                 <span className="text-sm font-medium text-ink">{member.fullName}</span>
                 <span className="text-xs text-muted">{member.phone}</span>

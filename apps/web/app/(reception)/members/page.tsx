@@ -172,8 +172,8 @@ export default function MembersPage() {
           onAction={() => (isFiltering ? void runSearch(query) : void loadAll())}
         />
       ) : isLoading ? (
-        <div className="overflow-x-auto rounded-card border border-white/5">
-          <table className="w-full text-left text-sm">
+        <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-sm">
+          <table className="ui-table w-full text-left text-sm">
             <thead className="bg-surface text-xs uppercase text-muted">
               <tr>
                 <th className="px-4 py-3">Name</th>
@@ -190,8 +190,8 @@ export default function MembersPage() {
         </div>
       ) : rows.length > 0 ? (
         <>
-          <div className="overflow-x-auto rounded-card border border-white/5">
-            <table className="w-full text-left text-sm">
+          <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-sm">
+            <table className="ui-table w-full text-left text-sm">
               <thead className="bg-surface text-xs uppercase text-muted">
                 <tr>
                   <th className="px-4 py-3">Name</th>
@@ -206,9 +206,9 @@ export default function MembersPage() {
                   const status = deriveStatus(member.activeMembershipStatus, member.activeMembershipEndDate);
                   const feedback = checkInFeedback?.memberId === member.memberId ? checkInFeedback : null;
                   return (
-                    <tr key={member.memberId} className="border-t border-white/5 hover:bg-white/[0.03]">
+                    <tr key={member.memberId} className="border-t border-line hover:bg-surface-subtle">
                       <td className="px-4 py-3">
-                        <Link href={`/members/${member.memberId}`} className="font-medium text-ink hover:text-gold">
+                        <Link href={`/members/${member.memberId}`} className="font-medium text-ink hover:text-brand">
                           {member.fullName}
                         </Link>
                       </td>
@@ -222,13 +222,13 @@ export default function MembersPage() {
                           <button
                             type="button"
                             onClick={() => void handleCheckIn(member.memberId)}
-                            className="text-xs font-medium text-gold hover:text-gold-soft"
+                            className="text-xs font-medium text-brand hover:text-brand-hover"
                           >
                             Check In
                           </button>
                           <Link
                             href={`/members/${member.memberId}?action=renew`}
-                            className="text-xs font-medium text-gold hover:text-gold-soft"
+                            className="text-xs font-medium text-brand hover:text-brand-hover"
                           >
                             Renew
                           </Link>

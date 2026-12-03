@@ -1,52 +1,70 @@
 import type { Config } from "tailwindcss";
 
-// Mirrors packages/ui/tokens and apps/mobile/tailwind.config.js — see
-// packages/ui/tokens/index.ts for the single source of truth these values
-// are copied from (Tailwind config must be static/requireable, so it can't
-// import the TS token module directly).
+/**
+ * Web design tokens (UI/UX modernization, Phase 1). Every color reads a CSS variable defined once in app/globals.css,
+ * so the theme lives in one place and opacity modifiers (bg-brand/10) keep working.
+ *
+ * Token names from the previous dark theme are kept so existing pages keep compiling. Their light-theme meaning:
+ *   bg / surface / ink / muted   page background / cards / primary text (navy) / secondary text
+ *   gold, gold-soft              the brand's gold, used only as the "positive / highlight" color (same as success)
+ *   brand                        9th Round red (#D92731): primary actions, active navigation, links, focus
+ * packages/ui/tokens (shared with the mobile app) is intentionally NOT read or changed here.
+ */
+const v = (name: string) => `rgb(var(--c-${name}) / <alpha-value>)`;
+
 const config: Config = {
   content: ["./app/**/*.{ts,tsx}", "./src/**/*.{ts,tsx}", "../../packages/ui/web/**/*.{ts,tsx}"],
   darkMode: "class",
   theme: {
     extend: {
       colors: {
-        bg: "#0B0B0C",
-        surface: "#161616",
-        ink: "#FFFFFF",
-        muted: "#9A9A9A",
-        gold: "#C9A227",
-        "gold-soft": "#F4D976",
-        // Semantic status system (2026-09 UX redesign) — additive only,
-        // nothing above this line changed. One named token per meaning so
-        // every page reads status the same way instead of ad hoc
-        // Tailwind red/green/emerald picks. "brand" is 9th Round's actual
-        // marketing-identity red (see the 9th-round skill: black/red/white,
-        // "strong reds... premium"); it intentionally shares its hue family
-        // with "danger" (critical/expired/unpaid) — see the redesign
-        // report for how the two are kept visually distinct in practice
-        // (solid fill for brand emphasis vs. soft-background+icon for
-        // danger) rather than by using different colors for what a user
-        // would read as the same "red" regardless.
-        brand: "#DC2626",
-        "brand-soft": "#F87171",
-        // "success" deliberately equals gold/gold-soft, not green — the
-        // brand owner asked for green out of the palette entirely; gold
-        // already reads as "good" in this app (it was the sole positive
-        // accent before this redesign), so Active/Paid/Completed states
-        // stay gold instead of introducing a color the brand doesn't want.
-        success: "#C9A227",
-        "success-soft": "#F4D976",
-        warning: "#F59E0B",
-        "warning-soft": "#FBBF24",
-        danger: "#DC2626",
-        "danger-soft": "#F87171",
-        info: "#3B82F6",
-        "info-soft": "#60A5FA",
-        "accent-purple": "#A855F7",
+        bg: v("bg"),
+        surface: v("surface"),
+        "surface-subtle": v("surface-subtle"),
+        subtle: v("subtle"),
+        line: v("line"),
+        "line-strong": v("line-strong"),
+        ink: v("ink"),
+        "ink-2": v("ink-2"),
+        muted: v("muted"),
+        brand: v("brand"),
+        "brand-hover": v("brand-hover"),
+        "brand-active": v("brand-active"),
+        "brand-soft": v("brand-soft"),
+        gold: v("success"),
+        "gold-soft": v("success-soft"),
+        success: v("success"),
+        "success-soft": v("success-soft"),
+        warning: v("warning"),
+        "warning-soft": v("warning-soft"),
+        danger: v("danger"),
+        "danger-soft": v("danger-soft"),
+        info: v("info"),
+        "info-soft": v("info-soft"),
+        "accent-purple": v("purple"),
+      },
+      fontFamily: {
+        sans: ["var(--font-inter)", "ui-sans-serif", "system-ui", "-apple-system", "Segoe UI", "Roboto", "Arial", "sans-serif"],
+      },
+      fontSize: {
+        // caption 12/16 · small 13/18 · body 14/20 · h3 16/24 · h2 18/28 · h1 24/32 · display 30/38
+        "2xs": ["0.6875rem", { lineHeight: "1rem" }],
+        "13": ["0.8125rem", { lineHeight: "1.125rem" }],
+        "2xl": ["1.5rem", { lineHeight: "2rem", letterSpacing: "-0.01em" }],
+        "3xl": ["1.875rem", { lineHeight: "2.375rem", letterSpacing: "-0.015em" }],
       },
       borderRadius: {
-        card: "20px",
+        // 8px controls (buttons, inputs) · 12px cards · 16px dialogs · full for badges and avatars
+        control: "8px",
+        card: "12px",
+        dialog: "16px",
         pill: "999px",
+      },
+      boxShadow: {
+        xs: "var(--shadow-xs)",
+        sm: "var(--shadow-sm)",
+        md: "var(--shadow-md)",
+        lg: "var(--shadow-lg)",
       },
     },
   },

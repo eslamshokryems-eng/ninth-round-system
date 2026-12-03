@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ATTACHMENT_TYPES, EXPENSE_PAYMENT_METHODS, PAID_FROM_LABEL, type ExpenseRecord } from "@9thround/reception";
 import { getReceptionModule } from "../../../../src/lib/composition-root";
 import { translateErrorCode } from "../../../../src/lib/translate-error";
-import { formatDate, formatDateTime } from "../../../../src/lib/dates";
+import { formatDate } from "../../../../src/lib/dates";
 import { Button } from "../../../../src/components/ui/button";
 import { Card } from "../../../../src/components/ui/card";
 import { PageHeader } from "../../../../src/components/ui/page-header";
@@ -16,9 +16,10 @@ import { EmptyState } from "../../../../src/components/ui/empty-state";
 import { SkeletonCardRow } from "../../../../src/components/ui/loading-skeleton";
 import { ExpenseForm, type ExpenseFormValues } from "../../../../src/features/expenses/expense-form";
 import { NoAccess, STATUS_META, egp, useExpenseAccess } from "../../../../src/features/expenses/shared";
+import { ExpenseActivity } from "../../../../src/features/expenses/expense-drawer";
+import { Paperclip } from "../../../../src/components/ui/icons";
 
 const METHOD_LABEL = Object.fromEntries(EXPENSE_PAYMENT_METHODS.map((m) => [m.value, m.label])) as Record<string, string>;
-const when = (iso: string | null) => (iso ? formatDateTime(new Date(iso)) : "—");
 type ReasonAction = "reject" | "cancel" | null;
 
 export default function ExpenseDetailPage() {
@@ -74,15 +75,17 @@ export default function ExpenseDetailPage() {
   const canEdit = access.edit && e.status === "pending";
   const canAttach = access.edit && ["pending", "approved", "paid"].includes(e.status);
   const field = (label: string, value: React.ReactNode) => (
-    <div><p className="text-xs font-medium uppercase tracking-wide text-muted">{label}</p><div className="mt-1 text-sm text-ink">{value}</div></div>
+    <div className="min-w-0"><p className="text-xs font-medium text-muted">{label}</p><div className="mt-0.5 break-words text-sm text-ink">{value}</div></div>
   );
 
   return (
     <div className="space-y-5" data-testid="expense-detail">
       <PageHeader title={`Expense ${e.expenseNumber}`} subtitle={`${e.categoryName} · ${formatDate(e.expenseDate)}`}
-        action={<Link href="/expenses" className="text-sm text-gold hover:underline">← All expenses</Link>} />
-      {notice ? <p className="rounded-lg bg-success/10 px-4 py-2 text-sm text-success" role="status">{notice}</p> : null}
-      {error ? <p className="rounded-lg bg-danger/10 px-4 py-2 text-sm text-red-400" role="alert">{error}</p> : null}
+        action={<Link href="/expenses" className="text-sm font-medium text-brand hover:underline">← All expenses</Link>} />
+      {notice ? <p className="rounded-control border border-success/20 bg-success-soft px-4 py-2.5 text-sm text-success" role="status">{notice}</p> : null}
+      {error ? <p className="rounded-control border border-danger/20 bg-danger-soft px-4 py-2.5 text-sm text-danger" role="alert">{error}</p> : null}
+
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
 
       {editing ? (
         <Card>
@@ -92,17 +95,20 @@ export default function ExpenseDetailPage() {
         </Card>
       ) : (
         <Card className="space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <span className="text-2xl font-semibold text-ink">{egp(e.amount)}</span>
+          <div className="rounded-card border border-line bg-surface-subtle p-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <p className="text-xs font-medium text-muted">Amount</p>
+                <p className="mt-1 text-[1.75rem] font-semibold leading-none tracking-tight tabular-nums text-ink">{egp(e.amount)}</p>
+              </div>
               <StatusBadge label={meta.label} tone={meta.tone} />
             </div>
-            <p className="text-xs text-muted">
+            <p className="mt-3 text-13 text-ink-2">
               {e.status === "paid" ? "Counts as money out." : e.status === "cancelled" && e.cancelledFromStatus === "paid" ? "Voided after payment — no longer counts."
                 : e.status === "pending" || e.status === "approved" ? "Not counted until it is paid." : "Does not count."}
             </p>
           </div>
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-3">
             {field("Description", e.description)}
             {field("Category", e.categoryName)}
             {field("Expense date", formatDate(e.expenseDate))}
@@ -112,7 +118,7 @@ export default function ExpenseDetailPage() {
             {field("Branch", e.branchName ?? "—")}
             {field("Notes", e.notes ?? "—")}
             {field("Invoice / Receipt", e.attachment ? (
-              <button type="button" className="text-gold hover:underline" onClick={() => void openAttachment()}>📎 {e.attachment.name ?? "Open file"}</button>
+              <button type="button" className="inline-flex max-w-full items-center gap-1.5 font-medium text-brand hover:underline" onClick={() => void openAttachment()}><Paperclip className="h-3.5 w-3.5 flex-shrink-0" aria-hidden="true" /><span className="truncate">{e.attachment.name ?? "Open file"}</span></button>
             ) : "None")}
           </div>
           {canAttach ? (
@@ -120,11 +126,11 @@ export default function ExpenseDetailPage() {
               <span className="text-xs font-medium text-muted">{e.attachment ? "Replace invoice / receipt" : "Attach invoice / receipt"} (JPG, PNG, WEBP or PDF, up to 10 MB)</span>
               <input type="file" aria-label="Attach invoice or receipt" accept={ATTACHMENT_TYPES.join(",")} disabled={busy}
                 onChange={(ev) => { const f = ev.target.files?.[0]; if (f) void run(() => getReceptionModule().expenses.replaceAttachment(e, { fileName: f.name, contentType: f.type, data: f }), "Attachment saved."); }}
-                className="text-sm text-muted file:mr-3 file:rounded-pill file:border-0 file:bg-white/10 file:px-4 file:py-2 file:text-ink" />
+                className="ui-file" />
             </label>
           ) : null}
 
-          <div className="flex flex-wrap gap-2 border-t border-white/5 pt-4">
+          <div className="flex flex-wrap gap-2 border-t border-line pt-4">
             {canEdit ? <Button variant="secondary" onClick={() => setEditing(true)} disabled={busy}>Edit</Button> : null}
             {access.approve && e.status === "pending" ? <Button onClick={() => void run(() => getReceptionModule().expenses.approve(e.id), "Expense approved.")} isLoading={busy} disabled={busy}>Approve</Button> : null}
             {access.approve && e.status === "pending" ? <Button variant="secondary" onClick={() => { setReasonFor("reject"); setConfirmPay(false); }} disabled={busy}>Reject</Button> : null}
@@ -135,7 +141,7 @@ export default function ExpenseDetailPage() {
           </div>
 
           {confirmPay ? (
-            <div className="space-y-3 rounded-lg border border-gold/30 p-4">
+            <div className="space-y-3 rounded-card border border-gold/30 bg-gold-soft/40 p-4">
               <p className="text-sm text-ink">Mark <b>{egp(e.amount)}</b> as paid from <b>{PAID_FROM_LABEL[e.paidFrom]}</b>? It will count as money out once.</p>
               <div className="flex gap-2">
                 <Button onClick={() => void run(() => getReceptionModule().expenses.markPaid(e.id), "Marked as paid.")} isLoading={busy} disabled={busy}>Confirm Payment</Button>
@@ -144,7 +150,7 @@ export default function ExpenseDetailPage() {
             </div>
           ) : null}
           {reasonFor ? (
-            <div className="space-y-3 rounded-lg border border-white/10 p-4">
+            <div className="space-y-3 rounded-card border border-line bg-surface-subtle p-4">
               <TextAreaField label={reasonFor === "reject" ? "Reason for rejecting (required)" : e.status === "paid" ? "Reason for voiding this paid expense (required)" : "Reason for cancelling (required)"}
                 value={reason} onChange={(ev) => setReason(ev.target.value)} />
               <div className="flex gap-2">
@@ -160,17 +166,12 @@ export default function ExpenseDetailPage() {
         </Card>
       )}
 
-      <Card>
-        <h2 className="mb-3 text-sm font-semibold text-ink">History</h2>
-        <ol className="space-y-2 text-sm" data-testid="expense-history">
-          <li className="text-ink">Created by {e.createdByName ?? "—"} · <span className="text-muted">{when(e.createdAt)}</span></li>
-          {e.approvedAt ? <li className="text-ink">Approved by {e.approvedByName ?? "—"} · <span className="text-muted">{when(e.approvedAt)}</span></li> : null}
-          {e.paidAt ? <li className="text-ink">Paid by {e.paidByName ?? "—"} · <span className="text-muted">{when(e.paidAt)}</span></li> : null}
-          {e.rejectedAt ? <li className="text-ink">Rejected by {e.rejectedByName ?? "—"} · <span className="text-muted">{when(e.rejectedAt)}</span> — “{e.rejectionReason}”</li> : null}
-          {e.cancelledAt ? <li className="text-ink">Cancelled by {e.cancelledByName ?? "—"} · <span className="text-muted">{when(e.cancelledAt)}</span>{e.cancelledFromStatus === "paid" ? " (was paid)" : ""} — “{e.cancelReason}”</li> : null}
-        </ol>
-        <p className="mt-3 text-xs text-muted">Every change is also recorded in the Audit Log. Expenses are never deleted.</p>
+      <Card className="lg:sticky lg:top-20">
+        <h2 className="mb-4 text-sm font-semibold text-ink">History</h2>
+        <ExpenseActivity expense={e} testId="expense-history" />
+        <p className="mt-4 border-t border-line pt-3 text-xs text-muted">Every change is also recorded in the Audit Log. Expenses are never deleted.</p>
       </Card>
+      </div>
     </div>
   );
 }

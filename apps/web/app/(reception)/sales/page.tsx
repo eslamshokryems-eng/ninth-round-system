@@ -14,6 +14,7 @@ import { EmptyState } from "../../../src/components/ui/empty-state";
 import { SkeletonCardRow } from "../../../src/components/ui/loading-skeleton";
 import { SALES_ROLES } from "../../../src/lib/staff-roles";
 import { SalesWorkspace } from "./workspace";
+import { AlertTriangle, CalendarClock, Percent, Sparkles, UserCheck, UserX, Users } from "../../../src/components/ui/icons";
 
 /** Sales Dashboard (Phase 6) — real counts from `leads`/`lead_followups`, RLS-scoped: a sales_employee sees only their own numbers, branch_manager/super_admin see the whole branch. */
 export default function SalesDashboardPage() {
@@ -76,13 +77,13 @@ export default function SalesDashboardPage() {
       ) : stats ? (
         <>
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            <StatCard label="Total Leads" value={stats.totalLeads} tone="info" />
-            <StatCard label="New Today" value={stats.newLeadsToday} tone="brand" />
-            <StatCard label="Follow-ups Due Today" value={stats.followUpsDueToday} tone="warning" />
-            <StatCard label="Overdue Follow-ups" value={stats.overdueFollowUps} tone="danger" />
-            <StatCard label="Converted This Month" value={stats.convertedThisMonth} tone="success" />
-            <StatCard label="Lost This Month" value={stats.lostThisMonth} tone="danger" />
-            <StatCard label="Conversion Rate" value={`${stats.conversionRatePercent}%`} />
+            <StatCard label="Total Leads" icon={Users} value={stats.totalLeads} tone="info" />
+            <StatCard label="New Today" icon={Sparkles} value={stats.newLeadsToday} tone="brand" />
+            <StatCard label="Follow-ups Due Today" icon={CalendarClock} value={stats.followUpsDueToday} tone="warning" />
+            <StatCard label="Overdue Follow-ups" icon={AlertTriangle} value={stats.overdueFollowUps} tone="danger" />
+            <StatCard label="Converted This Month" icon={UserCheck} value={stats.convertedThisMonth} tone="success" />
+            <StatCard label="Lost This Month" icon={UserX} value={stats.lostThisMonth} tone="danger" />
+            <StatCard label="Conversion Rate" icon={Percent} value={`${stats.conversionRatePercent}%`} />
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">

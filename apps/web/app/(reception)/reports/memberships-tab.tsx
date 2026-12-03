@@ -80,7 +80,7 @@ export function MembershipsTab() {
       {isLoading ? (
         <p className="text-muted">Loading…</p>
       ) : errorMessage ? (
-        <p className="text-red-400">{errorMessage}</p>
+        <p className="text-danger">{errorMessage}</p>
       ) : report ? (
         <>
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
@@ -106,7 +106,7 @@ export function MembershipsTab() {
               <p className="text-sm text-muted">No memberships starting in this range.</p>
             ) : (
               <div className="max-h-96 overflow-x-auto overflow-y-auto">
-                <table className="w-full text-left text-sm">
+                <table className="ui-table w-full text-left text-sm">
                   <thead className="sticky top-0 bg-surface text-xs uppercase text-muted">
                     <tr>
                       <th className="px-4 py-3">Member</th>
@@ -119,7 +119,7 @@ export function MembershipsTab() {
                   </thead>
                   <tbody>
                     {report.rows.map((row) => (
-                      <tr key={row.membershipId} className="border-t border-white/5">
+                      <tr key={row.membershipId} className="border-t border-line">
                         <td className="px-4 py-3 text-ink">{row.memberFullName}</td>
                         <td className="px-4 py-3 text-muted">{row.membershipTypeName}</td>
                         <td className="px-4 py-3 text-muted">
@@ -130,12 +130,12 @@ export function MembershipsTab() {
                         </td>
                         <td
                           className={`px-4 py-3 font-medium ${
-                            row.status === "active" ? "text-gold" : row.status === "expired" ? "text-red-400" : "text-muted"
+                            row.status === "active" ? "text-gold" : row.status === "expired" ? "text-danger" : "text-muted"
                           }`}
                         >
                           {row.status}
                         </td>
-                        <td className="px-4 py-3 text-right font-medium text-gold">{row.finalPrice.toLocaleString()} EGP</td>
+                        <td className="px-4 py-3 text-right font-medium tabular-nums text-ink">{row.finalPrice.toLocaleString()} EGP</td>
                       </tr>
                     ))}
                   </tbody>

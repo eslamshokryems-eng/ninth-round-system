@@ -6,6 +6,7 @@ import { Card } from "../../../src/components/ui/card";
 import { SalesPerformanceTab } from "./sales-performance-tab";
 import { CoachPerformanceTab } from "./coach-performance-tab";
 import { TargetsTab } from "./targets-tab";
+import { TAB_LIST_CLASS, tabClass } from "../../../src/components/ui/tabs";
 
 type Tab = "sales" | "coach" | "targets";
 
@@ -39,15 +40,13 @@ export default function PerformancePage() {
     <div className="mx-auto max-w-6xl">
       <h1 className="mb-6 text-2xl font-semibold text-ink">Performance</h1>
 
-      <div className="mb-6 flex gap-1 border-b border-white/5">
+      <div className={TAB_LIST_CLASS}>
         {TABS.map((t) => (
           <button
             key={t.id}
             type="button"
             onClick={() => setTab(t.id)}
-            className={`px-4 py-2.5 text-sm font-medium transition-colors ${
-              tab === t.id ? "border-b-2 border-gold text-gold" : "text-muted hover:text-ink"
-            }`}
+            className={tabClass(tab === t.id)}
           >
             {t.label}
           </button>

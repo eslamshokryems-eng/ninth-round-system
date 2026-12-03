@@ -2,8 +2,113 @@
 @tailwind components;
 @tailwind utilities;
 
-html,
-body {
-  background-color: #0b0b0c;
-  color: #ffffff;
+/*
+ * 9th Round web design tokens (UI/UX modernization, Phase 1). The ONE place the web app's colors are defined.
+ * Values are space-separated RGB channels so Tailwind opacity modifiers keep working (bg-brand/10, border-danger/40).
+ * Web only: packages/ui/tokens (shared with the mobile app) is intentionally not touched.
+ */
+:root {
+  /* surfaces */
+  --c-bg: 244 246 248;             /* #F4F6F8 page background */
+  --c-surface: 255 255 255;        /* #FFFFFF cards, sidebar, inputs */
+  --c-surface-subtle: 248 250 251; /* #F8FAFB table header, row hover */
+  --c-subtle: 238 241 244;         /* #EEF1F4 hover fills, tracks, neutral badges */
+  --c-line: 228 232 236;           /* #E4E8EC borders, dividers */
+  --c-line-strong: 205 211 218;    /* #CDD3DA input borders, strong dividers */
+
+  /* text */
+  --c-ink: 23 33 43;               /* #17212B primary text (dark navy) */
+  --c-ink-2: 74 88 102;            /* #4A5866 secondary text */
+  --c-muted: 107 119 133;          /* #6B7785 labels, hints (4.6:1 on white) */
+
+  /* brand: 9th Round red */
+  --c-brand: 217 39 49;            /* #D92731 primary actions, active nav, focus */
+  --c-brand-hover: 188 31 40;      /* #BC1F28 */
+  --c-brand-active: 159 26 33;     /* #9F1A21 */
+  --c-brand-soft: 253 236 237;     /* #FDECED active nav / soft highlight background */
+
+  /* semantic status: no green, success is the brand's gold */
+  --c-success: 138 106 11;         /* #8A6A0B */
+  --c-success-soft: 251 244 222;   /* #FBF4DE */
+  --c-warning: 181 71 8;           /* #B54708 */
+  --c-warning-soft: 254 240 199;   /* #FEF0C7 */
+  --c-danger: 180 35 24;           /* #B42318 */
+  --c-danger-soft: 254 228 226;    /* #FEE4E2 */
+  --c-info: 23 92 211;             /* #175CD3 */
+  --c-info-soft: 224 234 255;      /* #E0EAFF */
+  --c-purple: 109 40 217;          /* #6D28D9 */
+
+  --shadow-xs: 0 1px 2px rgb(16 24 40 / 0.05);
+  --shadow-sm: 0 1px 3px rgb(16 24 40 / 0.07), 0 1px 2px rgb(16 24 40 / 0.04);
+  --shadow-md: 0 4px 8px -2px rgb(16 24 40 / 0.08), 0 2px 4px -2px rgb(16 24 40 / 0.04);
+  --shadow-lg: 0 12px 24px -4px rgb(16 24 40 / 0.1), 0 4px 8px -4px rgb(16 24 40 / 0.05);
+
+  color-scheme: light;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: rgb(var(--c-bg));
+    color: rgb(var(--c-ink));
+  }
+  body {
+    -webkit-font-smoothing: antialiased;
+  }
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: rgb(var(--c-brand));
+  }
+  ::selection {
+    background: rgb(var(--c-brand) / 0.16);
+  }
+  /* one consistent keyboard focus indicator everywhere (fields draw their own border + ring instead) */
+  :focus-visible {
+    outline: 2px solid rgb(var(--c-brand) / 0.55);
+    outline-offset: 2px;
+  }
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: none;
+  }
+}
+
+@layer components {
+  /* Shared table look (className="ui-table"): header row, dividers, hover, numeric columns. Per-cell padding and
+     alignment utilities already on each table still apply, so each table's markup and columns are unchanged. */
+  .ui-table {
+    @apply w-full border-collapse text-sm text-ink;
+  }
+  .ui-table thead tr {
+    @apply bg-surface-subtle;
+  }
+  .ui-table thead th {
+    @apply whitespace-nowrap border-b border-line text-xs font-medium normal-case tracking-normal text-muted;
+  }
+  .ui-table tbody td {
+    @apply align-middle;
+  }
+  .ui-table tbody tr {
+    @apply transition-colors;
+  }
+  .ui-table tbody tr:hover {
+    @apply bg-surface-subtle;
+  }
+  .ui-table .num {
+    @apply text-right tabular-nums;
+  }
+
+  /* shared field look (TextField / SelectField / DateField and the few raw inputs): 40px, white, 8px corners */
+  .ui-field {
+    @apply w-full rounded-control border border-line-strong bg-surface px-3 py-2 text-sm text-ink shadow-xs transition-colors placeholder:text-muted focus:border-brand focus:outline-none focus:ring-4 focus:ring-brand/15 disabled:cursor-not-allowed disabled:bg-subtle disabled:text-muted;
+    min-height: 2.5rem;
+  }
+  .ui-field[aria-invalid="true"] {
+    @apply border-danger focus:border-danger focus:ring-danger/15;
+  }
+  /* native file picker button, styled like a secondary button */
+  .ui-file {
+    @apply text-sm text-muted file:mr-3 file:cursor-pointer file:rounded-control file:border file:border-solid file:border-line-strong file:bg-surface file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-ink hover:file:bg-surface-subtle;
+  }
 }

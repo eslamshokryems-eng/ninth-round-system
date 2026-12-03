@@ -128,9 +128,9 @@ export function CreateStaffAccountForm() {
               ))}
             </SelectField>
 
-            {error ? <p className="sm:col-span-2 text-sm text-red-400">{error}</p> : null}
+            {error ? <p className="sm:col-span-2 text-sm text-danger">{error}</p> : null}
             {createdEmployeeCode ? (
-              <p className="sm:col-span-2 text-sm text-emerald-400">
+              <p className="sm:col-span-2 text-sm text-success">
                 Employee added. Their ID is <span className="font-semibold">{createdEmployeeCode}</span> — use
                 Set Password below to enable their login.
               </p>
@@ -164,8 +164,8 @@ export function CreateStaffAccountForm() {
               minLength={6}
               required
             />
-            {passwordError ? <p className="sm:col-span-2 text-sm text-red-400">{passwordError}</p> : null}
-            {passwordSuccess ? <p className="sm:col-span-2 text-sm text-emerald-400">{passwordSuccess}</p> : null}
+            {passwordError ? <p className="sm:col-span-2 text-sm text-danger">{passwordError}</p> : null}
+            {passwordSuccess ? <p className="sm:col-span-2 text-sm text-success">{passwordSuccess}</p> : null}
             <div className="sm:col-span-2">
               <Button type="submit" isLoading={isSettingPassword} disabled={!passwordTarget}>
                 Set Password

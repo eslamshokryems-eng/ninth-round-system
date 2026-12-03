@@ -13,7 +13,7 @@ import { TextField } from "./ui/text-field";
 const QrScanner = dynamic(() => import("./qr-scanner").then((mod) => mod.QrScanner), {
   ssr: false,
   loading: () => (
-    <div className="flex aspect-square w-full items-center justify-center rounded-card border border-white/10 bg-black">
+    <div className="flex aspect-square w-full items-center justify-center rounded-card border border-line bg-black">
       <p className="text-sm text-muted">Starting camera…</p>
     </div>
   ),
@@ -26,7 +26,7 @@ interface ScanResult {
 
 function ScanIcon() {
   return (
-    <svg viewBox="0 0 20 20" fill="none" className="h-10 w-10 text-gold" aria-hidden="true">
+    <svg viewBox="0 0 20 20" fill="none" className="h-10 w-10 text-brand" aria-hidden="true">
       <path
         d="M3 6.5V4.5a1.5 1.5 0 0 1 1.5-1.5h2M17 6.5V4.5A1.5 1.5 0 0 0 15.5 3h-2M3 13.5v2A1.5 1.5 0 0 0 4.5 17h2M17 13.5v2a1.5 1.5 0 0 1-1.5 1.5h-2"
         stroke="currentColor"
@@ -81,7 +81,7 @@ export function DashboardCheckInBox({ onCheckedIn }: { onCheckedIn: () => void }
       </div>
 
       {!isScanning ? (
-        <div className="flex flex-col items-center justify-center gap-3 rounded-card border border-white/10 bg-black/40 py-14 text-center">
+        <div className="flex flex-col items-center justify-center gap-3 rounded-card border border-line bg-surface-subtle py-14 text-center">
           <ScanIcon />
           <p className="text-lg font-semibold text-ink">Ready to Scan</p>
           <p className="text-sm text-muted">Point the camera at the member QR code</p>
@@ -96,8 +96,8 @@ export function DashboardCheckInBox({ onCheckedIn }: { onCheckedIn: () => void }
       {isProcessing ? <p className="text-sm text-muted">Checking in…</p> : null}
 
       {result ? (
-        <div className={`rounded-card border p-4 ${result.isError ? "border-red-500/30" : "border-gold/30"}`}>
-          <p className={`font-semibold ${result.isError ? "text-red-400" : "text-gold"}`}>{result.text}</p>
+        <div className={`rounded-card border p-4 ${result.isError ? "border-danger/30" : "border-gold/30"}`}>
+          <p className={`font-semibold ${result.isError ? "text-danger" : "text-gold"}`}>{result.text}</p>
           <Button
             className="mt-3"
             variant="secondary"

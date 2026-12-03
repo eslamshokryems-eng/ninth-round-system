@@ -29,6 +29,7 @@ import {
   targetTotalsByStaff,
 } from "./shared";
 import { formatDate } from "../../../src/lib/dates";
+import { Coins, IdCard, Target, TrendingUp, Wallet } from "../../../src/components/ui/icons";
 
 const PROGRAM_TYPES: { value: ProgramType; label: string }[] = [
   { value: "ninth_round", label: "9th Round" },
@@ -49,7 +50,7 @@ const today = new Date();
 
 function deltaLabel(pct: number | null): { text: string; tone: string } | null {
   if (pct === null) return null;
-  const tone = pct >= 0 ? "text-gold" : "text-red-400";
+  const tone = pct >= 0 ? "text-gold" : "text-danger";
   const arrow = pct >= 0 ? "↑" : "↓";
   return { text: `${arrow} ${Math.abs(pct)}% vs previous period`, tone };
 }
@@ -252,7 +253,7 @@ export function SalesPerformanceTab() {
       {isLoading ? (
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="h-28 animate-pulse rounded-card border border-white/5 bg-surface" />
+            <div key={i} className="h-28 animate-pulse rounded-card border border-line bg-surface" />
           ))}
         </div>
       ) : errorMessage ? (
@@ -260,7 +261,7 @@ export function SalesPerformanceTab() {
       ) : (
         <>
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            <StatCard label="Total Sales Revenue" value={formatEGP(totalCollected)} {...(revenueDelta ? { hint: revenueDelta.text } : {})} />
+            <StatCard label="Total Sales Revenue" icon={Wallet} value={formatEGP(totalCollected)} {...(revenueDelta ? { hint: revenueDelta.text } : {})} />
             <StatCard
               label="Total Memberships Sold"
               value={totalMemberships}
@@ -271,14 +272,14 @@ export function SalesPerformanceTab() {
               value={formatEGP(Math.round(avgSaleValue))}
               {...(avgSaleDelta ? { hint: avgSaleDelta.text } : {})}
             />
-            <div className="flex-1 rounded-card border border-white/5 bg-surface p-5">
+            <div className="flex-1 rounded-card border border-line bg-surface p-5">
               <p className="text-xs font-medium uppercase tracking-wide text-muted">Target Achievement</p>
               {totalTarget > 0 ? (
                 <>
-                  <p className="mt-2 text-3xl font-semibold text-red-500">{totalAchievement}%</p>
-                  <div className="mt-2 h-1.5 rounded-full bg-white/10">
+                  <p className="mt-2 text-3xl font-semibold text-brand">{totalAchievement}%</p>
+                  <div className="mt-2 h-1.5 rounded-full bg-subtle">
                     <div
-                      className="h-1.5 rounded-full bg-red-500"
+                      className="h-1.5 rounded-full bg-brand"
                       style={{ width: `${Math.min(totalAchievement ?? 0, 100)}%` }}
                     />
                   </div>
@@ -330,7 +331,7 @@ export function SalesPerformanceTab() {
           <div className="grid gap-4 lg:grid-cols-2">
             <Card>
               <h2 className="mb-4 text-sm font-semibold text-ink">Sales Revenue Trend</h2>
-              <RevenueTrendChart points={dailyTrend} color="#EF4444" />
+              <RevenueTrendChart points={dailyTrend} color="#D92731" />
             </Card>
             <Card>
               <h2 className="mb-4 text-sm font-semibold text-ink">Sales by Program Type</h2>
@@ -354,7 +355,7 @@ export function SalesPerformanceTab() {
               <p className="text-sm text-muted">No sales found for the selected filters.</p>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
+                <table className="ui-table w-full text-left text-sm">
                   <thead className="text-xs uppercase text-muted">
                     <tr>
                       <th className="px-4 py-3">#</th>
@@ -381,7 +382,7 @@ export function SalesPerformanceTab() {
                     {visibleRows.map((row, i) => {
                       const tone = achievementTone(row.achievement);
                       return (
-                        <tr key={row.staffId} className="border-t border-white/5">
+                        <tr key={row.staffId} className="border-t border-line">
                           <td className="px-4 py-3 text-muted">{i + 1}</td>
                           <td className="px-4 py-3 text-ink">{row.staffName}</td>
                           <td className="px-4 py-3 text-muted">{row.target ? formatEGP(row.target) : "—"}</td>
@@ -391,7 +392,7 @@ export function SalesPerformanceTab() {
                           <td className="px-4 py-3">
                             {row.achievement !== null ? (
                               <div className="flex items-center gap-2">
-                                <div className="h-1.5 w-20 rounded-full bg-white/10">
+                                <div className="h-1.5 w-20 rounded-full bg-subtle">
                                   <div className={`h-1.5 rounded-full ${tone.bar}`} style={{ width: `${Math.min(row.achievement, 100)}%` }} />
                                 </div>
                                 <span className={`text-xs font-medium ${tone.text}`}>{row.achievement}%</span>
@@ -404,7 +405,7 @@ export function SalesPerformanceTab() {
                             <button
                               type="button"
                               onClick={() => setExpandedStaffId((current) => (current === row.staffId ? null : row.staffId))}
-                              className="text-xs font-medium text-red-400 hover:text-red-300"
+                              className="text-xs font-medium text-danger hover:text-danger/80"
                             >
                               {expandedStaffId === row.staffId ? "Hide Detail" : "View Detail"}
                             </button>
@@ -414,7 +415,7 @@ export function SalesPerformanceTab() {
                     })}
                   </tbody>
                   <tfoot>
-                    <tr className="border-t border-white/10 font-semibold text-ink">
+                    <tr className="border-t border-line font-semibold text-ink">
                       <td className="px-4 py-3" colSpan={2}>
                         Total
                       </td>
@@ -436,19 +437,19 @@ export function SalesPerformanceTab() {
             <Card className="space-y-4">
               <div className="flex items-center justify-between">
                 <h2 className="text-sm font-semibold text-ink">{expandedRow.staffName} — Employee Detail</h2>
-                <button type="button" onClick={() => setExpandedStaffId(null)} className="text-xs text-red-400 hover:text-red-300">
+                <button type="button" onClick={() => setExpandedStaffId(null)} className="text-xs text-danger hover:text-danger/80">
                   Close
                 </button>
               </div>
               <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
-                <StatCard label="Target" value={expandedRow.target ? formatEGP(expandedRow.target) : "—"} />
-                <StatCard label="Revenue" value={formatEGP(expandedRow.collectedRevenue)} />
+                <StatCard label="Target" icon={Target} value={expandedRow.target ? formatEGP(expandedRow.target) : "—"} />
+                <StatCard label="Revenue" icon={TrendingUp} value={formatEGP(expandedRow.collectedRevenue)} />
                 <StatCard
                   label="Achievement"
                   value={expandedRow.achievement !== null ? `${expandedRow.achievement}%` : "No target assigned"}
                 />
-                <StatCard label="Memberships Sold" value={expandedRow.transactionCount} />
-                <StatCard label="Average Sale" value={formatEGP(Math.round(expandedRow.avgSale))} />
+                <StatCard label="Memberships Sold" icon={IdCard} value={expandedRow.transactionCount} />
+                <StatCard label="Average Sale" icon={Coins} value={formatEGP(Math.round(expandedRow.avgSale))} />
               </div>
 
               <div>
@@ -476,7 +477,7 @@ export function SalesPerformanceTab() {
                   <p className="text-sm text-muted">No sales found for the selected filters.</p>
                 ) : (
                   <div className="max-h-96 overflow-x-auto overflow-y-auto">
-                    <table className="w-full text-left text-sm">
+                    <table className="ui-table w-full text-left text-sm">
                       <thead className="sticky top-0 bg-surface text-xs uppercase text-muted">
                         <tr>
                           <th className="px-4 py-3">Date</th>
@@ -492,7 +493,7 @@ export function SalesPerformanceTab() {
                       </thead>
                       <tbody>
                         {transactions.map((tx) => (
-                          <tr key={tx.paymentId} className="border-t border-white/5">
+                          <tr key={tx.paymentId} className="border-t border-line">
                             <td className="px-4 py-3 text-muted">{formatDate(tx.paymentDate)}</td>
                             <td className="px-4 py-3 text-ink">{tx.memberFullName}</td>
                             <td className="px-4 py-3 text-muted">{tx.membershipNumber}</td>
@@ -500,7 +501,7 @@ export function SalesPerformanceTab() {
                             <td className="px-4 py-3 text-right text-muted">{tx.price.toLocaleString()} EGP</td>
                             <td className="px-4 py-3 text-right text-muted">{tx.discount.toLocaleString()} EGP</td>
                             <td className="px-4 py-3 text-right text-muted">{tx.finalPrice.toLocaleString()} EGP</td>
-                            <td className="px-4 py-3 text-right font-medium text-red-400">{tx.collectedAmount.toLocaleString()} EGP</td>
+                            <td className="px-4 py-3 text-right font-medium text-danger">{tx.collectedAmount.toLocaleString()} EGP</td>
                             <td className="px-4 py-3 text-muted">{tx.receiptNumber}</td>
                           </tr>
                         ))}
@@ -518,7 +519,7 @@ export function SalesPerformanceTab() {
               {programEntries.length === 0 ? (
                 <p className="text-sm text-muted">No sales found for the selected filters.</p>
               ) : (
-                <table className="w-full text-left text-sm">
+                <table className="ui-table w-full text-left text-sm">
                   <thead className="text-xs uppercase text-muted">
                     <tr>
                       <th className="px-4 py-2">Program Type</th>
@@ -529,7 +530,7 @@ export function SalesPerformanceTab() {
                   </thead>
                   <tbody>
                     {byProgram.map((entry) => (
-                      <tr key={entry.programType ?? "other"} className="border-t border-white/5">
+                      <tr key={entry.programType ?? "other"} className="border-t border-line">
                         <td className="px-4 py-2">
                           <span className="inline-flex items-center gap-2 text-ink">
                             <span className="h-2 w-2 rounded-full" style={{ backgroundColor: programColor(entry.programType) }} />
@@ -557,7 +558,7 @@ export function SalesPerformanceTab() {
                   {topPrograms.map((program) => (
                     <div key={program.label} className="flex items-center gap-3">
                       <span className="w-28 flex-shrink-0 truncate text-xs text-muted">{program.label}</span>
-                      <div className="h-2 flex-1 rounded-full bg-white/5">
+                      <div className="h-2 flex-1 rounded-full bg-subtle">
                         <div
                           className="h-2 rounded-full"
                           style={{ width: `${(program.value / maxProgramValue) * 100}%`, backgroundColor: program.color }}
@@ -579,7 +580,7 @@ export function SalesPerformanceTab() {
 function SortableHeader({ label, active, desc, onClick }: { label: string; active: boolean; desc: boolean; onClick: () => void }) {
   return (
     <th className="px-4 py-3">
-      <button type="button" onClick={onClick} className={`flex items-center gap-1 ${active ? "text-red-400" : "hover:text-ink"}`}>
+      <button type="button" onClick={onClick} className={`flex items-center gap-1 ${active ? "text-danger" : "hover:text-ink"}`}>
         {label}
         {active ? <span>{desc ? "↓" : "↑"}</span> : null}
       </button>

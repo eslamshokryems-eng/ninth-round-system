@@ -25,7 +25,8 @@ export interface DateFieldProps {
   testId?: string | undefined;
 }
 
-const BOX = "rounded-lg border border-white/10 bg-black/30 px-2 py-2.5 text-center text-sm text-ink placeholder:text-muted focus:border-gold focus:outline-none disabled:opacity-50";
+const BOX =
+  "ui-field text-center tabular-nums";
 
 function split(iso: string): [string, string, string] {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
@@ -66,7 +67,7 @@ export function DateField({ label, value, onChange, required = false, quickPicks
 
   return (
     <div className="flex flex-col gap-1.5" data-testid={testId}>
-      <span className="text-xs font-medium text-muted" id={`${id}-label`}>
+      <span className="text-13 font-medium text-ink-2" id={`${id}-label`}>
         {label} <span className="font-normal">(dd/mm/yyyy)</span>
       </span>
       <div className="flex flex-wrap items-center gap-1.5" dir="ltr" role="group" aria-labelledby={`${id}-label`}>
@@ -98,7 +99,7 @@ export function DateField({ label, value, onChange, required = false, quickPicks
         {quickPicks.map((pick) => (
           <button
             key={pick.label} type="button" disabled={disabled}
-            className="rounded-pill border border-white/10 px-3 py-1.5 text-xs text-muted hover:border-gold hover:text-gold disabled:opacity-50"
+            className="rounded-control border border-line-strong bg-surface px-3 py-2 text-xs font-medium text-ink-2 hover:border-brand hover:text-brand disabled:opacity-50"
             onClick={() => { lastEmitted.current = pick.value; setParts(split(pick.value)); onChange(pick.value); }}
           >
             {pick.label}
@@ -106,11 +107,11 @@ export function DateField({ label, value, onChange, required = false, quickPicks
         ))}
       </div>
       {valid ? (
-        <span className="text-xs text-gold" data-testid={testId ? `${testId}-readable` : undefined}>
+        <span className="text-xs font-medium text-ink-2" data-testid={testId ? `${testId}-readable` : undefined}>
           {formatLongDate(iso)}{hint ? ` ${hint}` : ""}
         </span>
       ) : showError ? (
-        <span className="text-xs text-red-400">{complete ? "This date does not exist." : "Enter day, month and year."}</span>
+        <span className="text-xs text-danger">{complete ? "This date does not exist." : "Enter day, month and year."}</span>
       ) : null}
     </div>
   );
@@ -175,13 +176,13 @@ export function DateTimeField({ label, value, onChange, required = false, testId
           onChange={(e) => update({ ...state, mm: toEnglishDigits(e.target.value).slice(0, 2) })} />
         {(["AM", "PM"] as const).map((p) => (
           <button key={p} type="button" aria-pressed={state.pm === (p === "PM")}
-            className={`rounded-pill border px-3 py-1.5 text-xs ${state.pm === (p === "PM") ? "border-gold text-gold" : "border-white/10 text-muted"}`}
+            className={`rounded-control border px-3 py-2 text-xs font-medium ${state.pm === (p === "PM") ? "border-brand bg-brand-soft text-brand" : "border-line-strong bg-surface text-ink-2"}`}
             onClick={() => update({ ...state, pm: p === "PM" })}>
             {p}
           </button>
         ))}
       </div>
-      {badTime ? <span className="text-xs text-red-400">Enter a time between 01:00 and 12:59.</span> : null}
+      {badTime ? <span className="text-xs text-danger">Enter a time between 01:00 and 12:59.</span> : null}
     </div>
   );
 }

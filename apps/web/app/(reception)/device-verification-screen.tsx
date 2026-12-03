@@ -80,7 +80,7 @@ export function DeviceVerificationScreen({ onVerified }: { onVerified: () => voi
     <div className="flex min-h-screen items-center justify-center bg-bg px-4">
       <Card className="w-full max-w-sm">
         <div className="mb-6 flex flex-col items-center gap-3">
-          <Image src="/emblem-red.png" alt="9th Round" width={48} height={48} />
+          <Image src="/brand/logo-wordmark-on-light.png" alt="9th Round" width={170} height={52} priority className="h-auto w-[170px]" />
           <div className="text-center">
             <h1 className="text-lg font-semibold text-ink">New Device Verification</h1>
             <p className="mt-1 text-xs text-muted">{fullName ?? "—"}</p>
@@ -95,7 +95,7 @@ export function DeviceVerificationScreen({ onVerified }: { onVerified: () => voi
         {isSendingCode ? (
           <p className="mb-4 text-sm text-muted">Sending code…</p>
         ) : sendError ? (
-          <p className="mb-4 text-sm text-red-400">{sendError}</p>
+          <p className="mb-4 text-sm text-danger">{sendError}</p>
         ) : null}
 
         <form onSubmit={(event) => void handleSubmit(event)} className="flex flex-col gap-4">
@@ -116,12 +116,12 @@ export function DeviceVerificationScreen({ onVerified }: { onVerified: () => voi
               type="checkbox"
               checked={trustDevice}
               onChange={(event) => setTrustDevice(event.target.checked)}
-              className="h-4 w-4 rounded border-white/20 bg-black/30"
+              className="h-4 w-4 rounded border-line-strong bg-surface-subtle"
             />
             Trust this device for 30 days
           </label>
 
-          {submitError ? <p className="text-sm text-red-400">{submitError}</p> : null}
+          {submitError ? <p className="text-sm text-danger">{submitError}</p> : null}
 
           <Button type="submit" isLoading={isSubmitting} disabled={code.length !== 6} className="w-full justify-center">
             Verify
@@ -131,7 +131,7 @@ export function DeviceVerificationScreen({ onVerified }: { onVerified: () => voi
             type="button"
             onClick={() => void handleResend()}
             disabled={isSendingCode}
-            className="text-xs font-medium text-gold hover:text-gold-soft disabled:opacity-50"
+            className="text-xs font-medium text-brand hover:text-brand-hover disabled:opacity-50"
           >
             {isSendingCode ? "Sending…" : "Resend code"}
           </button>

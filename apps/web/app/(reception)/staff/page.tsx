@@ -167,8 +167,8 @@ export default function StaffPage() {
         ) : roster.length === 0 ? (
           <p className="text-muted">No staff accounts yet.</p>
         ) : (
-          <div className="overflow-x-auto rounded-card border border-white/5">
-            <table className="w-full text-left text-sm">
+          <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-sm">
+            <table className="ui-table w-full text-left text-sm">
               <thead className="bg-surface text-xs uppercase text-muted">
                 <tr>
                   <th className="px-4 py-3">Name</th>
@@ -182,15 +182,15 @@ export default function StaffPage() {
                     ? Date.now() - staff.lastSeenAt.getTime() < ONLINE_WINDOW_MS
                     : false;
                   return (
-                    <tr key={staff.profileId} className="border-t border-white/5">
+                    <tr key={staff.profileId} className="border-t border-line">
                       <td className="px-4 py-3 text-ink">{staff.fullName ?? "—"}</td>
                       <td className="px-4 py-3 capitalize text-muted">{staff.role.replace("_", " ")}</td>
                       <td className="px-4 py-3">
                         <span className="inline-flex items-center gap-2">
                           <span
-                            className={`h-2 w-2 rounded-full ${isOnline ? "bg-emerald-400" : "bg-white/20"}`}
+                            className={`h-2 w-2 rounded-full ${isOnline ? "bg-success" : "bg-line-strong"}`}
                           />
-                          <span className={isOnline ? "text-emerald-400" : "text-muted"}>
+                          <span className={isOnline ? "text-success" : "text-muted"}>
                             {isOnline
                               ? "Online"
                               : staff.lastSeenAt
@@ -223,8 +223,8 @@ export default function StaffPage() {
           onChange={(event) => void runSearch(event.target.value)}
         />
 
-        {error ? <p className="text-sm text-red-400">{error}</p> : null}
-        {successMessage ? <p className="text-sm text-emerald-400">{successMessage}</p> : null}
+        {error ? <p className="text-sm text-danger">{error}</p> : null}
+        {successMessage ? <p className="text-sm text-success">{successMessage}</p> : null}
 
         {isSearching ? (
           <p className="text-muted">Searching…</p>
@@ -238,7 +238,7 @@ export default function StaffPage() {
                     <p className="text-xs capitalize text-muted">
                       Current role: {candidate.role.replace("_", " ")}
                     </p>
-                    <p className={`text-xs ${candidate.isActive ? "text-emerald-400" : "text-red-400"}`}>
+                    <p className={`text-xs ${candidate.isActive ? "text-success" : "text-danger"}`}>
                       {candidate.isActive ? "Active" : "Deactivated"}
                     </p>
                   </div>

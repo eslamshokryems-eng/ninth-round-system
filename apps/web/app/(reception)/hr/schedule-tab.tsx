@@ -105,8 +105,8 @@ export function ScheduleTab() {
         ) : roster.length === 0 ? (
           <p className="text-muted">No employees yet.</p>
         ) : (
-          <div className="overflow-x-auto rounded-card border border-white/5">
-            <table className="w-full text-left text-sm">
+          <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-sm">
+            <table className="ui-table w-full text-left text-sm">
               <thead className="bg-surface text-xs uppercase text-muted">
                 <tr>
                   <th className="px-4 py-3">Name</th>
@@ -118,11 +118,11 @@ export function ScheduleTab() {
                 {roster.map((staff) => {
                   const onLeave = isOnLeaveToday(staff.profileId, leaveRequests);
                   return (
-                    <tr key={staff.profileId} className="border-t border-white/5">
+                    <tr key={staff.profileId} className="border-t border-line">
                       <td className="px-4 py-3 text-ink">{staff.fullName ?? "—"}</td>
                       <td className="px-4 py-3 capitalize text-muted">{staff.role.replace("_", " ")}</td>
                       <td className="px-4 py-3">
-                        <span className={`font-medium ${onLeave ? "text-gold" : "text-emerald-400"}`}>
+                        <span className={`font-medium ${onLeave ? "text-warning" : "text-success"}`}>
                           {onLeave ? "On Leave" : "Active"}
                         </span>
                       </td>
@@ -158,7 +158,7 @@ export function ScheduleTab() {
               <TextField label="End" type="time" value={endTime} onChange={(event) => setEndTime(event.target.value)} />
             </div>
           </div>
-          {error ? <p className="mt-3 text-sm text-red-400">{error}</p> : null}
+          {error ? <p className="mt-3 text-sm text-danger">{error}</p> : null}
           <Button className="mt-4" onClick={() => void handleCreate()} isLoading={isCreating} disabled={!selectedStaff}>
             Add Shift
           </Button>
@@ -182,7 +182,7 @@ export function ScheduleTab() {
                   {dayShifts.map((shift) => (
                     <div
                       key={shift.id}
-                      className="flex items-center justify-between rounded-lg border border-white/5 bg-surface px-4 py-2.5"
+                      className="flex items-center justify-between rounded-lg border border-line bg-surface px-4 py-2.5"
                     >
                       <span className="text-sm text-ink">
                         {shift.profileFullName ?? "—"}{" "}
@@ -195,7 +195,7 @@ export function ScheduleTab() {
                           type="button"
                           onClick={() => void handleDelete(shift.id)}
                           disabled={pendingDeleteId === shift.id}
-                          className="text-xs font-medium text-red-400 hover:text-red-300 disabled:opacity-50"
+                          className="text-xs font-medium text-danger hover:text-danger/80 disabled:opacity-50"
                         >
                           Remove
                         </button>

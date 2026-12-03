@@ -6,12 +6,12 @@ export interface StatusBadgeProps {
 }
 
 const TONE_CLASS: Record<StatusTone, string> = {
-  success: "bg-success/10 text-success",
-  warning: "bg-warning/10 text-warning",
-  danger: "bg-danger/10 text-danger",
-  info: "bg-info/10 text-info",
-  neutral: "bg-white/[0.06] text-muted",
-  brand: "bg-brand/10 text-brand",
+  success: "bg-success-soft text-success",
+  warning: "bg-warning-soft text-warning",
+  danger: "bg-danger-soft text-danger",
+  info: "bg-info-soft text-info",
+  neutral: "bg-subtle text-ink-2",
+  brand: "bg-brand-soft text-brand",
 };
 
 /**
@@ -25,7 +25,7 @@ const TONE_CLASS: Record<StatusTone, string> = {
 export function StatusBadge({ label, tone }: StatusBadgeProps) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-pill px-2.5 py-1 text-xs font-medium ${TONE_CLASS[tone]}`}
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-pill px-2.5 py-0.5 text-xs font-medium ${TONE_CLASS[tone]}`}
     >
       <span className="h-1.5 w-1.5 flex-shrink-0 rounded-full bg-current" aria-hidden="true" />
       {label}

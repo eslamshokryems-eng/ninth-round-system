@@ -16,6 +16,7 @@ import { toDateKey } from "../../../../src/components/receipts-calendar";
 import { EmptyState } from "../../../../src/components/ui/empty-state";
 import { SkeletonCardRow } from "../../../../src/components/ui/loading-skeleton";
 import { BranchPicker, ExpensesTabs, NoAccess, egp, useExpenseAccess, useExpenseBranch } from "../../../../src/features/expenses/shared";
+import { Coins, Hourglass, TrendingUp, Wallet } from "../../../../src/components/ui/icons";
 
 const METHOD_LABEL: Record<string, string> = { ...Object.fromEntries(EXPENSE_PAYMENT_METHODS.map((m) => [m.value, m.label])), visa: "Card (Visa)" };
 const monthRange = (): DateRange => { const n = new Date(); return { startDate: toDateKey(new Date(Date.UTC(n.getFullYear(), n.getMonth(), 1))), endDate: toDateKey(n) }; };
@@ -69,12 +70,12 @@ export default function ExpenseReportsPage() {
       {error ? <EmptyState variant="error" message={error} /> : !s ? <SkeletonCardRow count={4} /> : (
         <>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-testid="expense-kpis">
-            {s.revenueVisible ? <StatCard label="Revenue" value={egp(s.revenueTotal ?? 0)} tone="success"
+            {s.revenueVisible ? <StatCard label="Revenue" icon={TrendingUp} value={egp(s.revenueTotal ?? 0)} tone="success"
               hint={`Memberships ${egp(s.membershipRevenue ?? 0)} · Other sales ${egp(s.otherSalesRevenue ?? 0)}`} /> : null}
-            <StatCard label="Expenses paid" value={egp(s.paidTotal)} tone="danger" hint={`${s.paidCount} expense(s)`} />
-            {s.revenueVisible ? <StatCard label="Net operating balance" value={egp(s.netOperating ?? 0)} tone={(s.netOperating ?? 0) >= 0 ? "success" : "danger"}
+            <StatCard label="Expenses paid" icon={Wallet} value={egp(s.paidTotal)} tone="danger" hint={`${s.paidCount} expense(s)`} />
+            {s.revenueVisible ? <StatCard label="Net operating balance" icon={Coins} value={egp(s.netOperating ?? 0)} tone={(s.netOperating ?? 0) >= 0 ? "success" : "danger"}
               hint="Revenue − paid expenses" /> : null}
-            <StatCard label="Committed, not paid" value={egp(s.approvedTotal + s.pendingTotal)} tone="warning"
+            <StatCard label="Committed, not paid" icon={Hourglass} value={egp(s.approvedTotal + s.pendingTotal)} tone="warning"
               hint={`${s.approvedCount} approved · ${s.pendingCount} pending`} />
           </div>
           <div className="flex justify-end gap-2">
@@ -111,9 +112,9 @@ export default function ExpenseReportsPage() {
 function SummaryTable({ head, rows }: { head: string[]; rows: string[][] }) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-sm">
+      <table className="ui-table w-full text-sm">
         <thead><tr className="text-left text-xs uppercase tracking-wide text-muted">{head.map((h, i) => <th key={h} className={`py-2 pr-4 ${i ? "text-right" : ""}`}>{h}</th>)}</tr></thead>
-        <tbody>{rows.map((r) => <tr key={r[0]} className="border-t border-white/5">{r.map((c, i) => <td key={i} className={`py-2 pr-4 ${i ? "text-right text-ink" : "text-muted"}`}>{c}</td>)}</tr>)}</tbody>
+        <tbody>{rows.map((r) => <tr key={r[0]} className="border-t border-line">{r.map((c, i) => <td key={i} className={`py-2 pr-4 ${i ? "text-right text-ink" : "text-muted"}`}>{c}</td>)}</tr>)}</tbody>
       </table>
     </div>
   );

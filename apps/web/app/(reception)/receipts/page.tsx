@@ -215,11 +215,11 @@ export default function ReceiptsPage() {
           onNextMonth={() => changeMonth(1)}
         />
 
-        <div className="rounded-card border border-white/5 bg-surface p-4">
+        <div className="rounded-card border border-line bg-surface p-4">
           <p className="text-xs uppercase text-muted">
             {hasSelection ? `${selectedDates.size} day${selectedDates.size > 1 ? "s" : ""} selected` : "Whole month"}
           </p>
-          <p className="mt-1 text-3xl font-semibold text-gold">{totalForView.toLocaleString()} EGP</p>
+          <p className="mt-1 text-3xl font-semibold tabular-nums text-ink">{totalForView.toLocaleString()} EGP</p>
           {hasSelection ? (
             <Button variant="ghost" className="mt-3" onClick={() => setSelectedDates(new Set())}>
               Clear selection
@@ -263,8 +263,8 @@ export default function ReceiptsPage() {
       {deleteSuccess ? <p className="mb-4 text-sm text-gold">{deleteSuccess}</p> : null}
 
       {deleteTarget ? (
-        <Card className="mb-6 space-y-3 border-red-500/40">
-          <p className="text-sm font-semibold text-red-400">Delete this receipt?</p>
+        <Card className="mb-6 space-y-3 border-danger/40">
+          <p className="text-sm font-semibold text-danger">Delete this receipt?</p>
           <div className="grid gap-2 text-sm sm:grid-cols-2">
             <p>
               <span className="text-muted">Member: </span>
@@ -291,7 +291,7 @@ export default function ReceiptsPage() {
             value={deleteReason}
             onChange={(event) => setDeleteReason(event.target.value)}
           />
-          {deleteError ? <p className="text-sm text-red-400">{deleteError}</p> : null}
+          {deleteError ? <p className="text-sm text-danger">{deleteError}</p> : null}
           <div className="flex gap-3">
             <Button
               variant="danger"
@@ -324,12 +324,12 @@ export default function ReceiptsPage() {
       {isLoading ? (
         <p className="text-muted">Loading…</p>
       ) : errorMessage ? (
-        <p className="text-red-400">{errorMessage}</p>
+        <p className="text-danger">{errorMessage}</p>
       ) : visibleReceipts.length === 0 ? (
         <p className="text-muted">No receipts {hasSelection ? "on the selected day(s)" : "this month"}.</p>
       ) : (
-        <div className="overflow-x-auto rounded-card border border-white/5">
-          <table className="w-full text-left text-sm">
+        <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-sm">
+          <table className="ui-table w-full text-left text-sm">
             <thead className="bg-surface text-xs uppercase text-muted">
               <tr>
                 <th className="px-4 py-3">Date</th>
@@ -346,7 +346,7 @@ export default function ReceiptsPage() {
             </thead>
             <tbody>
               {visibleReceipts.map((receipt) => (
-                <tr key={receipt.paymentId} className="border-t border-white/5">
+                <tr key={receipt.paymentId} className="border-t border-line">
                   <td className="px-4 py-3 text-muted">
                     {editingPaymentId === receipt.paymentId ? (
                       <div className="flex items-center gap-2">
@@ -371,7 +371,7 @@ export default function ReceiptsPage() {
                           <button
                             type="button"
                             onClick={() => startEditDate(receipt)}
-                            className="text-xs font-medium text-gold hover:underline"
+                            className="text-xs font-medium text-brand hover:underline"
                           >
                             Edit
                           </button>
@@ -379,7 +379,7 @@ export default function ReceiptsPage() {
                       </div>
                     )}
                     {editingPaymentId === receipt.paymentId && editError ? (
-                      <p className="mt-1 text-xs text-red-400">{editError}</p>
+                      <p className="mt-1 text-xs text-danger">{editError}</p>
                     ) : null}
                   </td>
                   <td className="px-4 py-3 text-ink">{receipt.memberFullName}</td>
@@ -389,13 +389,13 @@ export default function ReceiptsPage() {
                   <td className="px-4 py-3 text-muted">{receipt.coachFullName ?? "—"}</td>
                   <td className="px-4 py-3 text-muted">{receipt.soldByFullName ?? "—"}</td>
                   <td className="px-4 py-3 text-muted capitalize">{receipt.paymentMethod.replace("_", " ")}</td>
-                  <td className="px-4 py-3 text-right font-medium text-gold">{receipt.amount.toLocaleString()} EGP</td>
+                  <td className="px-4 py-3 text-right font-medium tabular-nums text-ink">{receipt.amount.toLocaleString()} EGP</td>
                   {role === "super_admin" ? (
                     <td className="px-4 py-3">
                       <button
                         type="button"
                         onClick={() => openDeleteConfirm(receipt)}
-                        className="text-xs font-medium text-red-400 hover:underline"
+                        className="text-xs font-medium text-danger hover:underline"
                       >
                         Delete
                       </button>

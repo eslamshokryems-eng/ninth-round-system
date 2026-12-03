@@ -10,7 +10,7 @@ export default function NotFound() {
     <div className="flex h-screen items-center justify-center bg-bg text-center">
       <div>
         <p className="text-2xl font-semibold text-ink">Page not found</p>
-        <a href="/" className="mt-2 inline-block text-sm text-gold hover:text-gold-soft">
+        <a href="/" className="mt-2 inline-block text-sm text-brand hover:text-brand-hover">
           Back to Reception
         </a>
       </div>

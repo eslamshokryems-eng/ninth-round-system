@@ -166,7 +166,7 @@ export function TargetsTab() {
             <TextAreaField label="Notes (optional)" value={newNotes} onChange={(e) => setNewNotes(e.target.value)} />
           </div>
         </div>
-        {formError ? <p className="mt-3 text-sm text-red-400">{formError}</p> : null}
+        {formError ? <p className="mt-3 text-sm text-danger">{formError}</p> : null}
         <div className="mt-4">
           <Button onClick={() => void handleCreate()} disabled={!newStaff || !newAmount || !isIsoDate(newPeriodStart) || !isIsoDate(newPeriodEnd)} isLoading={isSaving}>
             Save Target
@@ -185,7 +185,7 @@ export function TargetsTab() {
       {isLoading ? (
         <p className="text-muted">Loading…</p>
       ) : errorMessage ? (
-        <p className="text-red-400">{errorMessage}</p>
+        <p className="text-danger">{errorMessage}</p>
       ) : (
         <Card>
           <h2 className="mb-4 text-sm font-semibold text-ink">Targets ({targets.length})</h2>
@@ -194,7 +194,7 @@ export function TargetsTab() {
           ) : (
             <div className="space-y-3">
               {targets.map((target) => (
-                <div key={target.id} className="rounded-lg border border-white/5 p-4">
+                <div key={target.id} className="rounded-lg border border-line p-4">
                   {editingId === target.id ? (
                     <div className="space-y-3">
                       <div className="flex flex-wrap items-center gap-3">
@@ -233,7 +233,7 @@ export function TargetsTab() {
                         {target.notes ? <p className="mt-1 text-xs text-muted">{target.notes}</p> : null}
                       </div>
                       <div className="flex items-center gap-4">
-                        <span className="text-sm font-semibold text-gold">{target.targetAmount.toLocaleString()} EGP</span>
+                        <span className="text-sm font-semibold tabular-nums text-ink">{target.targetAmount.toLocaleString()} EGP</span>
                         {confirmingDeleteId === target.id ? (
                           <div className="flex items-center gap-2">
                             <span className="text-xs text-muted">Delete this target?</span>
@@ -246,13 +246,13 @@ export function TargetsTab() {
                           </div>
                         ) : (
                           <div className="flex gap-2">
-                            <button type="button" onClick={() => startEdit(target)} className="text-xs text-gold hover:text-gold-soft">
+                            <button type="button" onClick={() => startEdit(target)} className="text-xs text-brand hover:text-brand-hover">
                               Edit
                             </button>
                             <button
                               type="button"
                               onClick={() => setConfirmingDeleteId(target.id)}
-                              className="text-xs text-red-400 hover:text-red-300"
+                              className="text-xs text-danger hover:text-danger/80"
                             >
                               Delete
                             </button>

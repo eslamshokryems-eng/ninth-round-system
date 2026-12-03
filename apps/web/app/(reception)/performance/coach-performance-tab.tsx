@@ -15,6 +15,7 @@ import { StaffPicker } from "../../../src/components/staff-picker";
 import { DateRangePicker, type DateRange } from "../../../src/components/date-range-picker";
 import { monthRange } from "../../../src/components/receipts-calendar";
 import { achievementPercent, formatEGP, targetTotalsByStaff } from "./shared";
+import { BadgePercent, Coins, Receipt, Target, TrendingUp, Wallet } from "../../../src/components/ui/icons";
 
 const PROGRAM_TYPES: { value: ProgramType; label: string }[] = [
   { value: "ninth_round", label: "9th Round" },
@@ -134,30 +135,30 @@ export function CoachPerformanceTab() {
       {isLoading ? (
         <p className="text-muted">Loading…</p>
       ) : errorMessage ? (
-        <p className="text-red-400">{errorMessage}</p>
+        <p className="text-danger">{errorMessage}</p>
       ) : (
         <>
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            <StatCard label="Collected Revenue" value={formatEGP(totalCollected)} />
-            <StatCard label="Net Revenue" value={formatEGP(totalNet)} />
-            <StatCard label="Transactions" value={totalTransactions} />
-            <StatCard label="Coaches Above Target" value={`${aboveTargetCount} / ${rows.length}`} />
+            <StatCard label="Collected Revenue" icon={Wallet} value={formatEGP(totalCollected)} />
+            <StatCard label="Net Revenue" icon={Coins} value={formatEGP(totalNet)} />
+            <StatCard label="Transactions" icon={Receipt} value={totalTransactions} />
+            <StatCard label="Coaches Above Target" icon={Target} value={`${aboveTargetCount} / ${rows.length}`} />
           </div>
 
           {expandedRow ? (
             <Card>
               <div className="mb-4 flex items-center justify-between">
                 <h2 className="text-sm font-semibold text-ink">{expandedRow.staffName} — Detail</h2>
-                <button type="button" onClick={() => setExpandedStaffId(null)} className="text-xs text-gold hover:text-gold-soft">
+                <button type="button" onClick={() => setExpandedStaffId(null)} className="text-xs text-brand hover:text-brand-hover">
                   Close
                 </button>
               </div>
               <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-                <StatCard label="Collected Revenue" value={formatEGP(expandedRow.collectedRevenue)} />
-                <StatCard label="Net Revenue" value={formatEGP(expandedRow.netRevenue)} />
-                <StatCard label="Gross Revenue" value={formatEGP(expandedRow.grossRevenue)} />
-                <StatCard label="Discounts Given" value={formatEGP(expandedRow.discountTotal)} />
-                <StatCard label="Transactions" value={expandedRow.transactionCount} />
+                <StatCard label="Collected Revenue" icon={Wallet} value={formatEGP(expandedRow.collectedRevenue)} />
+                <StatCard label="Net Revenue" icon={Coins} value={formatEGP(expandedRow.netRevenue)} />
+                <StatCard label="Gross Revenue" icon={TrendingUp} value={formatEGP(expandedRow.grossRevenue)} />
+                <StatCard label="Discounts Given" icon={BadgePercent} value={formatEGP(expandedRow.discountTotal)} />
+                <StatCard label="Transactions" icon={Receipt} value={expandedRow.transactionCount} />
                 <StatCard
                   label="Target Achievement"
                   value={
@@ -176,7 +177,7 @@ export function CoachPerformanceTab() {
               <p className="text-sm text-muted">No attributed coach revenue in this range.</p>
             ) : (
               <div className="max-h-96 overflow-x-auto overflow-y-auto">
-                <table className="w-full text-left text-sm">
+                <table className="ui-table w-full text-left text-sm">
                   <thead className="sticky top-0 bg-surface text-xs uppercase text-muted">
                     <tr>
                       <th className="px-4 py-3">Coach</th>
@@ -197,12 +198,12 @@ export function CoachPerformanceTab() {
                         <tr
                           key={row.staffId}
                           onClick={() => setExpandedStaffId((current) => (current === row.staffId ? null : row.staffId))}
-                          className="cursor-pointer border-t border-white/5 hover:bg-white/[0.04]"
+                          className="cursor-pointer border-t border-line hover:bg-surface-subtle"
                         >
                           <td className="px-4 py-3 text-ink">{row.staffName}</td>
                           <td className="px-4 py-3 text-right text-muted">{row.transactionCount}</td>
                           <td className="px-4 py-3 text-right text-muted">{row.netRevenue.toLocaleString()} EGP</td>
-                          <td className="px-4 py-3 text-right font-medium text-gold">{row.collectedRevenue.toLocaleString()} EGP</td>
+                          <td className="px-4 py-3 text-right font-medium tabular-nums text-ink">{row.collectedRevenue.toLocaleString()} EGP</td>
                           <td className="px-4 py-3 text-right text-muted">{target ? `${target.toLocaleString()} EGP` : "—"}</td>
                           <td className="px-4 py-3 text-right text-muted">{pct !== null ? `${pct}%` : "—"}</td>
                           <td className="px-4 py-3 text-right text-muted">{remaining !== null ? `${remaining.toLocaleString()} EGP` : "—"}</td>

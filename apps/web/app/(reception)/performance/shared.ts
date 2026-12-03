@@ -6,15 +6,16 @@ export function formatEGP(amount: number): string {
   return `${amount.toLocaleString()} EGP`;
 }
 
-/** Fixed per label, never auto-cycled — validated for CVD-safe contrast against the app's dark surface (dataviz skill, scripts/validate_palette.js). Matches the reference design's semantic hues (blue=Boxing, green=Kickboxing, amber=MMA, red=9th Round). */
+/** Fixed per label, never auto-cycled. Light-theme palette (UI Phase 1): red = 9th Round (brand), blue = Boxing,
+ *  purple = Kickboxing (no green, per the brand), amber = MMA. Every legend also shows the label, never color alone. */
 export const PROGRAM_COLORS: Record<ProgramType, string> = {
-  ninth_round: "#EF4444",
-  boxing: "#3B82F6",
-  kickboxing: "#16A34A",
+  ninth_round: "#D92731",
+  boxing: "#2563EB",
+  kickboxing: "#7C3AED",
   mma: "#D97706",
 };
 /** A null program_type is real, unclassified data (never backfilled) — shown as "Other" with a neutral color, not invented as a new category. */
-export const UNCLASSIFIED_COLOR = "#6B7280";
+export const UNCLASSIFIED_COLOR = "#98A2B3";
 
 export const PROGRAM_LABELS: Record<ProgramType, string> = {
   ninth_round: "9th Round",
@@ -55,11 +56,12 @@ export function percentChange(current: number, previous: number): number | null 
 
 /** Achievement-percent status tiers — an explicit business rule (100%+/80–99%/60–79%/below 60%), not a general dataviz choice. Percentage is always shown alongside these, never color alone. */
 export function achievementTone(pct: number | null): { text: string; bar: string } {
-  if (pct === null) return { text: "text-muted", bar: "bg-white/10" };
-  if (pct >= 100) return { text: "text-green-400", bar: "bg-green-500" };
-  if (pct >= 80) return { text: "text-lime-400", bar: "bg-lime-500" };
-  if (pct >= 60) return { text: "text-amber-400", bar: "bg-amber-500" };
-  return { text: "text-red-400", bar: "bg-red-500" };
+  // light theme, no green: 100%+ gold (success) · 80–99% blue · 60–79% amber · below 60% red
+  if (pct === null) return { text: "text-muted", bar: "bg-subtle" };
+  if (pct >= 100) return { text: "text-success", bar: "bg-success" };
+  if (pct >= 80) return { text: "text-info", bar: "bg-info" };
+  if (pct >= 60) return { text: "text-warning", bar: "bg-warning" };
+  return { text: "text-danger", bar: "bg-danger" };
 }
 
 /**

@@ -79,7 +79,7 @@ export function RevenueTab() {
       {isLoading ? (
         <p className="text-muted">Loading…</p>
       ) : errorMessage ? (
-        <p className="text-red-400">{errorMessage}</p>
+        <p className="text-danger">{errorMessage}</p>
       ) : report ? (
         <>
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
@@ -110,7 +110,7 @@ export function RevenueTab() {
               <p className="text-sm text-muted">No transactions in this range.</p>
             ) : (
               <div className="max-h-96 overflow-x-auto overflow-y-auto">
-                <table className="w-full text-left text-sm">
+                <table className="ui-table w-full text-left text-sm">
                   <thead className="sticky top-0 bg-surface text-xs uppercase text-muted">
                     <tr>
                       <th className="px-4 py-3">Date</th>
@@ -122,12 +122,12 @@ export function RevenueTab() {
                   </thead>
                   <tbody>
                     {report.rows.map((row, i) => (
-                      <tr key={i} className="border-t border-white/5">
+                      <tr key={i} className="border-t border-line">
                         <td className="px-4 py-3 text-muted">{row.date.slice(0, 10)}</td>
                         <td className="px-4 py-3 text-ink">{row.description}</td>
                         <td className="px-4 py-3 text-muted">{row.personName ?? "—"}</td>
                         <td className="px-4 py-3 capitalize text-muted">{row.paymentMethod.replace("_", " ")}</td>
-                        <td className="px-4 py-3 text-right font-medium text-gold">{row.amount.toLocaleString()} EGP</td>
+                        <td className="px-4 py-3 text-right font-medium tabular-nums text-ink">{row.amount.toLocaleString()} EGP</td>
                       </tr>
                     ))}
                   </tbody>

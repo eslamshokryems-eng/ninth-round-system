@@ -179,8 +179,8 @@ export default function SecurityPage() {
             </Button>
           </div>
         )}
-        {emailError ? <p className="text-sm text-red-400">{emailError}</p> : null}
-        {emailSuccess ? <p className="text-sm text-emerald-400">{emailSuccess}</p> : null}
+        {emailError ? <p className="text-sm text-danger">{emailError}</p> : null}
+        {emailSuccess ? <p className="text-sm text-success">{emailSuccess}</p> : null}
       </Card>
 
       <div className="space-y-4">
@@ -208,15 +208,15 @@ export default function SecurityPage() {
           )}
         </div>
 
-        {devicesError ? <p className="text-sm text-red-400">{devicesError}</p> : null}
+        {devicesError ? <p className="text-sm text-danger">{devicesError}</p> : null}
 
         {isLoadingDevices ? (
           <p className="text-muted">Loading…</p>
         ) : devices.length === 0 ? (
           <p className="text-muted">No trusted devices yet.</p>
         ) : (
-          <div className="overflow-x-auto rounded-card border border-white/5">
-            <table className="w-full text-left text-sm">
+          <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-sm">
+            <table className="ui-table w-full text-left text-sm">
               <thead className="bg-surface text-xs uppercase text-muted">
                 <tr>
                   <th className="px-4 py-3">Employee</th>
@@ -230,7 +230,7 @@ export default function SecurityPage() {
               </thead>
               <tbody>
                 {devices.map((device) => (
-                  <tr key={device.deviceId} className="border-t border-white/5">
+                  <tr key={device.deviceId} className="border-t border-line">
                     <td className="px-4 py-3 text-ink">
                       {device.fullName}
                       <span className="ml-1 text-xs text-muted">#{device.employeeCode}</span>
@@ -243,10 +243,10 @@ export default function SecurityPage() {
                       <span
                         className={
                           device.status === "active"
-                            ? "text-emerald-400"
+                            ? "text-success"
                             : device.status === "expired"
                               ? "text-muted"
-                              : "text-red-400"
+                              : "text-danger"
                         }
                       >
                         {device.status}

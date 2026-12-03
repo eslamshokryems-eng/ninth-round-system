@@ -16,6 +16,9 @@ import { SelectField } from "../../../../src/components/ui/select-field";
 import { OptionCard } from "../../../../src/components/ui/option-card";
 import { QrCodeImage } from "../../../../src/components/ui/qr-code";
 import { StaffPicker } from "../../../../src/components/staff-picker";
+import { StatusBadge, type StatusTone } from "../../../../src/components/ui/status-badge";
+import { CalendarDays, Phone } from "../../../../src/components/ui/icons";
+import { deriveMembershipStatus } from "../../../../src/lib/membership-status";
 
 const CAN_DELETE_MEMBER = new Set(["branch_manager", "super_admin"]);
 /** Coach/sales_employee accounts can't complete a renewal/add-package anyway (RLS blocks their memberships insert), and shouldn't see membership pricing here — they get a read-only view of membership status/dates, same as Trainers/Expiring already give them. */
@@ -318,6 +321,14 @@ export default function MemberDetailPage() {
   }
 
   const activeMembership = detail?.membershipHistory.find((m) => m.status === "active") ?? null;
+  // Display only: the same Active / Expiring Soon / Expired rule the Members list uses.
+  const headerStatus: { label: string; tone: StatusTone } | null = detail
+    ? (() => {
+        const d = deriveMembershipStatus(activeMembership ? activeMembership.status : null, activeMembership?.endDate ?? null);
+        const tone: StatusTone = d.text === "Active" ? "success" : d.text === "Expiring Soon" ? "warning" : d.text === "Expired" ? "danger" : "neutral";
+        return { label: d.text, tone };
+      })()
+    : null;
 
   // "Higher package" = greater duration_days, matched against membership_types
   // by name (membership_types.name is unique) since MembershipHistoryEntry
@@ -462,28 +473,43 @@ export default function MemberDetailPage() {
   }
 
   if (loadError || !detail) {
-    return <p className="text-red-400">{loadError ?? "Something went wrong."}</p>;
+    return <p className="text-danger">{loadError ?? "Something went wrong."}</p>;
   }
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
-      <div className="flex items-center gap-4">
-        <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-full bg-white/10">
-          {detail.photoUrl ? (
-            // Plain <img>, not next/image: a signed Supabase Storage URL isn't a domain we can pre-register with next/image.
-            <img src={detail.photoUrl} alt={detail.fullName} className="h-16 w-16 object-cover" />
-          ) : (
-            <span className="text-xs text-muted">{detail.memberCode}</span>
-          )}
+      <Card className="space-y-5">
+        <div className="flex flex-wrap items-center gap-4">
+          <div className="flex h-16 w-16 flex-shrink-0 items-center justify-center overflow-hidden rounded-pill bg-ink text-white ring-4 ring-subtle">
+            {detail.photoUrl ? (
+              // Plain <img>, not next/image: a signed Supabase Storage URL isn't a domain we can pre-register with next/image.
+              <img src={detail.photoUrl} alt={detail.fullName} className="h-16 w-16 object-cover" />
+            ) : (
+              <span className="text-lg font-semibold" aria-hidden="true">
+                {detail.fullName.trim().split(/\s+/).slice(0, 2).map((p) => p.charAt(0).toUpperCase()).join("")}
+              </span>
+            )}
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="break-words text-2xl font-semibold tracking-tight text-ink">{detail.fullName}</h1>
+              {headerStatus ? <StatusBadge label={headerStatus.label} tone={headerStatus.tone} /> : null}
+            </div>
+            <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-13 text-ink-2">
+              <span className="font-medium tabular-nums">{detail.memberCode}</span>
+              {detail.phone ? <span className="inline-flex items-center gap-1.5"><Phone className="h-3.5 w-3.5 text-muted" aria-hidden="true" />{detail.phone}</span> : null}
+              {activeMembership ? (
+                <span className="inline-flex items-center gap-1.5">
+                  <CalendarDays className="h-3.5 w-3.5 text-muted" aria-hidden="true" />
+                  {activeMembership.membershipTypeName} · until {formatDate(activeMembership.endDate)}
+                </span>
+              ) : null}
+            </div>
+          </div>
         </div>
-        <div>
-          <h1 className="text-2xl font-semibold text-ink">{detail.fullName}</h1>
-          <p className="text-sm text-muted">{detail.memberCode}</p>
-        </div>
-      </div>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <Button variant="secondary" onClick={() => void handleCheckIn()} disabled={isCheckingIn}>
+      <div className="flex flex-wrap items-center gap-2 border-t border-line pt-4">
+        <Button onClick={() => void handleCheckIn()} disabled={isCheckingIn}>
           {isCheckingIn ? "Checking in…" : "Check In"}
         </Button>
         <Button variant="secondary" onClick={() => setIsQrVisible((visible) => !visible)}>
@@ -508,28 +534,29 @@ export default function MemberDetailPage() {
             {upgradeStep === "closed" ? "Upgrade Membership" : "Cancel Upgrade"}
           </Button>
         ) : null}
-        {role && CAN_DELETE_MEMBER.has(role) ? (
-          <Button variant="danger" onClick={() => setIsDeleteConfirmOpen((open) => !open)}>
-            Delete Member
-          </Button>
-        ) : null}
         {checkInFeedback ? (
-          <span className={checkInFeedback.isError ? "text-sm text-red-400" : "text-sm text-gold"}>
+          <span className={checkInFeedback.isError ? "text-sm text-danger" : "text-sm text-gold"}>
             {checkInFeedback.text}
           </span>
         ) : null}
+        {role && CAN_DELETE_MEMBER.has(role) ? (
+          <Button variant="danger" className="sm:ml-auto" onClick={() => setIsDeleteConfirmOpen((open) => !open)}>
+            Delete Member
+          </Button>
+        ) : null}
       </div>
+      </Card>
 
       {isDeleteConfirmOpen ? (
-        <Card className="space-y-3 border-red-500/40">
-          <p className="text-sm font-semibold text-red-400">
+        <Card className="space-y-3 border-danger/40">
+          <p className="text-sm font-semibold text-danger">
             Permanently delete {detail.fullName} ({detail.memberCode})?
           </p>
           <p className="text-sm text-muted">
             This erases the member, all their memberships, payment records, and check-in history. This cannot be
             undone.
           </p>
-          {deleteError ? <p className="text-sm text-red-400">{deleteError}</p> : null}
+          {deleteError ? <p className="text-sm text-danger">{deleteError}</p> : null}
           <div className="flex gap-3">
             <Button variant="danger" onClick={() => void handleDelete()} isLoading={isDeleting}>
               Yes, Delete Permanently
@@ -634,7 +661,7 @@ export default function MemberDetailPage() {
             </div>
           ) : null}
           <StaffPicker selected={renewSalesPerson} onSelect={setRenewSalesPerson} label="Sold By" />
-          {renewError ? <p className="text-sm text-red-400">{renewError}</p> : null}
+          {renewError ? <p className="text-sm text-danger">{renewError}</p> : null}
           <Button
             onClick={() => void handleRenew()}
             isLoading={isRenewing}
@@ -742,7 +769,7 @@ export default function MemberDetailPage() {
             </div>
           ) : null}
           <StaffPicker selected={addPackageSalesPerson} onSelect={setAddPackageSalesPerson} label="Sold By" />
-          {addPackageError ? <p className="text-sm text-red-400">{addPackageError}</p> : null}
+          {addPackageError ? <p className="text-sm text-danger">{addPackageError}</p> : null}
           <Button
             onClick={() => void handleAddPackage()}
             isLoading={isAddingPackage}
@@ -807,7 +834,7 @@ export default function MemberDetailPage() {
 
               {selectedUpgradeType ? (
                 <>
-                  <div className="grid gap-3 rounded-lg border border-white/5 bg-black/20 p-4 sm:grid-cols-3">
+                  <div className="grid gap-3 rounded-lg border border-line bg-surface-subtle p-4 sm:grid-cols-3">
                     <div>
                       <p className="text-xs font-medium uppercase tracking-wide text-muted">Current Package Price</p>
                       <p className="mt-1 text-lg font-semibold text-ink">
@@ -869,7 +896,7 @@ export default function MemberDetailPage() {
               </div>
               <StaffPicker selected={upgradeSalesPerson} onSelect={setUpgradeSalesPerson} label="Sold By" />
 
-              {upgradeError ? <p className="text-sm text-red-400">{upgradeError}</p> : null}
+              {upgradeError ? <p className="text-sm text-danger">{upgradeError}</p> : null}
 
               <div className="flex gap-3">
                 <Button variant="secondary" type="button" onClick={() => setUpgradeStep("closed")}>
@@ -918,14 +945,14 @@ export default function MemberDetailPage() {
             </div>
           </div>
           <p className="text-sm text-muted">This action will upgrade the member&apos;s membership.</p>
-          {upgradeError ? <p className="text-sm text-red-400">{upgradeError}</p> : null}
+          {upgradeError ? <p className="text-sm text-danger">{upgradeError}</p> : null}
           <div className="flex gap-3">
             <Button variant="secondary" type="button" onClick={() => setUpgradeStep("form")} disabled={isUpgrading}>
               Back
             </Button>
             <Button
               type="button"
-              className="!bg-brand !text-ink hover:!bg-brand-soft"
+              className="!bg-brand !text-white hover:!bg-brand-hover"
               onClick={() => void handleUpgrade()}
               isLoading={isUpgrading}
               disabled={isUpgrading}
@@ -957,7 +984,7 @@ export default function MemberDetailPage() {
           <TextField label="Address" value={address} onChange={(e) => setAddress(e.target.value)} className="sm:col-span-2" />
           <TextAreaField label="Notes" value={notes} onChange={(e) => setNotes(e.target.value)} className="sm:col-span-2" />
         </div>
-        {errorMessage ? <p className="text-sm text-red-400">{errorMessage}</p> : null}
+        {errorMessage ? <p className="text-sm text-danger">{errorMessage}</p> : null}
         {savedAt ? <p className="text-sm text-gold">Changes saved.</p> : null}
         <Button onClick={() => void handleSave()} isLoading={isSaving} disabled={!fullName.trim() || !phone.trim() || dateOfBirth === INVALID_DATE}>
           Save
@@ -992,7 +1019,7 @@ export default function MemberDetailPage() {
                   onChange={(e) => setCoachSessionCountText(e.target.value)}
                 />
               ) : null}
-              {coachError ? <p className="text-sm text-red-400">{coachError}</p> : null}
+              {coachError ? <p className="text-sm text-danger">{coachError}</p> : null}
               <div className="flex gap-3">
                 <Button onClick={() => void handleSaveCoach()} isLoading={isSavingCoach}>
                   Save
@@ -1027,7 +1054,7 @@ export default function MemberDetailPage() {
           <p className="text-sm text-muted">No membership history yet.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+            <table className="ui-table w-full text-left text-sm">
               <thead className="text-xs uppercase text-muted">
                 <tr>
                   <th className="py-2 pr-4">Type</th>
@@ -1042,7 +1069,7 @@ export default function MemberDetailPage() {
               </thead>
               <tbody>
                 {detail.membershipHistory.map((entry) => (
-                  <tr key={entry.membershipId} className="border-t border-white/5">
+                  <tr key={entry.membershipId} className="border-t border-line">
                     <td className="py-2 pr-4">{entry.membershipTypeName}</td>
                     <td className="py-2 pr-4 text-muted">{programLabel(entry.programType)}</td>
                     <td className="py-2 pr-4 text-muted">{entry.membershipNumber}</td>
@@ -1050,7 +1077,7 @@ export default function MemberDetailPage() {
                       {formatDate(entry.startDate)} → {formatDate(entry.endDate)}
                     </td>
                     {role && CAN_MANAGE_PAYMENTS.has(role) ? (
-                      <td className="py-2 pr-4 text-gold">{entry.finalPrice.toLocaleString()} EGP</td>
+                      <td className="py-2 pr-4 tabular-nums text-ink">{entry.finalPrice.toLocaleString()} EGP</td>
                     ) : null}
                     <td className="py-2 pr-4 text-muted capitalize">{entry.paymentMethod.replace("_", " ")}</td>
                     <td className="py-2 pr-4 text-muted">
@@ -1060,7 +1087,7 @@ export default function MemberDetailPage() {
                     </td>
                     <td
                       className={`py-2 pr-4 font-medium ${
-                        entry.status === "active" ? "text-gold" : entry.status === "expired" ? "text-red-400" : "text-muted"
+                        entry.status === "active" ? "text-gold" : entry.status === "expired" ? "text-danger" : "text-muted"
                       }`}
                     >
                       {entry.status}
@@ -1077,7 +1104,7 @@ export default function MemberDetailPage() {
         <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-sm font-semibold text-ink">Attendance</h2>
           <p className="text-sm text-muted">
-            Total visits: <span className="font-semibold text-gold">{checkInHistory.length}</span>
+            Total visits: <span className="font-semibold text-ink">{checkInHistory.length}</span>
           </p>
         </div>
         {isLoadingCheckInHistory ? (
@@ -1086,7 +1113,7 @@ export default function MemberDetailPage() {
           <p className="text-sm text-muted">No check-ins yet.</p>
         ) : (
           <div className="max-h-80 overflow-y-auto overflow-x-auto">
-            <table className="w-full text-left text-sm">
+            <table className="ui-table w-full text-left text-sm">
               <thead className="sticky top-0 bg-surface text-xs uppercase text-muted">
                 <tr>
                   <th className="py-2 pr-4">Date</th>
@@ -1096,7 +1123,7 @@ export default function MemberDetailPage() {
               </thead>
               <tbody>
                 {checkInHistory.map((entry) => (
-                  <tr key={entry.checkInId} className="border-t border-white/5">
+                  <tr key={entry.checkInId} className="border-t border-line">
                     <td className="py-2 pr-4 text-ink">{formatDate(`${entry.checkedInAt.getFullYear()}-${String(entry.checkedInAt.getMonth() + 1).padStart(2, "0")}-${String(entry.checkedInAt.getDate()).padStart(2, "0")}`)}</td>
                     <td className="py-2 pr-4 text-muted">{entry.checkedInAt.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</td>
                     <td className="py-2 pr-4 text-muted">{entry.checkedInByName ?? "—"}</td>

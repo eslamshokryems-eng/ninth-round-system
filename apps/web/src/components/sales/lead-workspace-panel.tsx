@@ -100,7 +100,7 @@ export function LeadWorkspacePanel({ leadId, leadName, isClosed, onChanged }: Le
         </div>
       ) : null}
       {notice ? <p className="text-sm text-gold" role="status">{notice}</p> : null}
-      {error ? <p className="text-sm text-red-400" role="alert">{error}</p> : null}
+      {error ? <p className="text-sm text-danger" role="alert">{error}</p> : null}
       {mode === "contact" ? <InteractionForm leadId={leadId} leadName={leadName} onDone={(m) => void finished(m)} onCancel={() => setMode(null)} /> : null}
       {mode === "schedule" ? <NextActionForm leadId={leadId} leadName={leadName} onDone={(m) => void finished(m)} onCancel={() => setMode(null)} /> : null}
       {mode === "note" ? (
@@ -125,7 +125,7 @@ export function LeadWorkspacePanel({ leadId, leadName, isClosed, onChanged }: Le
         <p className="text-xs font-medium uppercase tracking-wide text-muted">Ownership history</p>
         {assignments.length === 0 ? <p className="text-sm text-muted">No ownership change recorded yet.</p> : null}
         {assignments.map((x) => (
-          <div key={x.id} className="border-l-2 border-white/10 pl-3 text-sm">
+          <div key={x.id} className="border-l-2 border-line pl-3 text-sm">
             <p className="text-ink">{x.fromName ?? "nobody"} → {x.toName ?? "nobody"}{x.reason ? ` — ${x.reason}` : ""}</p>
             <p className="text-xs text-muted">by {x.performedByName ?? "—"} · {when(x.createdAt)}</p>
           </div>

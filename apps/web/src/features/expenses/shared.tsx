@@ -7,6 +7,7 @@ import type { ExpenseStatus } from "@9thround/reception";
 import { useAuthStore } from "../auth/store";
 import { getIdentityModule, getReceptionModule } from "../../lib/composition-root";
 import type { StatusTone } from "../../components/ui/status-badge";
+import { TAB_LIST_CLASS, tabClass } from "../../components/ui/tabs";
 
 export interface ExpenseAccess {
   loading: boolean;
@@ -74,7 +75,7 @@ export function BranchPicker({ branchId, branches, onChange }: { branchId: strin
     <label className="flex items-center gap-2 text-sm text-muted">
       Branch
       <select aria-label="Branch" value={branchId ?? ""} onChange={(e) => onChange(e.target.value)}
-        className="rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-sm text-ink focus:border-gold focus:outline-none">
+        className="ui-field">
         {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
       </select>
     </label>
@@ -99,12 +100,12 @@ export function ExpensesTabs({ access }: { access: ExpenseAccess }) {
     { href: "/expenses/categories", label: "Categories", show: access.manageCategories },
   ].filter((t) => t.show);
   return (
-    <nav className="flex gap-1 border-b border-white/5" aria-label="Expenses sections">
+    <nav className={TAB_LIST_CLASS} aria-label="Expenses sections">
       {tabs.map((t) => {
         const active = t.href === "/expenses" ? pathname === "/expenses" : pathname?.startsWith(t.href);
         return (
           <Link key={t.href} href={t.href}
-            className={`border-b-2 px-4 py-2.5 text-sm ${active ? "border-gold text-gold" : "border-transparent text-muted hover:text-ink"}`}>
+            className={tabClass(Boolean(active))}>
             {t.label}
           </Link>
         );
@@ -114,5 +115,5 @@ export function ExpensesTabs({ access }: { access: ExpenseAccess }) {
 }
 
 export function NoAccess({ message = "You don't have access to expenses. Ask a Super Admin to grant the permission." }: { message?: string }) {
-  return <div className="rounded-card border border-white/5 bg-surface p-6 text-sm text-muted">{message}</div>;
+  return <div className="rounded-card border border-line bg-surface p-6 text-sm text-muted">{message}</div>;
 }

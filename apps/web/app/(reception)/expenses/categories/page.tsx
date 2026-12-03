@@ -42,7 +42,7 @@ export default function ExpenseCategoriesPage() {
     <div className="space-y-5">
       <PageHeader title="Expense Categories" subtitle="Add, rename or deactivate categories. Old expenses always keep their category." />
       <ExpensesTabs access={access} />
-      {message ? <p className={`rounded-lg px-4 py-2 text-sm ${message.ok ? "bg-success/10 text-success" : "bg-danger/10 text-red-400"}`}>{message.text}</p> : null}
+      {message ? <p className={`rounded-lg px-4 py-2 text-sm ${message.ok ? "bg-success/10 text-success" : "bg-danger/10 text-danger"}`}>{message.text}</p> : null}
       <Card className="flex flex-wrap items-end gap-3">
         <div className="min-w-[16rem] flex-1"><TextField label="New category" value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="e.g. Security Guard" /></div>
         <Button disabled={busy || !newName.trim()} isLoading={busy}
@@ -50,7 +50,7 @@ export default function ExpenseCategoriesPage() {
       </Card>
       <Card>
         {items === null ? <SkeletonCardRow count={2} /> : (
-          <ul className="divide-y divide-white/5" data-testid="categories-list">
+          <ul className="divide-y divide-line" data-testid="categories-list">
             {items.map((c) => (
               <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                 {editingId === c.id ? (

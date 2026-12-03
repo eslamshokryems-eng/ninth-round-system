@@ -145,7 +145,7 @@ export default function PermissionsPage() {
     <div className="mx-auto max-w-5xl space-y-10">
       <h1 className="text-2xl font-semibold text-ink">Permissions</h1>
 
-      {errorMessage ? <p className="text-sm text-red-400">{errorMessage}</p> : null}
+      {errorMessage ? <p className="text-sm text-danger">{errorMessage}</p> : null}
 
       <div className="space-y-4">
         <div>
@@ -160,9 +160,9 @@ export default function PermissionsPage() {
         ) : (
           categories.map((category) => (
             <Card key={category} className="space-y-3">
-              <h3 className="text-sm font-semibold capitalize text-gold">{category.replace(/_/g, " ")}</h3>
+              <h3 className="text-sm font-semibold capitalize text-ink">{category.replace(/_/g, " ")}</h3>
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
+                <table className="ui-table w-full text-left text-sm">
                   <thead className="text-xs uppercase text-muted">
                     <tr>
                       <th className="py-2 pr-4">Permission</th>
@@ -177,7 +177,7 @@ export default function PermissionsPage() {
                     {catalog
                       .filter((p) => p.category === category)
                       .map((permission) => (
-                        <tr key={permission.key} className="border-t border-white/5">
+                        <tr key={permission.key} className="border-t border-line">
                           <td className="py-2 pr-4 text-ink">
                             {permission.key}
                             <p className="text-xs text-muted">{permission.description}</p>
@@ -221,8 +221,8 @@ export default function PermissionsPage() {
           isLoadingOverrides ? (
             <p className="text-muted">Loading…</p>
           ) : (
-            <div className="overflow-x-auto rounded-card border border-white/5">
-              <table className="w-full text-left text-sm">
+            <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-sm">
+              <table className="ui-table w-full text-left text-sm">
                 <thead className="bg-surface text-xs uppercase text-muted">
                   <tr>
                     <th className="px-4 py-3">Permission</th>
@@ -236,7 +236,7 @@ export default function PermissionsPage() {
                     const override = overrides.find((o) => o.permissionKey === permission.key);
                     const isPending = pendingKey === permission.key;
                     return (
-                      <tr key={permission.key} className="border-t border-white/5">
+                      <tr key={permission.key} className="border-t border-line">
                         <td className="px-4 py-3 text-ink">{permission.key}</td>
                         <td className="px-4 py-3 text-muted">{roleDefault ? "Granted" : "Not granted"}</td>
                         <td className="px-4 py-3">

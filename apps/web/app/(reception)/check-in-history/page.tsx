@@ -87,11 +87,11 @@ export default function CheckInHistoryPage() {
           onNextMonth={() => changeMonth(1)}
         />
 
-        <div className="rounded-card border border-white/5 bg-surface p-4">
+        <div className="rounded-card border border-line bg-surface p-4">
           <p className="text-xs uppercase text-muted">
             {hasSelection ? `${selectedDates.size} day${selectedDates.size > 1 ? "s" : ""} selected` : "Whole month"}
           </p>
-          <p className="mt-1 text-3xl font-semibold text-gold">{visibleCheckIns.length.toLocaleString()}</p>
+          <p className="mt-1 text-3xl font-semibold tabular-nums text-ink">{visibleCheckIns.length.toLocaleString()}</p>
           <p className="text-sm text-muted">check-in{visibleCheckIns.length === 1 ? "" : "s"}</p>
           {hasSelection ? (
             <Button variant="ghost" className="mt-3" onClick={() => setSelectedDates(new Set())}>
@@ -104,12 +104,12 @@ export default function CheckInHistoryPage() {
       {isLoading ? (
         <p className="text-muted">Loading…</p>
       ) : errorMessage ? (
-        <p className="text-red-400">{errorMessage}</p>
+        <p className="text-danger">{errorMessage}</p>
       ) : visibleCheckIns.length === 0 ? (
         <p className="text-muted">No check-ins {hasSelection ? "on the selected day(s)" : "this month"}.</p>
       ) : (
-        <div className="overflow-x-auto rounded-card border border-white/5">
-          <table className="w-full text-left text-sm">
+        <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-sm">
+          <table className="ui-table w-full text-left text-sm">
             <thead className="bg-surface text-xs uppercase text-muted">
               <tr>
                 <th className="px-4 py-3">Date</th>
@@ -119,7 +119,7 @@ export default function CheckInHistoryPage() {
             </thead>
             <tbody>
               {[...visibleCheckIns].reverse().map((entry) => (
-                <tr key={entry.checkInId} className="border-t border-white/5">
+                <tr key={entry.checkInId} className="border-t border-line">
                   <td className="px-4 py-3 text-muted">{toDateKey(entry.checkedInAt)}</td>
                   <td className="px-4 py-3 text-muted">
                     {formatTime(entry.checkedInAt)}

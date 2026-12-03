@@ -145,11 +145,11 @@ export default function NewLeadPage() {
 
         {duplicates.length > 0 ? (
           <div className="rounded-lg border border-gold/30 bg-gold/5 p-3">
-            <p className="text-xs font-semibold text-gold">Possible duplicate — this phone number is already a lead:</p>
+            <p className="text-xs font-semibold text-warning">Possible duplicate — this phone number is already a lead:</p>
             <ul className="mt-1 space-y-1">
               {duplicates.map((dup) => (
                 <li key={dup.leadId}>
-                  <Link href={`/sales/leads/${dup.leadId}`} className="text-xs text-ink hover:text-gold">
+                  <Link href={`/sales/leads/${dup.leadId}`} className="text-xs text-ink hover:text-brand">
                     {dup.fullName} — {dup.status}
                   </Link>
                 </li>
@@ -160,7 +160,7 @@ export default function NewLeadPage() {
 
         <div>
           <p className="mb-2 text-xs font-medium text-muted">Gender</p>
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid gap-3 sm:grid-cols-3">
             {GENDERS.map((option) => (
               <OptionCard key={option.value} label={option.label} isSelected={gender === option.value} onClick={() => setGender(option.value)} />
             ))}
@@ -192,7 +192,7 @@ export default function NewLeadPage() {
         )}
       </Card>
 
-      {errorMessage ? <p className="text-sm text-red-400">{errorMessage}</p> : null}
+      {errorMessage ? <p className="text-sm text-danger">{errorMessage}</p> : null}
 
       <div className="flex gap-3">
         <Button onClick={() => void handleSave()} isLoading={isSaving} disabled={!isFormComplete}>

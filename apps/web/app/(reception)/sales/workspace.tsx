@@ -16,6 +16,7 @@ import { StatusBadge } from "../../../src/components/ui/status-badge";
 import { TextAreaField } from "../../../src/components/ui/text-field";
 import { InteractionForm, NextActionForm } from "../../../src/components/sales/interaction-form";
 import { formatDateTime } from "../../../src/lib/dates";
+import { AlertTriangle, Award, CalendarClock, CircleOff, Flame, MessageCircle, PhoneCall, Sparkles, UserCheck, Users } from "../../../src/components/ui/icons";
 
 const BUCKET_TITLE: Record<WorklistBucket, string> = {
   overdue: "Overdue — do these first",
@@ -111,16 +112,16 @@ export function SalesWorkspace() {
         <>
           {summary ? (
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-5" data-testid="workspace-summary">
-              <StatCard label="Overdue" value={summary.overdue} tone="danger" />
-              <StatCard label="Due today" value={summary.dueToday} tone="warning" />
-              <StatCard label="New — never contacted" value={summary.newUncontacted} tone="info" />
-              <StatCard label="Hot leads" value={summary.hot} tone="brand" />
-              <StatCard label="No next action" value={summary.noNextAction} tone="danger" />
-              <StatCard label="Contacted (7 days)" value={summary.contactedRecently} />
-              <StatCard label="Awaiting a reply" value={summary.awaitingResponse} />
-              <StatCard label="Ready to convert" value={summary.readyToConvert} tone="success" />
-              <StatCard label="Converted (30 days)" value={summary.recentlyConverted} tone="success" />
-              <StatCard label="Active leads" value={summary.totalActive} tone="info" />
+              <StatCard label="Overdue" icon={AlertTriangle} value={summary.overdue} tone="danger" />
+              <StatCard label="Due today" icon={CalendarClock} value={summary.dueToday} tone="warning" />
+              <StatCard label="New — never contacted" icon={Sparkles} value={summary.newUncontacted} tone="info" />
+              <StatCard label="Hot leads" icon={Flame} value={summary.hot} tone="brand" />
+              <StatCard label="No next action" icon={CircleOff} value={summary.noNextAction} tone="danger" />
+              <StatCard label="Contacted (7 days)" icon={PhoneCall} value={summary.contactedRecently} />
+              <StatCard label="Awaiting a reply" icon={MessageCircle} value={summary.awaitingResponse} />
+              <StatCard label="Ready to convert" icon={UserCheck} value={summary.readyToConvert} tone="success" />
+              <StatCard label="Converted (30 days)" icon={Award} value={summary.recentlyConverted} tone="success" />
+              <StatCard label="Active leads" icon={Users} value={summary.totalActive} tone="info" />
             </div>
           ) : null}
           {notice ? <p className="text-sm text-gold" role="status">{notice}</p> : null}
@@ -142,7 +143,7 @@ export function SalesWorkspace() {
                     <Card key={item.leadId} className="space-y-3" data-testid="lead-card">
                       <div className="flex flex-wrap items-start justify-between gap-2">
                         <div>
-                          <Link href={`/sales/leads/${item.leadId}`} className="text-base font-semibold text-ink hover:text-gold">{item.fullName}</Link>
+                          <Link href={`/sales/leads/${item.leadId}`} className="text-base font-semibold text-ink hover:text-brand">{item.fullName}</Link>
                           <p className="text-sm text-muted">{item.phone} · {SOURCE_LABEL[item.source] ?? item.source}</p>
                         </div>
                         <div className="flex flex-wrap items-center gap-2">
@@ -150,7 +151,7 @@ export function SalesWorkspace() {
                           <StatusBadge label={`Priority: ${item.interestLevel}`} tone={INTEREST_TONE[item.interestLevel]} />
                         </div>
                       </div>
-                      <p className="text-sm font-medium text-gold">{item.reason}</p>
+                      <p className="text-sm font-medium text-ink-2">{item.reason}</p>
                       <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-muted sm:grid-cols-4">
                         <div><dt>Assigned to</dt><dd className="text-ink">{item.ownerName ?? "—"}</dd></div>
                         <div><dt>Last contact</dt><dd className="text-ink">{fmt(item.lastContactedAt)}{item.daysSinceContact != null ? ` (${item.daysSinceContact} day(s) ago)` : ""}</dd></div>

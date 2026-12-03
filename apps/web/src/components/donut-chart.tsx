@@ -59,7 +59,7 @@ export function DonutChart({ entries, centerLabel, formatValue = (v) => v.toLoca
     <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-center">
       <div className="relative flex-shrink-0" style={{ width: SIZE, height: SIZE }}>
         <svg viewBox={`0 0 ${SIZE} ${SIZE}`} width={SIZE} height={SIZE} role="img" aria-label={centerLabel}>
-          <circle cx={SIZE / 2} cy={SIZE / 2} r={RADIUS} fill="none" stroke="currentColor" className="text-white/5" strokeWidth={STROKE} />
+          <circle cx={SIZE / 2} cy={SIZE / 2} r={RADIUS} fill="none" stroke="currentColor" className="text-line" strokeWidth={STROKE} />
           {segments.map((segment) => (
             <circle
               key={segment.label}

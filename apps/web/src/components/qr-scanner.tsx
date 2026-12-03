@@ -119,7 +119,7 @@ export function QrScanner({ onDecode, isPaused }: QrScannerProps) {
 
   return (
     <div className="space-y-2">
-      <div className="relative overflow-hidden rounded-card border border-white/10 bg-black">
+      <div className="relative overflow-hidden rounded-card border border-line bg-black">
         <video ref={videoRef} className="aspect-square w-full object-cover" playsInline muted />
         <canvas ref={canvasRef} className="hidden" />
         {!isReady && !cameraError ? (
@@ -131,7 +131,7 @@ export function QrScanner({ onDecode, isPaused }: QrScannerProps) {
           <div className="pointer-events-none absolute inset-8 rounded-2xl border-2 border-gold/70" aria-hidden="true" />
         ) : null}
       </div>
-      {cameraError ? <p className="text-sm text-red-400">{cameraError}</p> : null}
+      {cameraError ? <p className="text-sm text-danger">{cameraError}</p> : null}
     </div>
   );
 }

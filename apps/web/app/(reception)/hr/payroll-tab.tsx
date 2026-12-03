@@ -87,8 +87,8 @@ export function PayrollTab() {
           />
           <DateField label="Effective from" testId="effective-from" required value={effectiveFrom} onChange={setEffectiveFrom} />
         </div>
-        {error ? <p className="mt-3 text-sm text-red-400">{error}</p> : null}
-        {successMessage ? <p className="mt-3 text-sm text-emerald-400">{successMessage}</p> : null}
+        {error ? <p className="mt-3 text-sm text-danger">{error}</p> : null}
+        {successMessage ? <p className="mt-3 text-sm text-success">{successMessage}</p> : null}
         <Button className="mt-4" onClick={() => void handleSetSalary()} isLoading={isSaving} disabled={!selectedStaff || !monthlyAmount || !isIsoDate(effectiveFrom)}>
           Save
         </Button>
@@ -98,7 +98,7 @@ export function PayrollTab() {
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-semibold text-ink">Current Payroll</h2>
           <p className="text-sm text-muted">
-            Total: <span className="font-semibold text-gold">{totalMonthly.toLocaleString()} EGP/month</span>
+            Total: <span className="font-semibold tabular-nums text-ink">{totalMonthly.toLocaleString()} EGP/month</span>
           </p>
         </div>
         {isLoading ? (
@@ -106,8 +106,8 @@ export function PayrollTab() {
         ) : entries.length === 0 ? (
           <p className="text-muted">No salaries set yet.</p>
         ) : (
-          <div className="overflow-x-auto rounded-card border border-white/5">
-            <table className="w-full text-left text-sm">
+          <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-sm">
+            <table className="ui-table w-full text-left text-sm">
               <thead className="bg-surface text-xs uppercase text-muted">
                 <tr>
                   <th className="px-4 py-3">Name</th>
@@ -118,11 +118,11 @@ export function PayrollTab() {
               </thead>
               <tbody>
                 {entries.map((entry) => (
-                  <tr key={entry.id} className="border-t border-white/5">
+                  <tr key={entry.id} className="border-t border-line">
                     <td className="px-4 py-3 text-ink">{entry.fullName ?? "—"}</td>
                     <td className="px-4 py-3 capitalize text-muted">{entry.role.replace("_", " ")}</td>
                     <td className="px-4 py-3 text-muted">{formatDate(entry.effectiveFrom)}</td>
-                    <td className="px-4 py-3 text-right font-medium text-gold">
+                    <td className="px-4 py-3 text-right font-medium tabular-nums text-ink">
                       {entry.monthlyAmount.toLocaleString()} EGP
                     </td>
                   </tr>

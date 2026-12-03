@@ -27,6 +27,12 @@ import { QrCodeImage } from "../../../../../src/components/ui/qr-code";
 import { StaffPicker } from "../../../../../src/components/staff-picker";
 import { LeadWorkspacePanel } from "../../../../../src/components/sales/lead-workspace-panel";
 import { SALES_ROLES } from "../../../../../src/lib/staff-roles";
+import { StatusBadge, type StatusTone } from "../../../../../src/components/ui/status-badge";
+import { Phone, UserCheck } from "../../../../../src/components/ui/icons";
+
+// Same labels and colours as the Leads list (display only).
+const LEAD_STATUS_LABEL: Record<string, string> = { new: "New", contacted: "Contacted", follow_up: "Follow-up", converted: "Converted", lost: "Lost" };
+const LEAD_STATUS_TONE: Record<string, StatusTone> = { new: "info", contacted: "neutral", follow_up: "warning", converted: "success", lost: "danger" };
 
 const GENDERS: { value: LeadGender; label: string }[] = [
   { value: "female", label: "Female" },
@@ -348,7 +354,7 @@ export default function LeadDetailPage() {
   }
 
   if (loadError || !detail) {
-    return <p className="text-red-400">{loadError ?? "Something went wrong."}</p>;
+    return <p className="text-danger">{loadError ?? "Something went wrong."}</p>;
   }
 
   const isConverted = detail.status === "converted";
@@ -356,36 +362,47 @@ export default function LeadDetailPage() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-ink">{detail.fullName}</h1>
-        <p className="text-sm text-muted">
-          {detail.phone} · <span className="capitalize">{detail.status.replace("_", " ")}</span>
-        </p>
-      </div>
+      <Card className="space-y-5">
+        <div className="flex flex-wrap items-center gap-4">
+          <span aria-hidden="true" className="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-pill bg-ink text-lg font-semibold text-white ring-4 ring-subtle">
+            {detail.fullName.trim().split(/\s+/).slice(0, 2).map((p) => p.charAt(0).toUpperCase()).join("")}
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="break-words text-2xl font-semibold tracking-tight text-ink">{detail.fullName}</h1>
+              <StatusBadge label={LEAD_STATUS_LABEL[detail.status] ?? detail.status} tone={LEAD_STATUS_TONE[detail.status] ?? "neutral"} />
+            </div>
+            <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-13 text-ink-2">
+              <span className="inline-flex items-center gap-1.5"><Phone className="h-3.5 w-3.5 text-muted" aria-hidden="true" />{detail.phone}</span>
+              <span className="inline-flex items-center gap-1.5"><UserCheck className="h-3.5 w-3.5 text-muted" aria-hidden="true" />{detail.assignedToName ?? "Unassigned"}</span>
+            </div>
+          </div>
+        </div>
 
       {isConverted ? (
-        <Card className="border-green-500/40">
-          <p className="text-sm font-semibold text-green-400">This lead has been converted to a member.</p>
+        <div className="rounded-card border border-success/20 bg-success-soft px-4 py-3">
+          <p className="text-sm font-semibold text-success">This lead has been converted to a member.</p>
           {detail.convertedMemberId ? (
-            <Link href={`/members/${detail.convertedMemberId}`} className="mt-1 inline-block text-xs text-gold hover:text-gold-soft">
+            <Link href={`/members/${detail.convertedMemberId}`} className="mt-1 inline-block text-xs text-brand hover:text-brand-hover">
               View member profile →
             </Link>
           ) : null}
-        </Card>
+        </div>
       ) : (
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2 border-t border-line pt-4">
           <Button onClick={() => setIsConvertOpen((open) => !open)}>{isConvertOpen ? "Cancel Conversion" : "Convert to Member"}</Button>
           {isLost ? (
             <Button variant="secondary" onClick={() => void handleRestore()} isLoading={isRestoring}>
               Restore to Follow-up
             </Button>
           ) : (
-            <Button variant="danger" onClick={() => setIsLostFormOpen((open) => !open)}>
+            <Button variant="danger" className="sm:ml-auto" onClick={() => setIsLostFormOpen((open) => !open)}>
               {isLostFormOpen ? "Cancel" : "Mark as Lost"}
             </Button>
           )}
         </div>
       )}
+      </Card>
 
       {convertSuccess ? (
         <Card className="flex flex-col items-center gap-2 border-gold/40 text-center">
@@ -395,7 +412,7 @@ export default function LeadDetailPage() {
       ) : null}
 
       {isLostFormOpen ? (
-        <Card className="space-y-3 border-red-500/40">
+        <Card className="space-y-3 border-danger/40">
           <SelectField label="Reason" value={lostReason} onChange={(e) => setLostReason(e.target.value as LeadLostReason)}>
             <option value="">Select a reason</option>
             {LOST_REASONS.map((option) => (
@@ -405,7 +422,7 @@ export default function LeadDetailPage() {
             ))}
           </SelectField>
           <TextAreaField label="Note (optional)" value={lostNote} onChange={(e) => setLostNote(e.target.value)} />
-          {lostError ? <p className="text-sm text-red-400">{lostError}</p> : null}
+          {lostError ? <p className="text-sm text-danger">{lostError}</p> : null}
           <Button variant="danger" onClick={() => void handleMarkLost()} isLoading={isMarkingLost} disabled={!lostReason}>
             Confirm Mark as Lost
           </Button>
@@ -441,7 +458,7 @@ export default function LeadDetailPage() {
               <OptionCard key={option.value} label={option.label} isSelected={paymentMethod === option.value} onClick={() => setPaymentMethod(option.value)} />
             ))}
           </div>
-          {convertError ? <p className="text-sm text-red-400">{convertError}</p> : null}
+          {convertError ? <p className="text-sm text-danger">{convertError}</p> : null}
           <Button
             onClick={() => void handleConvert()}
             isLoading={isConverting}
@@ -490,7 +507,7 @@ export default function LeadDetailPage() {
         </div>
         <TextAreaField label="Interest Notes" value={interestNotes} onChange={(e) => setInterestNotes(e.target.value)} />
 
-        {saveError ? <p className="text-sm text-red-400">{saveError}</p> : null}
+        {saveError ? <p className="text-sm text-danger">{saveError}</p> : null}
         {savedAt ? <p className="text-sm text-gold">Changes saved.</p> : null}
         <Button onClick={() => void handleSaveProfile()} isLoading={isSaving} disabled={!fullName.trim() || !phone.trim()}>
           Save
@@ -515,7 +532,7 @@ export default function LeadDetailPage() {
         {CAN_ASSIGN_OTHERS.has(role) ? (
           <TextAreaField label="Reason for assigning / reassigning" value={assignReason} onChange={(e) => setAssignReason(e.target.value)} />
         ) : null}
-        {assignError ? <p className="text-sm text-red-400">{assignError}</p> : null}
+        {assignError ? <p className="text-sm text-danger">{assignError}</p> : null}
       </Card>
 
       <Card className="space-y-4">
@@ -527,7 +544,7 @@ export default function LeadDetailPage() {
             Schedule
           </Button>
         </div>
-        {followupError ? <p className="text-sm text-red-400">{followupError}</p> : null}
+        {followupError ? <p className="text-sm text-danger">{followupError}</p> : null}
 
         {isLoadingFollowups ? (
           <p className="text-sm text-muted">Loading…</p>
@@ -536,16 +553,16 @@ export default function LeadDetailPage() {
         ) : (
           <ul className="space-y-2">
             {followups.map((followup) => (
-              <li key={followup.followupId} className="flex items-center justify-between rounded-lg border border-white/10 bg-black/20 px-3 py-2">
+              <li key={followup.followupId} className="flex items-center justify-between rounded-lg border border-line bg-surface-subtle px-3 py-2">
                 <div>
                   <p className="text-sm text-ink">{formatDateTime(followup.dueAt)}</p>
                   {followup.note ? <p className="text-xs text-muted">{followup.note}</p> : null}
                 </div>
                 <div className="flex gap-3">
-                  <button type="button" onClick={() => void handleCompleteFollowup(followup.followupId)} className="text-xs font-medium text-gold hover:text-gold-soft">
+                  <button type="button" onClick={() => void handleCompleteFollowup(followup.followupId)} className="text-xs font-medium text-brand hover:text-brand-hover">
                     Complete
                   </button>
-                  <button type="button" onClick={() => void handleCancelFollowup(followup.followupId)} className="text-xs font-medium text-red-400 hover:text-red-300">
+                  <button type="button" onClick={() => void handleCancelFollowup(followup.followupId)} className="text-xs font-medium text-danger hover:text-danger/80">
                     Cancel
                   </button>
                 </div>

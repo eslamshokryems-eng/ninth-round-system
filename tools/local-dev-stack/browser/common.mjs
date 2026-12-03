@@ -91,7 +91,11 @@ export async function login(page, account, attempt = 1) {
   await page.locator('input[autocomplete="username"]').first().fill(account.email);
   await page.locator('input[type="password"]').first().fill(PASSWORD);
   await page.locator('button[type="submit"]').first().click();
-  await page.waitForTimeout(4500);
+  // wait for the real outcome instead of a fixed delay: the device-verification screen, the app shell, or a login error.
+  // (a fixed 4.5 s missed the verification screen while `next dev` was still compiling the first page of a cold run)
+  await page.waitForFunction(() => /New Device Verification/i.test(document.body.innerText) || document.querySelector("aside a, main") !== null ||
+    document.querySelector('[role="alert"], .text-danger') !== null, null, { timeout: 30000 }).catch(() => {});
+  await page.waitForTimeout(1500);
   if (/New Device Verification/i.test((await page.textContent("body")) ?? "")) {
     // The gate requests a code as soon as it appears. Read it from the sink.
     let code = await sinkLastCode(8000);

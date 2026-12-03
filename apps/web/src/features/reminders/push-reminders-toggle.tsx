@@ -83,7 +83,7 @@ export function PushRemindersToggle() {
 
   if (state === "loading" || state === "hidden") return null;
   return (
-    <div className="flex flex-wrap items-center gap-3 rounded-card border border-white/5 bg-surface px-4 py-3 text-sm" data-testid="push-reminders">
+    <div className="flex flex-wrap items-center gap-3 rounded-card border border-line bg-surface px-4 py-3 text-sm" data-testid="push-reminders">
       {state === "ios-install" ? (
         <p className="text-muted" data-testid="push-ios-install">
           iPhone: tap Share, then “Add to Home Screen”. Open 9th Round from the Home Screen to turn on follow-up reminders.

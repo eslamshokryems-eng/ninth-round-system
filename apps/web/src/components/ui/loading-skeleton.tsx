@@ -1,11 +1,11 @@
-/** Shared skeleton primitives (2026-09 UX redesign) — replaces plain "Loading…" text on data-heavy sections (KPI rows, tables) with a shape-matching placeholder, same `animate-pulse` technique already used by ui/qr-code.tsx and the Sales Performance tab. */
+/** Shared skeleton primitives: shape-matching placeholders for KPI rows and tables while data loads. */
 
 export function SkeletonCard() {
   return (
-    <div className="animate-pulse rounded-card border border-white/5 bg-surface p-5">
-      <div className="h-3 w-20 rounded bg-white/10" />
-      <div className="mt-3 h-7 w-16 rounded bg-white/10" />
-      <div className="mt-2 h-2.5 w-24 rounded bg-white/5" />
+    <div className="animate-pulse rounded-card border border-line bg-surface p-5 shadow-sm">
+      <div className="h-3 w-20 rounded bg-subtle" />
+      <div className="mt-3 h-7 w-16 rounded bg-subtle" />
+      <div className="mt-2 h-2.5 w-24 rounded bg-surface-subtle" />
     </div>
   );
 }
@@ -22,10 +22,10 @@ export function SkeletonCardRow({ count = 4 }: { count?: number }) {
 
 export function SkeletonRow({ columns = 4 }: { columns?: number }) {
   return (
-    <tr className="animate-pulse border-t border-white/5">
+    <tr className="animate-pulse border-t border-line">
       {Array.from({ length: columns }).map((_, index) => (
-        <td key={index} className="px-4 py-3">
-          <div className="h-3 w-full max-w-[8rem] rounded bg-white/10" />
+        <td key={index} className="px-4 py-3.5">
+          <div className="h-3 w-full max-w-[8rem] rounded bg-subtle" />
         </td>
       ))}
     </tr>

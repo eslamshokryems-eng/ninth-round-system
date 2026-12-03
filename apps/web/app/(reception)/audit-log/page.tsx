@@ -158,15 +158,15 @@ export default function AuditLogPage() {
         </div>
       </Card>
 
-      {errorMessage ? <p className="text-sm text-red-400">{errorMessage}</p> : null}
+      {errorMessage ? <p className="text-sm text-danger">{errorMessage}</p> : null}
 
       {isLoading ? (
         <p className="text-muted">Loading…</p>
       ) : entries.length === 0 ? (
         <p className="text-muted">No matching audit log entries.</p>
       ) : (
-        <div className="overflow-x-auto rounded-card border border-white/5">
-          <table className="w-full text-left text-sm">
+        <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-sm">
+          <table className="ui-table w-full text-left text-sm">
             <thead className="bg-surface text-xs uppercase text-muted">
               <tr>
                 <th className="px-4 py-3">Time</th>
@@ -179,7 +179,7 @@ export default function AuditLogPage() {
             </thead>
             <tbody>
               {entries.map((entry) => (
-                <tr key={entry.id} className="border-t border-white/5">
+                <tr key={entry.id} className="border-t border-line">
                   <td className="px-4 py-3 text-muted">{formatDateTime(entry.occurredAt)}</td>
                   <td className="px-4 py-3 text-ink">{entry.actorFullName ?? "System"}</td>
                   <td className="px-4 py-3 capitalize text-muted">{entry.actorRole?.replace("_", " ") ?? "—"}</td>
@@ -189,7 +189,7 @@ export default function AuditLogPage() {
                     <button
                       type="button"
                       onClick={() => setSelectedId(entry.id === selectedId ? null : entry.id)}
-                      className="text-xs font-medium text-gold hover:text-gold-soft"
+                      className="text-xs font-medium text-brand hover:text-brand-hover"
                     >
                       {entry.id === selectedId ? "Hide" : "View"}
                     </button>
@@ -209,19 +209,19 @@ export default function AuditLogPage() {
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div>
               <p className="mb-1 text-xs font-medium uppercase text-muted">Previous value</p>
-              <pre className="overflow-x-auto rounded-lg bg-black/30 p-3 text-xs text-muted">
+              <pre className="overflow-x-auto rounded-lg bg-surface-subtle p-3 text-xs text-muted">
                 {formatValue(selected.previousValue)}
               </pre>
             </div>
             <div>
               <p className="mb-1 text-xs font-medium uppercase text-muted">New value</p>
-              <pre className="overflow-x-auto rounded-lg bg-black/30 p-3 text-xs text-ink">{formatValue(selected.newValue)}</pre>
+              <pre className="overflow-x-auto rounded-lg bg-surface-subtle p-3 text-xs text-ink">{formatValue(selected.newValue)}</pre>
             </div>
           </div>
           {Object.keys(selected.metadata).length > 0 ? (
             <div>
               <p className="mb-1 text-xs font-medium uppercase text-muted">Metadata</p>
-              <pre className="overflow-x-auto rounded-lg bg-black/30 p-3 text-xs text-muted">{formatValue(selected.metadata)}</pre>
+              <pre className="overflow-x-auto rounded-lg bg-surface-subtle p-3 text-xs text-muted">{formatValue(selected.metadata)}</pre>
             </div>
           ) : null}
           <Button variant="secondary" onClick={() => setSelectedId(null)}>

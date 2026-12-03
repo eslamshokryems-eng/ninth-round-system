@@ -183,16 +183,16 @@ export default function LeadsPage() {
       {loadError && !isFiltering ? (
         <EmptyState variant="error" message={loadError} actionLabel="Try Again" onAction={load} />
       ) : isFiltering && isSearching ? (
-        <div className="overflow-x-auto rounded-card border border-white/5">
-          <table className="w-full text-left text-sm">
+        <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-sm">
+          <table className="ui-table w-full text-left text-sm">
             <tbody>
               <SkeletonTable rows={6} columns={7} />
             </tbody>
           </table>
         </div>
       ) : !isFiltering && isLoadingAll ? (
-        <div className="overflow-x-auto rounded-card border border-white/5">
-          <table className="w-full text-left text-sm">
+        <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-sm">
+          <table className="ui-table w-full text-left text-sm">
             <tbody>
               <SkeletonTable rows={6} columns={7} />
             </tbody>
@@ -200,8 +200,8 @@ export default function LeadsPage() {
         </div>
       ) : rows.length > 0 ? (
         <>
-          <div className="overflow-x-auto rounded-card border border-white/5">
-            <table className="w-full text-left text-sm">
+          <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-sm">
+            <table className="ui-table w-full text-left text-sm">
               <thead className="bg-surface text-xs uppercase text-muted">
                 <tr>
                   <th className="px-4 py-3">Name</th>
@@ -215,9 +215,9 @@ export default function LeadsPage() {
               </thead>
               <tbody>
                 {pagedRows.map((lead) => (
-                  <tr key={lead.leadId} className="border-t border-white/5 hover:bg-white/[0.03]">
+                  <tr key={lead.leadId} className="border-t border-line hover:bg-surface-subtle">
                     <td className="px-4 py-3">
-                      <Link href={`/sales/leads/${lead.leadId}`} className="font-medium text-ink hover:text-gold">
+                      <Link href={`/sales/leads/${lead.leadId}`} className="font-medium text-ink hover:text-brand">
                         {lead.fullName}
                       </Link>
                     </td>

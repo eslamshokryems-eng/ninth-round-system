@@ -126,7 +126,7 @@ export function AttendanceTab() {
             </Button>
           </div>
         )}
-        {error ? <p className="mt-3 text-sm text-red-400">{error}</p> : null}
+        {error ? <p className="mt-3 text-sm text-danger">{error}</p> : null}
       </Card>
 
       {isAdmin(role) && branchId ? <BranchLocationCard branchId={branchId} /> : null}
@@ -139,8 +139,8 @@ export function AttendanceTab() {
           ) : branchRecords.length === 0 ? (
             <p className="text-muted">No one has clocked in today yet.</p>
           ) : (
-            <div className="overflow-x-auto rounded-card border border-white/5">
-              <table className="w-full text-left text-sm">
+            <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-sm">
+              <table className="ui-table w-full text-left text-sm">
                 <thead className="bg-surface text-xs uppercase text-muted">
                   <tr>
                     <th className="px-4 py-3">Name</th>
@@ -151,7 +151,7 @@ export function AttendanceTab() {
                 </thead>
                 <tbody>
                   {branchRecords.map((record) => (
-                    <tr key={record.id} className="border-t border-white/5">
+                    <tr key={record.id} className="border-t border-line">
                       <td className="px-4 py-3 text-ink">{record.profileFullName ?? "—"}</td>
                       <td className="px-4 py-3 text-ink">{formatTime(record.clockIn)}</td>
                       <td className="px-4 py-3 text-muted">

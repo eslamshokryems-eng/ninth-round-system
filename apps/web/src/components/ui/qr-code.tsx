@@ -25,7 +25,7 @@ export function QrCodeImage({ value, size = 180 }: QrCodeImageProps) {
   }, [value, size]);
 
   if (!dataUrl) {
-    return <div style={{ width: size, height: size }} className="animate-pulse rounded-lg bg-white/10" />;
+    return <div style={{ width: size, height: size }} className="animate-pulse rounded-lg bg-subtle" />;
   }
 
   // Plain <img>, not next/image: a data: URI can't go through next/image's remote-optimization pipeline.

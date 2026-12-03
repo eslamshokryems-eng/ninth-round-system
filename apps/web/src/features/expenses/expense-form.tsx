@@ -88,7 +88,7 @@ export function ExpenseForm({ branchId, initial, allowAttachment, allowMarkPaid,
         <label className="flex flex-col gap-1.5">
           <span className="text-xs font-medium text-muted">Invoice / Receipt (optional — JPG, PNG, WEBP or PDF, up to 10 MB)</span>
           <input type="file" aria-label="Invoice or receipt" accept={ATTACHMENT_TYPES.join(",")} onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-            className="text-sm text-muted file:mr-3 file:rounded-pill file:border-0 file:bg-white/10 file:px-4 file:py-2 file:text-ink" />
+            className="ui-file" />
         </label>
       ) : null}
       {allowMarkPaid ? (
@@ -97,7 +97,7 @@ export function ExpenseForm({ branchId, initial, allowAttachment, allowMarkPaid,
           <span>Already paid — record as <b>Paid</b> now (skips the approval step; you have approval rights). Otherwise it is saved as <b>Pending</b>.</span>
         </label>
       ) : null}
-      {shownError ? <p className="text-sm text-red-400" role="alert">{shownError}</p> : null}
+      {shownError ? <p className="text-sm text-danger" role="alert">{shownError}</p> : null}
       <div className="flex gap-3">
         <Button onClick={submit} isLoading={busy} disabled={busy}>{submitLabel}</Button>
         <Button variant="secondary" onClick={onCancel} disabled={busy}>Cancel</Button>

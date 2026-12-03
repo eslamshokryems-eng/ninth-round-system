@@ -10,12 +10,8 @@ export function SelectField({ label, className = "", id, children, ...rest }: Se
   const fieldId = id ?? label.replace(/\s+/g, "-").toLowerCase();
   return (
     <label htmlFor={fieldId} className="flex flex-col gap-1.5">
-      <span className="text-xs font-medium text-muted">{label}</span>
-      <select
-        id={fieldId}
-        className={`w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2.5 text-sm text-ink focus:border-gold focus:outline-none disabled:opacity-50 ${className}`}
-        {...rest}
-      >
+      <span className="text-13 font-medium text-ink-2">{label}</span>
+      <select id={fieldId} className={`ui-field cursor-pointer pr-8 ${className}`} {...rest}>
         {children}
       </select>
     </label>

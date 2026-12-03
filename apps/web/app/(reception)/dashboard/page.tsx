@@ -15,82 +15,41 @@ import { SkeletonCardRow } from "../../../src/components/ui/loading-skeleton";
 import { CheckInTrendChart } from "../../../src/components/check-in-trend-chart";
 import { DashboardCheckInBox } from "../../../src/components/dashboard-check-in-box";
 import { formatDate, formatTime } from "../../../src/lib/dates";
+import { BarChart3, CalendarClock, IdCard, ScanLine, UserPlus, Users, Wallet, XCircle } from "../../../src/components/ui/icons";
 
 const canSeeRevenue = (role: string | null) => role === "branch_manager" || role === "super_admin";
 const CAN_CHECK_IN = new Set(["reception", "branch_manager", "super_admin"]);
 
 function MembersIcon() {
-  return (
-    <svg viewBox="0 0 20 20" fill="none" className="h-5 w-5" aria-hidden="true">
-      <circle cx="10" cy="6.5" r="3" stroke="currentColor" strokeWidth="1.5" />
-      <path d="M3.5 17c.7-3.5 3.5-5.5 6.5-5.5s5.8 2 6.5 5.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-    </svg>
-  );
+  return <Users className="h-5 w-5" aria-hidden="true" />;
 }
 
 function CheckInIcon() {
-  return (
-    <svg viewBox="0 0 20 20" fill="none" className="h-5 w-5" aria-hidden="true">
-      <path d="M7 10l2 2 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="10" cy="10" r="7.5" stroke="currentColor" strokeWidth="1.5" />
-    </svg>
-  );
+  return <ScanLine className="h-5 w-5" aria-hidden="true" />;
 }
 
 function CalendarIcon() {
-  return (
-    <svg viewBox="0 0 20 20" fill="none" className="h-5 w-5" aria-hidden="true">
-      <rect x="2.5" y="3.5" width="15" height="14" rx="2" stroke="currentColor" strokeWidth="1.5" />
-      <path d="M2.5 7.5h15" stroke="currentColor" strokeWidth="1.5" />
-      <path d="M6 2v3M14 2v3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-    </svg>
-  );
+  return <CalendarClock className="h-5 w-5" aria-hidden="true" />;
 }
 
 function WalletIcon() {
-  return (
-    <svg viewBox="0 0 20 20" fill="none" className="h-5 w-5" aria-hidden="true">
-      <rect x="2.5" y="5.5" width="15" height="11" rx="2" stroke="currentColor" strokeWidth="1.5" />
-      <path d="M2.5 9h15" stroke="currentColor" strokeWidth="1.5" />
-      <circle cx="14" cy="12" r="1" fill="currentColor" />
-    </svg>
-  );
+  return <Wallet className="h-5 w-5" aria-hidden="true" />;
 }
 
 function AddMemberIcon() {
-  return (
-    <svg viewBox="0 0 20 20" fill="none" className="h-5 w-5" aria-hidden="true">
-      <circle cx="8" cy="6.5" r="3" stroke="currentColor" strokeWidth="1.5" />
-      <path d="M2 17c.6-3.2 3.1-5 6-5s5.4 1.8 6 5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-      <path d="M15.5 6v5M13 8.5h5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-    </svg>
-  );
+  return <UserPlus className="h-5 w-5" aria-hidden="true" />;
 }
 
 function MembershipIcon() {
-  return (
-    <svg viewBox="0 0 20 20" fill="none" className="h-5 w-5" aria-hidden="true">
-      <rect x="2.5" y="4.5" width="15" height="11" rx="2" stroke="currentColor" strokeWidth="1.5" />
-      <path d="M5.5 8h9M5.5 11h5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-    </svg>
-  );
+  return <IdCard className="h-5 w-5" aria-hidden="true" />;
 }
 
 function ReportsIcon() {
-  return (
-    <svg viewBox="0 0 20 20" fill="none" className="h-5 w-5" aria-hidden="true">
-      <path d="M4 16.5V9M10 16.5V4M16 16.5v-6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-    </svg>
-  );
+  return <BarChart3 className="h-5 w-5" aria-hidden="true" />;
 }
 
 function ExpiredIcon() {
-  return (
-    <svg viewBox="0 0 20 20" fill="none" className="h-5 w-5" aria-hidden="true">
-      <circle cx="10" cy="10" r="7.5" stroke="currentColor" strokeWidth="1.5" />
-      <path d="M7.5 7.5l5 5M12.5 7.5l-5 5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-    </svg>
-  );
+  return <XCircle className="h-5 w-5" aria-hidden="true" />;
 }
 
 interface QuickAction {
@@ -237,7 +196,7 @@ export default function DashboardPage() {
                 <h2 className="text-lg font-semibold text-ink">Check-In Overview</h2>
                 <p className="text-sm text-muted">Today, by hour</p>
               </div>
-              <p className="text-2xl font-semibold text-gold">{isLoadingTrend ? "…" : todayCheckIns.length}</p>
+              <p className="text-2xl font-semibold tabular-nums text-ink">{isLoadingTrend ? "…" : todayCheckIns.length}</p>
             </div>
             {isLoadingTrend ? (
               <p className="text-sm text-muted">Loading…</p>
@@ -251,7 +210,7 @@ export default function DashboardPage() {
           <SectionHeader
             title="Recent Check-Ins"
             action={
-              <Link href="/members" className="text-xs font-medium text-gold hover:text-gold-soft">
+              <Link href="/members" className="text-xs font-medium text-brand hover:text-brand-hover">
                 View all
               </Link>
             }
@@ -261,16 +220,16 @@ export default function DashboardPage() {
           ) : recentCheckIns.length === 0 ? (
             <EmptyState message="No check-ins yet today." />
           ) : (
-            <ul className="divide-y divide-white/5">
+            <ul className="divide-y divide-line">
               {recentCheckIns.slice(0, 8).map((entry) => (
                 <li key={entry.checkInId} className="flex items-center gap-3 py-2.5">
-                  <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-gold/10 text-xs font-semibold text-gold">
+                  <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-brand-soft text-xs font-semibold text-brand">
                     {entry.memberName.charAt(0).toUpperCase()}
                   </div>
                   <div className="min-w-0 flex-1">
                     <Link
                       href={`/members/${entry.memberId}`}
-                      className="block truncate text-sm font-medium text-ink hover:text-gold"
+                      className="block truncate text-sm font-medium text-ink hover:text-brand"
                     >
                       {entry.memberName}
                     </Link>
@@ -288,7 +247,7 @@ export default function DashboardPage() {
           <SectionHeader
             title="Memberships Expiring Soon"
             action={
-              <Link href="/expiring" className="text-xs font-medium text-gold hover:text-gold-soft">
+              <Link href="/expiring" className="text-xs font-medium text-brand hover:text-brand-hover">
                 View all
               </Link>
             }
@@ -299,7 +258,7 @@ export default function DashboardPage() {
             <EmptyState message="No memberships expiring in the next 7 days." />
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
+              <table className="ui-table w-full text-left text-sm">
                 <thead className="text-xs uppercase text-muted">
                   <tr>
                     <th className="py-2 pr-4">Member</th>
@@ -309,9 +268,9 @@ export default function DashboardPage() {
                 </thead>
                 <tbody>
                   {expiring.map((membership) => (
-                    <tr key={membership.membershipId} className="border-t border-white/5">
+                    <tr key={membership.membershipId} className="border-t border-line">
                       <td className="py-2 pr-4">
-                        <Link href={`/members/${membership.memberId}`} className="font-medium text-ink hover:text-gold">
+                        <Link href={`/members/${membership.memberId}`} className="font-medium text-ink hover:text-brand">
                           {membership.memberFullName}
                         </Link>
                       </td>

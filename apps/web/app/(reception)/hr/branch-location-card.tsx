@@ -100,12 +100,12 @@ export function BranchLocationCard({ branchId }: BranchLocationCardProps) {
       ) : (
         <>
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="rounded-lg border border-white/10 bg-black/30 px-3 py-2.5 text-sm">
+            <div className="rounded-lg border border-line bg-surface-subtle px-3 py-2.5 text-sm">
               <p className="text-xs font-medium text-muted">Current Coordinates</p>
               <p className="mt-1 text-ink">
                 {displayCoords ? `${displayCoords.latitude.toFixed(6)}, ${displayCoords.longitude.toFixed(6)}` : "Not configured yet"}
               </p>
-              {pendingCoords ? <p className="mt-1 text-xs text-gold">Captured just now — click Save to apply.</p> : null}
+              {pendingCoords ? <p className="mt-1 text-xs text-warning">Captured just now — click Save to apply.</p> : null}
             </div>
             <TextField
               label="Check-in Radius (meters)"
@@ -117,7 +117,7 @@ export function BranchLocationCard({ branchId }: BranchLocationCardProps) {
             />
           </div>
 
-          {error ? <p className="text-sm text-red-400">{error}</p> : null}
+          {error ? <p className="text-sm text-danger">{error}</p> : null}
           {savedAt ? <p className="text-sm text-gold">Branch location saved.</p> : null}
 
           <div className="flex flex-wrap gap-3">

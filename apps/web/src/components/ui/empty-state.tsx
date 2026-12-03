@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { AlertTriangle, Inbox } from "./icons";
 import { Button } from "./button";
 
 export interface EmptyStateProps {
@@ -10,20 +11,24 @@ export interface EmptyStateProps {
 }
 
 /**
- * One consistent "nothing to show" surface (2026-09 UX redesign) for both
- * true-empty ("No members found") and load-failure ("Unable to load sales
- * data") cases — same layout, only the message/color/action differ. Replaces
- * the mix of bare `<p className="text-muted">`/`<p className="text-red-400">`
- * strings scattered per page. Every error case gets a real recovery action
- * when the caller passes one, rather than dead-ending on static text.
+ * One "nothing to show" surface for both empty results and load failures: same layout, the message, icon and color
+ * change. An error gets a real recovery action whenever the caller passes one.
  */
 export function EmptyState({ message, variant = "empty", actionLabel, onAction, icon }: EmptyStateProps) {
+  const isError = variant === "error";
   return (
-    <div className="flex flex-col items-center justify-center gap-3 rounded-card border border-white/5 bg-surface px-6 py-10 text-center">
-      {icon ? <div className={variant === "error" ? "text-danger" : "text-muted"}>{icon}</div> : null}
-      <p className={variant === "error" ? "text-sm text-danger" : "text-sm text-muted"}>{message}</p>
+    <div
+      role={isError ? "alert" : undefined}
+      className="flex flex-col items-center justify-center gap-3 rounded-card border border-line bg-surface px-6 py-12 text-center shadow-sm"
+    >
+      <div
+        className={`flex h-11 w-11 items-center justify-center rounded-pill ${isError ? "bg-danger-soft text-danger" : "bg-subtle text-muted"}`}
+      >
+        {icon ?? (isError ? <AlertTriangle className="h-5 w-5" aria-hidden="true" /> : <Inbox className="h-5 w-5" aria-hidden="true" />)}
+      </div>
+      <p className={isError ? "max-w-md text-sm font-medium text-danger" : "max-w-md text-sm text-ink-2"}>{message}</p>
       {actionLabel && onAction ? (
-        <Button variant="secondary" onClick={onAction} className="px-4 py-2 text-xs">
+        <Button variant="secondary" size="sm" onClick={onAction}>
           {actionLabel}
         </Button>
       ) : null}

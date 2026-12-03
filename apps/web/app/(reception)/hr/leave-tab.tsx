@@ -14,9 +14,9 @@ import { DateField } from "../../../src/components/ui/date-field";
 const isAdmin = (role: string | null) => role === "branch_manager" || role === "super_admin";
 
 const STATUS_CLASS: Record<LeaveRequest["status"], string> = {
-  pending: "text-gold",
-  approved: "text-emerald-400",
-  rejected: "text-red-400",
+  pending: "text-warning",
+  approved: "text-success",
+  rejected: "text-danger",
 };
 
 export function LeaveTab() {
@@ -86,7 +86,7 @@ export function LeaveTab() {
             <TextAreaField label="Reason" value={reason} onChange={(event) => setReason(event.target.value)} />
           </div>
         </div>
-        {error ? <p className="mt-3 text-sm text-red-400">{error}</p> : null}
+        {error ? <p className="mt-3 text-sm text-danger">{error}</p> : null}
         <Button className="mt-4" onClick={() => void handleSubmit()} isLoading={isSubmitting} disabled={!isIsoDate(startDate) || !isIsoDate(endDate)}>
           Submit Request
         </Button>
@@ -133,8 +133,8 @@ export function LeaveTab() {
         ) : ownRequests.length === 0 ? (
           <p className="text-muted">No requests yet.</p>
         ) : (
-          <div className="overflow-x-auto rounded-card border border-white/5">
-            <table className="w-full text-left text-sm">
+          <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-sm">
+            <table className="ui-table w-full text-left text-sm">
               <thead className="bg-surface text-xs uppercase text-muted">
                 <tr>
                   <th className="px-4 py-3">Dates</th>
@@ -144,7 +144,7 @@ export function LeaveTab() {
               </thead>
               <tbody>
                 {ownRequests.map((request) => (
-                  <tr key={request.id} className="border-t border-white/5">
+                  <tr key={request.id} className="border-t border-line">
                     <td className="px-4 py-3 text-ink">
                       {formatDate(request.startDate)} → {formatDate(request.endDate)}
                     </td>

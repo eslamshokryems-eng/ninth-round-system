@@ -42,12 +42,12 @@ export default function ExpiringPage() {
       {isLoading ? (
         <p className="text-muted">Loading…</p>
       ) : errorMessage ? (
-        <p className="text-red-400">{errorMessage}</p>
+        <p className="text-danger">{errorMessage}</p>
       ) : memberships.length === 0 ? (
         <p className="text-muted">No memberships expiring in the next 7 days.</p>
       ) : (
-        <div className="overflow-x-auto rounded-card border border-white/5">
-          <table className="w-full text-left text-sm">
+        <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-sm">
+          <table className="ui-table w-full text-left text-sm">
             <thead className="bg-surface text-xs uppercase text-muted">
               <tr>
                 <th className="px-4 py-3">Member</th>
@@ -61,18 +61,18 @@ export default function ExpiringPage() {
               {memberships.map((membership) => {
                 const remaining = daysRemaining(membership.endDate);
                 return (
-                  <tr key={membership.membershipId} className="border-t border-white/5">
+                  <tr key={membership.membershipId} className="border-t border-line">
                     <td className="px-4 py-3">
                       <p className="font-medium text-ink">{membership.memberFullName}</p>
                       <p className="text-xs text-muted">{membership.memberPhone}</p>
                     </td>
                     <td className="px-4 py-3 text-muted">{membership.membershipNumber}</td>
                     <td className="px-4 py-3 text-muted">{formatDate(membership.endDate)}</td>
-                    <td className={`px-4 py-3 font-medium ${remaining <= 3 ? "text-red-400" : "text-gold"}`}>
+                    <td className={`px-4 py-3 font-medium ${remaining <= 3 ? "text-danger" : "text-warning"}`}>
                       {remaining <= 0 ? "Today" : `${remaining} day${remaining === 1 ? "" : "s"}`}
                     </td>
                     <td className="px-4 py-3">
-                      <Link href={`/members/${membership.memberId}?action=renew`} className="text-xs font-medium text-gold hover:text-gold-soft">
+                      <Link href={`/members/${membership.memberId}?action=renew`} className="text-xs font-medium text-brand hover:text-brand-hover">
                         Renew
                       </Link>
                     </td>

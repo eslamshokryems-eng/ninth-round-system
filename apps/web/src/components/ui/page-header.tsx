@@ -6,15 +6,15 @@ export interface PageHeaderProps {
   action?: ReactNode;
 }
 
-/** Consistent page-title row (2026-09 UX redesign) — title + optional subtitle on the left, one primary action on the right. Replaces each page's own hand-rolled `<h1>` + button row. */
+/** Consistent page-title row: title + optional subtitle on the left, the page's main action on the right. */
 export function PageHeader({ title, subtitle, action }: PageHeaderProps) {
   return (
-    <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
-      <div>
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+      <div className="min-w-0">
         <h1 className="text-2xl font-semibold text-ink">{title}</h1>
         {subtitle ? <p className="mt-1 text-sm text-muted">{subtitle}</p> : null}
       </div>
-      {action ? <div className="flex-shrink-0">{action}</div> : null}
+      {action ? <div className="flex flex-shrink-0 flex-wrap items-center gap-2">{action}</div> : null}
     </div>
   );
 }

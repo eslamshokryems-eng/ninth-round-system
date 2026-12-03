@@ -17,7 +17,7 @@ export function deriveMembershipStatus(
   endDate: string | null,
 ): DerivedMembershipStatus {
   if (status === null) return { text: "No membership", className: "text-muted" };
-  if (status === "expired" || status === "cancelled") return { text: "Expired", className: "text-red-400" };
+  if (status === "expired" || status === "cancelled") return { text: "Expired", className: "text-danger" };
   if (endDate) {
     const daysLeft = Math.ceil((new Date(endDate).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
     // A negative daysLeft means end_date has already passed. This has to be
@@ -27,8 +27,8 @@ export function deriveMembershipStatus(
     // `daysLeft <= 7` too and gets mislabeled "Expiring Soon" instead of
     // "Expired", which is exactly the bug that made the Members page's
     // "Expired" filter never match anything.
-    if (daysLeft < 0) return { text: "Expired", className: "text-red-400" };
-    if (daysLeft <= 7) return { text: "Expiring Soon", className: "text-red-400" };
+    if (daysLeft < 0) return { text: "Expired", className: "text-danger" };
+    if (daysLeft <= 7) return { text: "Expiring Soon", className: "text-warning" };
   }
   return { text: "Active", className: "text-gold" };
 }

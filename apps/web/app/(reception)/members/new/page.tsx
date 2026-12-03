@@ -217,7 +217,7 @@ export default function AddMemberPage() {
   if (success) {
     return (
       <div className="mx-auto flex max-w-md flex-col items-center gap-4 text-center">
-        <h1 className="text-2xl font-semibold text-gold">Membership Created</h1>
+        <h1 className="text-2xl font-semibold text-ink">Membership Created</h1>
         <p className="text-lg text-ink">{success.membershipNumber}</p>
         <p className="text-sm text-muted">{fullName}&apos;s membership is active.</p>
         <QrCodeImage value={success.qrCode} />
@@ -240,13 +240,13 @@ export default function AddMemberPage() {
 
       <Card className="flex items-center justify-between">
         <span className="text-sm text-muted">Membership Number</span>
-        <span className="text-lg font-semibold text-gold">{previewNumber ?? "Loading…"}</span>
+        <span className="text-lg font-semibold tabular-nums text-ink">{previewNumber ?? "Loading…"}</span>
       </Card>
 
       <Card className="space-y-4">
         <h2 className="text-sm font-semibold text-ink">Photo</h2>
         <div className="flex items-center gap-4">
-          <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-white/10">
+          <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-subtle">
             {photoPreviewUrl ? (
               // Plain <img>, not next/image: a local blob: URL isn't something next/image can optimize.
               <img src={photoPreviewUrl} alt="Selected" className="h-20 w-20 object-cover" />
@@ -258,7 +258,7 @@ export default function AddMemberPage() {
             type="file"
             accept="image/*"
             onChange={handlePhotoChange}
-            className="text-sm text-muted file:mr-3 file:rounded-pill file:border file:border-gold file:bg-transparent file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-gold hover:file:bg-gold/10"
+            className="ui-file"
           />
         </div>
       </Card>
@@ -277,7 +277,7 @@ export default function AddMemberPage() {
         </div>
         <div>
           <p className="mb-2 text-xs font-medium text-muted">Gender</p>
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid gap-3 sm:grid-cols-3">
             {GENDERS.map((option) => (
               <OptionCard
                 key={option.value}
@@ -307,9 +307,9 @@ export default function AddMemberPage() {
           />
           <TextField label="End Date" value={endDate ? formatDate(endDate) : "Select a membership type"} disabled />
         </div>
-        <div className="flex items-center justify-between rounded-lg bg-black/30 px-4 py-3">
+        <div className="flex items-center justify-between rounded-lg bg-surface-subtle px-4 py-3">
           <span className="text-sm text-muted">Final Price</span>
-          <span className="text-lg font-semibold text-gold">{finalPrice.toLocaleString()} EGP</span>
+          <span className="text-lg font-semibold tabular-nums text-ink">{finalPrice.toLocaleString()} EGP</span>
         </div>
       </Card>
 
@@ -379,7 +379,7 @@ export default function AddMemberPage() {
         <TextAreaField label="Notes" value={notes} onChange={(e) => setNotes(e.target.value)} />
       </Card>
 
-      {errorMessage ? <p className="text-sm text-red-400">{errorMessage}</p> : null}
+      {errorMessage ? <p className="text-sm text-danger">{errorMessage}</p> : null}
       {/*
         Temporary diagnostic aid: shows the real backend error code/message
         so a screenshot of this page alone is enough to debug a failed save

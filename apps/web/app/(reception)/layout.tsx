@@ -11,6 +11,9 @@ import { getIdentityModule } from "../../src/lib/composition-root";
 import { checkDeviceTrust } from "../../src/lib/device-verification-client";
 import { DeviceVerificationScreen } from "./device-verification-screen";
 import { AttendanceTab } from "./hr/attendance-tab";
+import { TopBar } from "../../src/components/app-shell/top-bar";
+import { ToastProvider } from "../../src/components/ui/toast";
+import { X } from "../../src/components/ui/icons";
 
 /**
  * The auth guard for every Reception screen (Phase 3): unauthenticated
@@ -28,6 +31,16 @@ export default function ReceptionLayout({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  useEffect(() => {
+    try { setCollapsed(localStorage.getItem("ui.sidebar.collapsed") === "1"); } catch { /* storage unavailable */ }
+  }, []);
+  function toggleCollapsed() {
+    setCollapsed((c) => {
+      try { localStorage.setItem("ui.sidebar.collapsed", c ? "0" : "1"); } catch { /* storage unavailable */ }
+      return !c;
+    });
+  }
   const [deviceStatus, setDeviceStatus] = useState<"checking" | "trusted" | "needs-verification" | "error">(
     "checking",
   );
@@ -80,7 +93,7 @@ export default function ReceptionLayout({ children }: { children: ReactNode }) {
   if (status === "hydrating") {
     return (
       <div className="flex h-screen items-center justify-center bg-bg">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-gold border-t-transparent" />
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-brand border-t-transparent" />
       </div>
     );
   }
@@ -103,7 +116,7 @@ export default function ReceptionLayout({ children }: { children: ReactNode }) {
   if (deviceStatus === "checking") {
     return (
       <div className="flex h-screen items-center justify-center bg-bg">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-gold border-t-transparent" />
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-brand border-t-transparent" />
       </div>
     );
   }
@@ -133,56 +146,44 @@ export default function ReceptionLayout({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="flex h-screen flex-col bg-bg lg:flex-row">
-      <ReceptionSidebar variant="desktop" />
+    <ToastProvider>
+      <div className="flex h-screen bg-bg">
+        <ReceptionSidebar variant="desktop" collapsed={collapsed} onToggleCollapsed={toggleCollapsed} />
 
-      <header className="flex flex-shrink-0 items-center justify-between border-b border-white/5 bg-surface px-4 py-3 lg:hidden">
-        <div className="flex items-center gap-2">
-          <Image src="/emblem-red.png" alt="9th Round" width={24} height={24} />
-          <p className="text-sm font-semibold text-ink">9th Round</p>
-        </div>
-        <button
-          type="button"
-          onClick={() => setIsDrawerOpen(true)}
-          aria-label="Open menu"
-          className="flex h-9 w-9 items-center justify-center rounded-lg text-ink hover:bg-white/[0.06]"
-        >
-          <svg viewBox="0 0 20 20" fill="none" className="h-5 w-5" aria-hidden="true">
-            <path d="M3 5.5h14M3 10h14M3 14.5h14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-          </svg>
-        </button>
-      </header>
-
-      {isDrawerOpen ? (
-        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true">
-          <button
-            type="button"
-            aria-label="Dismiss navigation"
-            onClick={() => setIsDrawerOpen(false)}
-            className="absolute inset-0 bg-black/60"
-          />
-          <div className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col shadow-xl">
-            <div className="flex justify-end px-3 pt-3">
-              <button
-                type="button"
-                aria-label="Close menu"
-                onClick={() => setIsDrawerOpen(false)}
-                className="flex h-8 w-8 items-center justify-center rounded-lg text-muted hover:bg-white/[0.06] hover:text-ink"
-              >
-                <svg viewBox="0 0 20 20" fill="none" className="h-4 w-4" aria-hidden="true">
-                  <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-                </svg>
-              </button>
-            </div>
-            <div className="min-h-0 flex-1">
-              <ReceptionSidebar variant="drawer" onNavigate={() => setIsDrawerOpen(false)} />
+        {isDrawerOpen ? (
+          <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true">
+            <button
+              type="button"
+              aria-label="Dismiss navigation"
+              onClick={() => setIsDrawerOpen(false)}
+              className="absolute inset-0 bg-ink/40"
+            />
+            <div className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col bg-surface shadow-lg">
+              <div className="absolute right-2 top-3 z-10">
+                <button
+                  type="button"
+                  aria-label="Close menu"
+                  onClick={() => setIsDrawerOpen(false)}
+                  className="flex h-9 w-9 items-center justify-center rounded-control text-muted hover:bg-subtle hover:text-ink"
+                >
+                  <X className="h-5 w-5" aria-hidden="true" />
+                </button>
+              </div>
+              <div className="min-h-0 flex-1">
+                <ReceptionSidebar variant="drawer" onNavigate={() => setIsDrawerOpen(false)} />
+              </div>
             </div>
           </div>
-        </div>
-      ) : null}
+        ) : null}
 
-      <main className="min-w-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</main>
-    </div>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <TopBar onOpenMenu={() => setIsDrawerOpen(true)} />
+          <main className="min-w-0 flex-1 overflow-y-auto">
+            <div className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</div>
+          </main>
+        </div>
+      </div>
+    </ToastProvider>
   );
 }
 
@@ -203,16 +204,13 @@ function CoachCheckInOnly() {
 
   return (
     <div className="flex min-h-screen flex-col bg-bg">
-      <header className="flex items-center justify-between border-b border-white/5 bg-surface px-4 py-3">
-        <div className="flex items-center gap-2">
-          <Image src="/emblem-red.png" alt="9th Round" width={24} height={24} />
-          <p className="text-sm font-semibold text-ink">9th Round</p>
-        </div>
+      <header className="flex items-center justify-between border-b border-line bg-surface px-4 py-3">
+        <Image src="/brand/logo-wordmark-on-light.png" alt="9th Round" width={110} height={34} priority className="h-auto w-[110px]" />
         <button
           type="button"
           onClick={() => void handleSignOut()}
           disabled={isSigningOut}
-          className="text-xs font-medium text-gold hover:text-gold-soft disabled:opacity-50"
+          className="text-xs font-medium text-brand hover:text-brand-hover disabled:opacity-50"
         >
           {isSigningOut ? "Signing out…" : "Logout"}
         </button>

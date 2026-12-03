@@ -88,7 +88,7 @@ export function SalesTab() {
       {isLoading ? (
         <p className="text-muted">Loading…</p>
       ) : errorMessage ? (
-        <p className="text-red-400">{errorMessage}</p>
+        <p className="text-danger">{errorMessage}</p>
       ) : report ? (
         <>
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -130,7 +130,7 @@ export function SalesTab() {
               <p className="text-sm text-muted">No leads created in this range.</p>
             ) : (
               <div className="max-h-96 overflow-x-auto overflow-y-auto">
-                <table className="w-full text-left text-sm">
+                <table className="ui-table w-full text-left text-sm">
                   <thead className="sticky top-0 bg-surface text-xs uppercase text-muted">
                     <tr>
                       <th className="px-4 py-3">Name</th>
@@ -142,11 +142,11 @@ export function SalesTab() {
                   </thead>
                   <tbody>
                     {report.rows.map((row) => (
-                      <tr key={row.leadId} className="border-t border-white/5">
+                      <tr key={row.leadId} className="border-t border-line">
                         <td className="px-4 py-3 text-ink">{row.fullName}</td>
                         <td
                           className={`px-4 py-3 font-medium capitalize ${
-                            row.status === "converted" ? "text-green-400" : row.status === "lost" ? "text-red-400" : "text-muted"
+                            row.status === "converted" ? "text-success" : row.status === "lost" ? "text-danger" : "text-muted"
                           }`}
                         >
                           {row.status.replace("_", " ")}

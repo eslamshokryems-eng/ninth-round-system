@@ -209,13 +209,13 @@ export function EmployeesTab() {
       {isLoading ? (
         <p className="text-muted">Loading…</p>
       ) : loadError ? (
-        <p className="text-red-400">{loadError}</p>
+        <p className="text-danger">{loadError}</p>
       ) : filtered.length === 0 ? (
         <p className="text-muted">{query.trim() ? "No employees found." : "No employees yet."}</p>
       ) : (
         <>
-          <div className="overflow-x-auto rounded-card border border-white/5">
-            <table className="w-full text-left text-sm">
+          <div className="overflow-x-auto rounded-card border border-line bg-surface shadow-sm">
+            <table className="ui-table w-full text-left text-sm">
               <thead className="bg-surface text-xs uppercase text-muted">
                 <tr>
                   <th className="px-4 py-3">Name</th>
@@ -232,15 +232,15 @@ export function EmployeesTab() {
                   const isExpanded = expandedId === staff.profileId;
                   return (
                     <Fragment key={staff.profileId}>
-                      <tr className="border-t border-white/5">
+                      <tr className="border-t border-line">
                         <td className="px-4 py-3 text-ink">{staff.fullName ?? "—"}</td>
                         <td className="px-4 py-3 text-muted">{staff.employeeCode ?? "—"}</td>
                         <td className="px-4 py-3 capitalize text-muted">{staff.role.replace("_", " ")}</td>
                         <td className="px-4 py-3 text-muted">{staff.phone ?? "—"}</td>
                         <td className="px-4 py-3">
                           <span className="inline-flex items-center gap-2">
-                            <span className={`h-2 w-2 rounded-full ${isOnline ? "bg-emerald-400" : "bg-white/20"}`} />
-                            <span className={staff.isActive ? "text-muted" : "text-red-400"}>
+                            <span className={`h-2 w-2 rounded-full ${isOnline ? "bg-success" : "bg-line-strong"}`} />
+                            <span className={staff.isActive ? "text-muted" : "text-danger"}>
                               {!staff.isActive ? "Deactivated" : isOnline ? "Online" : staff.lastSeenAt ? `Last seen ${timeAgo(staff.lastSeenAt)}` : "Never signed in"}
                             </span>
                           </span>
@@ -249,14 +249,14 @@ export function EmployeesTab() {
                           <button
                             type="button"
                             onClick={() => toggleExpanded(staff.profileId)}
-                            className="text-xs font-medium text-gold hover:text-gold-soft"
+                            className="text-xs font-medium text-brand hover:text-brand-hover"
                           >
                             {isExpanded ? "Close" : "Manage"}
                           </button>
                         </td>
                       </tr>
                       {isExpanded ? (
-                        <tr className="border-t border-white/5 bg-black/20">
+                        <tr className="border-t border-line bg-surface-subtle">
                           <td colSpan={6} className="px-4 py-4">
                             <div className="flex flex-wrap items-end gap-4">
                               <div className="w-64">
@@ -302,7 +302,7 @@ export function EmployeesTab() {
                               {isSuperAdmin ? (
                                 deleteConfirmId === staff.profileId ? (
                                   <div className="flex items-center gap-2">
-                                    <span className="text-xs text-red-400">Permanently delete this account?</span>
+                                    <span className="text-xs text-danger">Permanently delete this account?</span>
                                     <Button variant="danger" isLoading={isDeleting} onClick={() => void handleDelete(staff.profileId)}>
                                       Yes, Delete
                                     </Button>
@@ -321,8 +321,8 @@ export function EmployeesTab() {
                                 )
                               ) : null}
                             </div>
-                            {rowError ? <p className="mt-2 text-sm text-red-400">{rowError}</p> : null}
-                            {rowSuccess ? <p className="mt-2 text-sm text-emerald-400">{rowSuccess}</p> : null}
+                            {rowError ? <p className="mt-2 text-sm text-danger">{rowError}</p> : null}
+                            {rowSuccess ? <p className="mt-2 text-sm text-success">{rowSuccess}</p> : null}
                           </td>
                         </tr>
                       ) : null}

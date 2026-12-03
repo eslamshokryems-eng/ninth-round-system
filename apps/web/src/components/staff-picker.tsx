@@ -38,11 +38,11 @@ export function StaffPicker({ selected, onSelect, roleFilter, label = "Employee"
 
   if (selected) {
     return (
-      <div className="flex items-center justify-between rounded-lg border border-white/10 bg-black/30 px-3 py-2.5 text-sm">
+      <div className="flex items-center justify-between rounded-lg border border-line bg-surface-subtle px-3 py-2.5 text-sm">
         <span className="text-ink">
           {selected.fullName ?? "—"} <span className="text-muted capitalize">({selected.role.replace("_", " ")})</span>
         </span>
-        <button type="button" onClick={() => onSelect(null)} className="text-xs text-gold hover:text-gold-soft">
+        <button type="button" onClick={() => onSelect(null)} className="text-xs text-brand hover:text-brand-hover">
           Change
         </button>
       </div>
@@ -70,7 +70,7 @@ export function StaffPicker({ selected, onSelect, roleFilter, label = "Employee"
                 setQuery("");
                 setResults([]);
               }}
-              className="block w-full rounded-lg px-3 py-2 text-left text-sm text-ink hover:bg-white/[0.06]"
+              className="block w-full rounded-lg px-3 py-2 text-left text-sm text-ink hover:bg-subtle"
             >
               {candidate.fullName ?? "—"} <span className="text-muted capitalize">({candidate.role.replace("_", " ")})</span>
             </button>

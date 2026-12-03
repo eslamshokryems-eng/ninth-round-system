@@ -62,18 +62,18 @@ export function CheckInTrendChart({ checkIns }: CheckInTrendChartProps) {
             y1={PAD_TOP + plotHeight * fraction}
             y2={PAD_TOP + plotHeight * fraction}
             stroke="currentColor"
-            className="text-white/5"
+            className="text-line"
             strokeWidth={1}
           />
         ))}
 
         <path d={areaPath} fill="url(#checkin-trend-fill)" />
-        <path d={linePath} fill="none" stroke="#d4af37" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+        <path d={linePath} fill="none" stroke="#D92731" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
 
         <defs>
           <linearGradient id="checkin-trend-fill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#d4af37" stopOpacity={0.25} />
-            <stop offset="100%" stopColor="#d4af37" stopOpacity={0} />
+            <stop offset="0%" stopColor="#D92731" stopOpacity={0.25} />
+            <stop offset="100%" stopColor="#D92731" stopOpacity={0} />
           </linearGradient>
         </defs>
 
@@ -105,17 +105,17 @@ export function CheckInTrendChart({ checkIns }: CheckInTrendChartProps) {
               y1={PAD_TOP}
               y2={PAD_TOP + plotHeight}
               stroke="currentColor"
-              className="text-white/15"
+              className="text-line-strong"
               strokeWidth={1}
             />
-            <circle cx={hovered.x} cy={hovered.y} r={4} fill="#d4af37" stroke="#0b0b0d" strokeWidth={2} />
+            <circle cx={hovered.x} cy={hovered.y} r={4} fill="#D92731" stroke="#FFFFFF" strokeWidth={2} />
           </>
         ) : null}
       </svg>
 
       {hovered ? (
         <div
-          className="pointer-events-none absolute top-0 -translate-x-1/2 rounded-lg border border-white/10 bg-surface px-2.5 py-1.5 text-xs shadow-lg"
+          className="pointer-events-none absolute top-0 -translate-x-1/2 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs shadow-lg"
           style={{ left: `${(hovered.x / WIDTH) * 100}%` }}
         >
           <p className="font-semibold text-ink">

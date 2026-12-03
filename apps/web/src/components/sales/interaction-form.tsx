@@ -122,7 +122,7 @@ export function InteractionForm({ leadId, leadName, defaultKind = "call", onDone
         <option value="warm">Warm</option>
         <option value="cold">Cold</option>
       </SelectField>
-      {error ? <p className="text-sm text-red-400" role="alert">{error}</p> : null}
+      {error ? <p className="text-sm text-danger" role="alert">{error}</p> : null}
       <div className="flex gap-2">
         <Button onClick={() => void submit()} isLoading={busy}>Save</Button>
         <Button variant="ghost" onClick={onCancel} disabled={busy}>Cancel</Button>
@@ -165,7 +165,7 @@ export function NextActionForm({ leadId, leadName, onDone, onCancel }: NextActio
         <DateTimeField label="When" testId="next-action-at" required value={at} onChange={setAt} />
       </div>
       <TextAreaField label="Note (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
-      {error ? <p className="text-sm text-red-400" role="alert">{error}</p> : null}
+      {error ? <p className="text-sm text-danger" role="alert">{error}</p> : null}
       <div className="flex gap-2">
         <Button onClick={() => void submit()} isLoading={busy}>Schedule</Button>
         <Button variant="ghost" onClick={onCancel} disabled={busy}>Cancel</Button>

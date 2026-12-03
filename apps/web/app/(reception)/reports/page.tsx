@@ -6,6 +6,7 @@ import { Card } from "../../../src/components/ui/card";
 import { RevenueTab } from "./revenue-tab";
 import { MembershipsTab } from "./memberships-tab";
 import { SalesTab } from "./sales-tab";
+import { TAB_LIST_CLASS, tabClass } from "../../../src/components/ui/tabs";
 
 type Tab = "revenue" | "memberships" | "sales";
 
@@ -40,15 +41,13 @@ export default function ReportsPage() {
     <div className="mx-auto max-w-6xl">
       <h1 className="mb-6 text-2xl font-semibold text-ink">Reports</h1>
 
-      <div className="mb-6 flex gap-1 border-b border-white/5">
+      <div className={TAB_LIST_CLASS}>
         {TABS.map((t) => (
           <button
             key={t.id}
             type="button"
             onClick={() => setTab(t.id)}
-            className={`px-4 py-2.5 text-sm font-medium transition-colors ${
-              tab === t.id ? "border-b-2 border-gold text-gold" : "text-muted hover:text-ink"
-            }`}
+            className={tabClass(tab === t.id)}
           >
             {t.label}
           </button>

@@ -62,13 +62,13 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-bg px-4">
-      <Card className="w-full max-w-sm">
-        <div className="mb-6 flex flex-col items-center gap-3">
-          <Image src="/emblem-red.png" alt="9th Round" width={48} height={48} />
+    <div className="flex min-h-screen items-center justify-center bg-bg px-4 py-10">
+      <Card className="w-full max-w-sm p-8 shadow-md">
+        <div className="mb-8 flex flex-col items-center gap-5">
+          <Image src="/brand/logo-wordmark-on-light.png" alt="9th Round" width={190} height={58} priority className="h-auto w-[190px]" />
           <div className="text-center">
-            <h1 className="text-lg font-semibold text-ink">9th Round Reception</h1>
-            <p className="text-xs text-muted">Staff sign in</p>
+            <h1 className="text-lg font-semibold text-ink">Staff sign in</h1>
+            <p className="mt-0.5 text-13 text-muted">9th Round Reception</p>
           </div>
         </div>
 
@@ -90,7 +90,7 @@ export default function LoginPage() {
             onChange={(event) => setPassword(event.target.value)}
             required
           />
-          {errorMessage ? <p className="text-sm text-red-400">{errorMessage}</p> : null}
+          {errorMessage ? <p className="text-sm text-danger">{errorMessage}</p> : null}
           <Button type="submit" isLoading={isSubmitting} className="w-full justify-center">
             Sign In
           </Button>

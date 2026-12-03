@@ -33,8 +33,8 @@ export function BreakdownBars({ entries, formatValue = (v) => v.toLocaleString()
           <span className="w-32 flex-shrink-0 truncate text-xs capitalize text-muted" title={entry.label}>
             {entry.label.replace(/_/g, " ")}
           </span>
-          <div className="h-2 flex-1 rounded-full bg-white/5">
-            <div className="h-2 rounded-full bg-gold" style={{ width: `${(entry.value / max) * 100}%` }} />
+          <div className="h-2 flex-1 rounded-full bg-subtle">
+            <div className="h-2 rounded-full bg-brand" style={{ width: `${(entry.value / max) * 100}%` }} />
           </div>
           <span className="w-20 flex-shrink-0 text-right text-xs font-medium text-ink">{formatValue(entry.value)}</span>
         </div>
