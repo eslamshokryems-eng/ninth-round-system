@@ -41,10 +41,10 @@ export function KpiCard({ label, value, icon: IconCmp, tone = "neutral", caption
           <span className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-control ${TILE[tone]}`}>
             <IconCmp className="h-[18px] w-[18px]" aria-hidden="true" />
           </span>
-          <p className="min-w-0 truncate text-13 font-medium text-ink-2">{label}</p>
+          <p className="min-w-0 text-13 font-medium leading-snug text-ink-2">{label}</p>
         </div>
       </div>
-      <p className="mt-4 truncate text-[1.75rem] font-semibold leading-none tracking-tight tabular-nums text-ink" title={value}>{value}</p>
+      <p className="mt-4 break-words text-2xl font-semibold leading-tight sm:text-[1.75rem] sm:leading-none tracking-tight tabular-nums text-ink" title={value}>{value}</p>
       <div className="mt-3 flex min-h-[22px] items-center gap-2 text-xs text-muted">
         {delta ? (
           <span className={`inline-flex items-center gap-0.5 rounded-pill px-1.5 py-0.5 font-semibold ${good ? "bg-success-soft text-success" : "bg-danger-soft text-danger"}`}>

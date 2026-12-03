@@ -47,9 +47,9 @@ export function StatCard({ label, value, tone = "default", icon: Icon, hint, del
         ) : (
           <span className={`h-2 w-2 flex-shrink-0 rounded-full ${DOT[tone]}`} aria-hidden="true" />
         )}
-        <p className="min-w-0 truncate text-13 font-medium text-ink-2" title={label}>{label}</p>
+        <p className="min-w-0 text-13 font-medium leading-snug text-ink-2" title={label}>{label}</p>
       </div>
-      <p className={`${Icon ? "mt-4" : "mt-3"} truncate text-[1.75rem] font-semibold leading-none tracking-tight tabular-nums text-ink`}>{value}</p>
+      <p className={`${Icon ? "mt-4" : "mt-3"} break-words text-2xl font-semibold leading-tight sm:text-[1.75rem] sm:leading-none tracking-tight tabular-nums text-ink`}>{value}</p>
       {deltaLabel ? (
         <p className={`mt-3 inline-flex w-fit items-center gap-0.5 rounded-pill px-1.5 py-0.5 text-xs font-semibold ${deltaDirection === "down" ? "bg-danger-soft text-danger" : "bg-success-soft text-success"}`}>
           {deltaDirection === "down" ? <ArrowDownRight className="h-3.5 w-3.5" aria-hidden="true" /> : <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />}
