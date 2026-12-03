@@ -63,19 +63,38 @@ export class SupabaseExpensesManagementRepository implements ExpensesManagementR
 
   private async reload(id: string): Promise<Result<ExpenseRecord>> { return this.get(id); }
 
-  async list(f: ExpenseFilters): Promise<Result<ExpenseRecord[]>> {
+  private filtered(f: ExpenseFilters) {
     let q = this.client.from("expenses").select(SELECT).eq("branch_id", f.branchId);
     if (f.from) q = q.gte("expense_date", f.from);
     if (f.to) q = q.lte("expense_date", f.to);
     if (f.status) q = q.eq("status", f.status);
     if (f.categoryId) q = q.eq("category_id", f.categoryId);
     if (f.paymentMethod) q = q.eq("payment_method", f.paymentMethod);
-    const { data, error } = await q.order("expense_date", { ascending: false }).order("created_at", { ascending: false }).limit(1000);
+    return q.order("expense_date", { ascending: false }).order("created_at", { ascending: false }).order("id", { ascending: true });
+  }
+
+  private static searched(rows: ExpenseRecord[], search: string | null | undefined): ExpenseRecord[] {
+    const s = search?.trim().toLowerCase();
+    return s ? rows.filter((r) => [r.expenseNumber, r.description, r.vendorName ?? "", r.notes ?? ""].some((t) => t.toLowerCase().includes(s))) : rows;
+  }
+
+  async list(f: ExpenseFilters): Promise<Result<ExpenseRecord[]>> {
+    const { data, error } = await this.filtered(f).limit(1000);
     if (error) return fail(error, "LIST_EXPENSES_FAILED");
-    let rows = (data as unknown as Row[]).map(toRecord);
-    const s = f.search?.trim().toLowerCase();
-    if (s) rows = rows.filter((r) => [r.expenseNumber, r.description, r.vendorName ?? "", r.notes ?? ""].some((t) => t.toLowerCase().includes(s)));
-    return ok(rows);
+    return ok(SupabaseExpensesManagementRepository.searched((data as unknown as Row[]).map(toRecord), f.search));
+  }
+
+  async listAll(f: ExpenseFilters): Promise<Result<ExpenseRecord[]>> {
+    const PAGE = 1000;
+    const all: ExpenseRecord[] = [];
+    for (let fromRow = 0; ; fromRow += PAGE) {
+      const { data, error } = await this.filtered(f).range(fromRow, fromRow + PAGE - 1);
+      if (error) return fail(error, "LIST_EXPENSES_FAILED");
+      const rows = data as unknown as Row[];
+      all.push(...rows.map(toRecord));
+      if (rows.length < PAGE) break;
+    }
+    return ok(SupabaseExpensesManagementRepository.searched(all, f.search));
   }
 
   async get(id: string): Promise<Result<ExpenseRecord>> {

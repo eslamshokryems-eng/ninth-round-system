@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import type { MemberSearchResult } from "@9thround/reception";
+import type { MemberExportRow, MemberSearchResult } from "@9thround/reception";
 import { getReceptionModule } from "../../../src/lib/composition-root";
 import { translateErrorCode } from "../../../src/lib/translate-error";
 import { deriveMembershipStatus } from "../../../src/lib/membership-status";
@@ -16,6 +16,10 @@ import { StatusBadge, membershipStatusTone } from "../../../src/components/ui/st
 import { SkeletonTable } from "../../../src/components/ui/loading-skeleton";
 import { isIsoDate } from "../../../src/lib/dates";
 import { DateField } from "../../../src/components/ui/date-field";
+import { ExportExcelButton } from "../../../src/components/ui/export-excel-button";
+import { usePermission } from "../../../src/lib/use-permission";
+import { useAuthStore } from "../../../src/features/auth/store";
+import type { ExportColumn } from "../../../src/lib/export-xlsx";
 
 const deriveStatus = deriveMembershipStatus;
 
@@ -24,6 +28,38 @@ const PAGE_SIZE = 15;
 type StatusFilter = "all" | "Active" | "Expiring Soon" | "Expired" | "No membership";
 
 const STATUS_FILTER_OPTIONS: StatusFilter[] = ["all", "Active", "Expiring Soon", "Expired", "No membership"];
+
+/** The page's Status + Expiration filters — one function so the table and Export to Excel can never disagree. */
+function matchesFilters(member: MemberSearchResult, statusFilter: StatusFilter, fromDate: string, toDate: string): boolean {
+  if (statusFilter !== "all") {
+    const status = deriveStatus(member.activeMembershipStatus, member.activeMembershipEndDate).text;
+    if (status !== statusFilter) return false;
+  }
+  if (fromDate || toDate) {
+    // Both the DB's end_date and <input type="date">'s value are plain
+    // "YYYY-MM-DD" strings, so comparing them lexicographically covers
+    // a full local calendar day with no Date object / timezone involved.
+    const endDate = member.activeMembershipEndDate;
+    if (!endDate) return false;
+    if (fromDate && endDate < fromDate) return false;
+    if (toDate && endDate > toDate) return false;
+  }
+  return true;
+}
+
+const GENDER_LABEL: Record<string, string> = { male: "Male", female: "Female", unspecified: "Unspecified" };
+
+const EXPORT_COLUMNS: ExportColumn<MemberExportRow>[] = [
+  { header: "Member Code", value: (m) => m.memberCode, width: 12 },
+  { header: "Name", value: (m) => m.fullName, width: 28 },
+  { header: "Phone", value: (m) => m.phone, width: 16 },
+  { header: "Gender", value: (m) => (m.gender ? GENDER_LABEL[m.gender] ?? m.gender : ""), width: 12 },
+  { header: "Membership Type", value: (m) => m.membershipTypeName ?? "", width: 20 },
+  { header: "Start Date", value: (m) => m.membershipStartDate, type: "date" },
+  { header: "End Date", value: (m) => m.activeMembershipEndDate, type: "date" },
+  { header: "Membership Status", value: (m) => deriveStatus(m.activeMembershipStatus, m.activeMembershipEndDate).text, width: 18 },
+  { header: "Branch", value: (m) => m.branchName ?? "", width: 18 },
+];
 
 /** Members (Phase 5) — the full member list by default, live search by name/phone/member ID once you type; real data only. */
 export default function MembersPage() {
@@ -83,22 +119,7 @@ export default function MembersPage() {
   const isFiltering = query.trim().length >= 2;
   const baseRows = isFiltering ? results : allMembers;
   const rows = useMemo(() => {
-    return baseRows.filter((member) => {
-      if (statusFilter !== "all") {
-        const status = deriveStatus(member.activeMembershipStatus, member.activeMembershipEndDate).text;
-        if (status !== statusFilter) return false;
-      }
-      if (fromDate || toDate) {
-        // Both the DB's end_date and <input type="date">'s value are plain
-        // "YYYY-MM-DD" strings, so comparing them lexicographically covers
-        // a full local calendar day with no Date object / timezone involved.
-        const endDate = member.activeMembershipEndDate;
-        if (!endDate) return false;
-        if (fromDate && endDate < fromDate) return false;
-        if (toDate && endDate > toDate) return false;
-      }
-      return true;
-    });
+    return baseRows.filter((member) => matchesFilters(member, statusFilter, fromDate, toDate));
   }, [baseRows, statusFilter, fromDate, toDate]);
   const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
   const currentPage = Math.min(page, pageCount);
@@ -121,6 +142,17 @@ export default function MembersPage() {
       return;
     }
     setCheckInFeedback({ memberId, text: "Checked in.", isError: false });
+  }
+
+  const role = useAuthStore((state) => state.role);
+  const canExport = usePermission("members.view") && role !== "coach";
+
+  async function fetchExportRows(): Promise<MemberExportRow[] | { error: string }> {
+    // Same search (when 2+ characters are typed) and the same Status / Expiration filters as the table, but every match —
+    // not just the first 25 search results / 200 listed members.
+    const result = await getReceptionModule().exportMembers.execute({ query: isFiltering ? query : null });
+    if (result.isErr) return { error: translateErrorCode(result.error.code) };
+    return result.value.filter((m) => matchesFilters(m, statusFilter, fromDate, toDate));
   }
 
   const isLoading = isFiltering ? isSearching : isLoadingAll;
@@ -162,6 +194,11 @@ export default function MembersPage() {
         </SelectField>
         <DateField label="Expiration From" testId="exp-from" value={fromDateRaw} onChange={(v) => { setFromDate(v); setPage(1); }} />
         <DateField label="Expiration To" testId="exp-to" value={toDateRaw} onChange={(v) => { setToDate(v); setPage(1); }} />
+        {canExport ? (
+          <div className="ml-auto self-end">
+            <ExportExcelButton page="Members" columns={EXPORT_COLUMNS} fetchRows={fetchExportRows} disabled={isLoading} />
+          </div>
+        ) : null}
       </FilterBar>
 
       {currentError ? (

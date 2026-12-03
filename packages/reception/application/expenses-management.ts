@@ -35,6 +35,7 @@ export class ExpensesManagement {
   constructor(private readonly repo: ExpensesManagementRepository) {}
 
   list(filters: ExpenseFilters): Promise<Result<ExpenseRecord[]>> { return this.repo.list(filters); }
+  listAll(filters: ExpenseFilters): Promise<Result<ExpenseRecord[]>> { return this.repo.listAll(filters); }
   get(id: string): Promise<Result<ExpenseRecord>> { return this.repo.get(id); }
 
   async create(input: ExpenseInput, options: { attachment?: NewAttachment | null; markPaid?: boolean } = {}): Promise<Result<ExpenseRecord>> {

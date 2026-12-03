@@ -2,7 +2,7 @@ import { domainError, err, ok } from "@9thround/shared-kernel";
 import type { Result } from "@9thround/shared-kernel";
 import type { TypedSupabaseClient } from "@9thround/supabase-client";
 import type { ExpiringMembershipRepository } from "../domain/expiring-membership-repository";
-import type { ExpiringMembership } from "../domain/expiring-membership";
+import type { ExpiringMembership, ExpiringMembershipExport } from "../domain/expiring-membership";
 
 function todayIso(): string {
   return new Date().toISOString().slice(0, 10);
@@ -66,4 +66,55 @@ export class SupabaseExpiringMembershipRepository implements ExpiringMembershipR
       })),
     );
   }
+
+  async listAll(branchId: string): Promise<Result<ExpiringMembershipExport[]>> {
+    // Same branch, status and window as list() — only the 100-row cap is gone (read in pages) and more columns are read.
+    const PAGE = 1000;
+    const out: ExpiringMembershipExport[] = [];
+    for (let fromRow = 0; ; fromRow += PAGE) {
+      const { data, error } = await this.client
+        .from("memberships")
+        .select("id, member_id, membership_number, start_date, end_date, status, members (full_name, phone, member_code), membership_type:membership_types (name), branch:branches (name)")
+        .eq("branch_id", branchId)
+        .eq("status", "active")
+        .gte("end_date", todayIso())
+        .lte("end_date", addDaysIso(6))
+        .order("end_date", { ascending: true })
+        .order("id", { ascending: true })
+        .range(fromRow, fromRow + PAGE - 1);
+      if (error) {
+        return err(domainError("LIST_EXPIRING_MEMBERSHIPS_FAILED", error.message));
+      }
+      const rows = data as unknown as ExpiringExportRow[];
+      for (const row of rows) {
+        out.push({
+          membershipId: row.id,
+          memberId: row.member_id,
+          memberFullName: row.members?.full_name ?? "—",
+          memberPhone: row.members?.phone ?? "—",
+          memberCode: row.members?.member_code ?? "",
+          membershipNumber: row.membership_number,
+          membershipTypeName: row.membership_type?.name ?? null,
+          startDate: row.start_date,
+          endDate: row.end_date,
+          status: row.status,
+          branchName: row.branch?.name ?? null,
+        });
+      }
+      if (rows.length < PAGE) break;
+    }
+    return ok(out);
+  }
+}
+
+interface ExpiringExportRow {
+  id: string;
+  member_id: string;
+  membership_number: string;
+  start_date: string;
+  end_date: string;
+  status: "active" | "expired" | "cancelled";
+  members: { full_name: string | null; phone: string | null; member_code: string | null } | null;
+  membership_type: { name: string | null } | null;
+  branch: { name: string | null } | null;
 }

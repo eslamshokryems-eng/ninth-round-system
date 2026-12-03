@@ -311,6 +311,17 @@ const OPERATORS = {
 
 /** One PostgREST filter, `op.operand` or negated `not.op.operand`. */
 function filterSql(relation, key, value) {
+  // PostgREST logical OR: or=(col.op.value,col.op.value,...) — used by the Members search and its Excel export.
+  if (key === "or") {
+    const inner = /^\((.*)\)$/s.exec(value);
+    if (!inner) throw new SqlError(`ERROR:  the local gateway does not understand the filter "or=${value}"`);
+    const parts = splitTopLevel(inner[1]).map((part) => {
+      const m = /^([a-z_][a-z0-9_]*)\.(.*)$/s.exec(part.trim());
+      if (!m) throw new SqlError(`ERROR:  the local gateway does not understand the filter "or=${value}"`);
+      return filterSql(relation, m[1], m[2]);
+    });
+    return `(${parts.join(" or ")})`;
+  }
   let negate = false;
   let rest = value;
   if (rest.startsWith("not.")) { negate = true; rest = rest.slice(4); }

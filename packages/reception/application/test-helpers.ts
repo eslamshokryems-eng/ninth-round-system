@@ -5,7 +5,7 @@ import type { DashboardStats } from "../domain/dashboard-stats";
 import type { RegistrationRepository } from "../domain/registration-repository";
 import type { RegisterMembershipInput, RegisterMembershipOutput } from "../domain/registration";
 import type { MemberSearchRepository } from "../domain/member-search-repository";
-import type { MemberSearchResult } from "../domain/member-search-result";
+import type { MemberExportRow, MemberSearchResult } from "../domain/member-search-result";
 import type { RenewalRepository } from "../domain/renewal-repository";
 import type { RenewMembershipInput, RenewMembershipOutput } from "../domain/renewal";
 import type { AdditionalMembershipRepository } from "../domain/additional-membership-repository";
@@ -133,6 +133,11 @@ export class FakeMemberSearchRepository implements MemberSearchRepository {
 
   async findByQrCode(qrCode: string): Promise<Result<MemberSearchResult | null>> {
     return ok(this.byQrCode.get(qrCode) ?? null);
+  }
+
+  async listForExport(): Promise<Result<MemberExportRow[]>> {
+    if (this.result.isErr) return this.result;
+    return ok(this.result.value.map((m) => ({ ...m, gender: null, branchName: null, membershipTypeName: null, membershipStartDate: null })));
   }
 }
 

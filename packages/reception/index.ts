@@ -3,7 +3,7 @@ import { GetDashboardStatsUseCase } from "./application/get-dashboard-stats";
 import { RegisterMembershipUseCase } from "./application/register-membership";
 import { ListMembershipTypesUseCase } from "./application/list-membership-types";
 import { SearchMembersUseCase } from "./application/search-members";
-import { ListMembersUseCase } from "./application/list-members";
+import { ExportMembersUseCase, ListMembersUseCase } from "./application/list-members";
 import { RenewMembershipUseCase } from "./application/renew-membership";
 import { SellAdditionalMembershipUseCase } from "./application/sell-additional-membership";
 import { GetMemberDetailUseCase } from "./application/get-member-detail";
@@ -30,7 +30,7 @@ import { DeleteReceiptUseCase } from "./application/delete-receipt";
 import { ListTrainersUseCase } from "./application/list-trainers";
 import { ListTrainerPlayersUseCase } from "./application/list-trainer-players";
 import { GetNextMembershipNumberUseCase } from "./application/get-next-membership-number";
-import { ListExpiringMembershipsUseCase } from "./application/list-expiring-memberships";
+import { ExportExpiringMembershipsUseCase, ListExpiringMembershipsUseCase } from "./application/list-expiring-memberships";
 import { GetRevenueReportUseCase } from "./application/get-revenue-report";
 import { GetMembershipsReportUseCase } from "./application/get-memberships-report";
 import { GetSalesPerformanceUseCase } from "./application/get-sales-performance";
@@ -68,7 +68,7 @@ import { SupabasePerformanceTargetRepository } from "./infrastructure/supabase-p
 export type { DashboardStats } from "./domain/dashboard-stats";
 export type { DashboardRepository } from "./domain/dashboard-repository";
 export type { MembershipType } from "./domain/membership-type";
-export type { MemberSearchResult, MembershipStatus } from "./domain/member-search-result";
+export type { MemberExportRow, MemberSearchResult, MembershipStatus } from "./domain/member-search-result";
 export type {
   Gender,
   PaymentMethod,
@@ -88,7 +88,7 @@ export type { UploadMemberPhotoInput, UploadMemberPhotoOutput } from "./domain/m
 export type { Expense, ExpenseCategory, RecordExpenseInput } from "./domain/expense";
 export type { EquipmentSale, RecordEquipmentSaleInput } from "./domain/equipment-sale";
 export type { Receipt } from "./domain/receipt";
-export type { ExpiringMembership } from "./domain/expiring-membership";
+export type { ExpiringMembership, ExpiringMembershipExport } from "./domain/expiring-membership";
 export type { RevenueReport, RevenueReportInput, RevenueReportRow, RevenueBreakdownEntry, RevenueTrendPoint } from "./domain/revenue-report";
 export type { MembershipsReport, MembershipsReportInput, MembershipsReportRow, MembershipsBreakdownEntry } from "./domain/memberships-report";
 export type {
@@ -114,7 +114,7 @@ export {
 export { RegisterMembershipUseCase } from "./application/register-membership";
 export { ListMembershipTypesUseCase } from "./application/list-membership-types";
 export { SearchMembersUseCase, type SearchMembersInput } from "./application/search-members";
-export { ListMembersUseCase } from "./application/list-members";
+export { ExportMembersUseCase, ListMembersUseCase } from "./application/list-members";
 export { RenewMembershipUseCase } from "./application/renew-membership";
 export { SellAdditionalMembershipUseCase } from "./application/sell-additional-membership";
 export { GetMemberDetailUseCase } from "./application/get-member-detail";
@@ -149,7 +149,7 @@ export { ListTrainersUseCase } from "./application/list-trainers";
 export { ListTrainerPlayersUseCase, type ListTrainerPlayersInput } from "./application/list-trainer-players";
 export type { TrainerSummary, TrainerPlayer } from "./domain/trainer";
 export { GetNextMembershipNumberUseCase } from "./application/get-next-membership-number";
-export { ListExpiringMembershipsUseCase } from "./application/list-expiring-memberships";
+export { ExportExpiringMembershipsUseCase, ListExpiringMembershipsUseCase } from "./application/list-expiring-memberships";
 export { GetRevenueReportUseCase } from "./application/get-revenue-report";
 export { GetMembershipsReportUseCase } from "./application/get-memberships-report";
 export { GetSalesPerformanceUseCase } from "./application/get-sales-performance";
@@ -220,6 +220,7 @@ export function createReceptionModule(client: TypedSupabaseClient) {
     listMembershipTypes: new ListMembershipTypesUseCase(membershipTypesRepository),
     searchMembers: new SearchMembersUseCase(memberSearchRepository),
     listMembers: new ListMembersUseCase(memberSearchRepository),
+    exportMembers: new ExportMembersUseCase(memberSearchRepository),
     renewMembership: new RenewMembershipUseCase(renewalRepository),
     sellAdditionalMembership: new SellAdditionalMembershipUseCase(additionalMembershipRepository),
     getMemberDetail: new GetMemberDetailUseCase(memberDetailRepository),
@@ -244,6 +245,7 @@ export function createReceptionModule(client: TypedSupabaseClient) {
     deleteReceipt: new DeleteReceiptUseCase(receiptRepository),
     getNextMembershipNumber: new GetNextMembershipNumberUseCase(membershipNumberRepository),
     listExpiringMemberships: new ListExpiringMembershipsUseCase(expiringMembershipRepository),
+    exportExpiringMemberships: new ExportExpiringMembershipsUseCase(expiringMembershipRepository),
     listTrainers: new ListTrainersUseCase(trainerRepository),
     listTrainerPlayers: new ListTrainerPlayersUseCase(trainerRepository),
     getRevenueReport: new GetRevenueReportUseCase(revenueReportRepository),

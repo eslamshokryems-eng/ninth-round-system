@@ -18,7 +18,8 @@ import { SkeletonCardRow } from "../../../src/components/ui/loading-skeleton";
 import { DropdownMenu } from "../../../src/components/ui/dropdown-menu";
 import { Pagination } from "../../../src/components/ui/pagination";
 import { DailyBars } from "../../../src/components/ui/daily-bars";
-import { exportToCsv, exportToExcel } from "../../../src/lib/export-xlsx";
+import { exportToCsv, type ExportColumn } from "../../../src/lib/export-xlsx";
+import { ExportExcelButton, useExcelExport } from "../../../src/components/ui/export-excel-button";
 import { ExpensesTabs, NoAccess, STATUS_META, egp, useExpenseAccess, useExpenseBranch } from "../../../src/features/expenses/shared";
 import { ExpenseDrawer } from "../../../src/features/expenses/expense-drawer";
 import {
@@ -40,6 +41,19 @@ function periodRange(p: Exclude<Period, "custom">): [string, string] {
   return [`${lastPrev.slice(0, 8)}01`, lastPrev];
 }
 const dayDiff = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86400000);
+
+const EXPORT_COLUMNS: ExportColumn<ExpenseRecord>[] = [
+  { header: "Expense Number", value: (r) => r.expenseNumber, width: 16 },
+  { header: "Date", value: (r) => r.expenseDate, type: "date" },
+  { header: "Branch", value: (r) => r.branchName ?? "", width: 16 },
+  { header: "Category", value: (r) => r.categoryName, width: 22 },
+  { header: "Description", value: (r) => r.description, width: 36 },
+  { header: "Amount (EGP)", value: (r) => r.amount, type: "money" },
+  { header: "Payment Method", value: (r) => METHOD_LABEL[r.paymentMethod] ?? r.paymentMethod, width: 16 },
+  { header: "Status", value: (r) => STATUS_META[r.status].label, width: 12 },
+  { header: "Vendor", value: (r) => r.vendorName ?? "", width: 22 },
+  { header: "Created By", value: (r) => r.createdByName ?? "", width: 20 },
+];
 
 /** Expenses: KPIs, spending analytics, a filter toolbar and the expense table for one branch. Totals count PAID expenses only. */
 export default function ExpensesPage() {
@@ -104,6 +118,18 @@ export default function ExpensesPage() {
     };
   }, [rows, from, to]);
 
+  // Export to Excel: every expense matching the current branch + filters + search (not just the 1,000 loaded for the view).
+  // Each expense appears once, with its own amount and status; nothing is summed or recalculated.
+  const excel = useExcelExport<ExpenseRecord>({
+    page: "Expenses",
+    columns: EXPORT_COLUMNS,
+    fetchRows: async () => {
+      if (!branchId) return { error: "No branch selected." };
+      const r = await getReceptionModule().expenses.listAll({ branchId, from, to, status: status || null, categoryId: categoryId || null, paymentMethod: method || null, search });
+      return r.isOk ? r.value : { error: translateErrorCode(r.error.code) };
+    },
+  });
+
   if (access.loading) return <SkeletonCardRow count={4} />;
   if (!access.view) return <NoAccess />;
 
@@ -129,11 +155,11 @@ export default function ExpensesPage() {
           <>
             <DropdownMenu
               items={[
-                { label: "Export to Excel", icon: FileSpreadsheet, onSelect: () => exportToExcel(`expenses-${fromRaw}-to-${toRaw}.xlsx`, [{ name: "Expenses", rows: exportRows }]) },
+                { label: "Export to Excel", icon: FileSpreadsheet, onSelect: () => void excel.run() },
                 { label: "Export to CSV", icon: FileText, onSelect: () => exportToCsv(`expenses-${fromRaw}-to-${toRaw}.csv`, exportRows) },
               ]}
               trigger={({ toggle, open: o }) => (
-                <Button variant="secondary" onClick={toggle} aria-expanded={o} disabled={!rows?.length}>
+                <Button variant="secondary" onClick={toggle} aria-expanded={o} disabled={!rows?.length} isLoading={excel.busy}>
                   <Download className="h-4 w-4" aria-hidden="true" /> Export
                 </Button>
               )}
@@ -220,6 +246,7 @@ export default function ExpensesPage() {
                 </select>
               </label>
             ) : null}
+            <ExportExcelButton page="Expenses" columns={EXPORT_COLUMNS} fetchRows={async () => []} exporter={excel} disabled={!rows?.length} />
           </div>
         </div>
         <div className="grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-[auto_auto_1fr_1fr_1fr] lg:items-start">

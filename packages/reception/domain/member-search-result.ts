@@ -9,3 +9,11 @@ export interface MemberSearchResult {
   activeMembershipStatus: MembershipStatus | null;
   activeMembershipEndDate: string | null;
 }
+
+/** One member with their current membership (same "current" rule as the Members list), for Export to Excel. */
+export interface MemberExportRow extends MemberSearchResult {
+  gender: string | null;
+  branchName: string | null;
+  membershipTypeName: string | null;
+  membershipStartDate: string | null;
+}

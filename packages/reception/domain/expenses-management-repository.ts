@@ -5,6 +5,8 @@ import type {
 
 export interface ExpensesManagementRepository {
   list(filters: ExpenseFilters): Promise<Result<ExpenseRecord[]>>;
+  /** Every expense matching the filters (no 1,000-row cap), read in pages; used by Export to Excel. */
+  listAll(filters: ExpenseFilters): Promise<Result<ExpenseRecord[]>>;
   get(id: string): Promise<Result<ExpenseRecord>>;
   create(input: ExpenseInput & { attachment: ExpenseAttachment | null; markPaid: boolean }): Promise<Result<ExpenseRecord>>;
   update(id: string, expectedUpdatedAt: string, input: ExpenseInput): Promise<Result<ExpenseRecord>>;
