@@ -153,6 +153,60 @@ or a clearly-labelled placeholder — in **both** languages:
 
 ## Deployment (NOT done here)
 
-A separate Vercel project, root directory `apps/site`, domain
-`9throundegypt.com`. The internal app stays on its own project/subdomain.
-No DNS or deploy has been performed.
+A separate Vercel project from the internal app, which keeps its own
+project and subdomain. **No DNS change, domain binding or deploy has been
+performed.**
+
+### Vercel project settings
+
+| Setting | Value |
+|---|---|
+| Root Directory | `apps/site` |
+| Include files outside the Root Directory | **ON** — required; `pnpm-workspace.yaml` globs `apps/*` |
+| Framework Preset | Next.js |
+| Build / Install / Output | defaults (`next build`, `.next`) |
+| Node.js Version | 20.x |
+| Production Branch | the branch holding `apps/site` — **not** the repo default, which does not contain this app |
+
+### Canonical host and the apex → www redirect
+
+The canonical host is **`https://www.9throundegypt.com`**. It is set in
+exactly two places, and `lib/seo.ts` reads the env var first:
+
+```
+content/site.config.ts   domain: "https://www.9throundegypt.com"   (fallback)
+NEXT_PUBLIC_SITE_URL     https://www.9throundegypt.com             (authoritative)
+```
+
+Everything derived from it — `<link rel="canonical">`, `hreflang`,
+`og:url`, `robots.txt` `Host:`/`Sitemap:`, and every `<loc>` in
+`sitemap.xml` — therefore carries `www`.
+
+**There is no apex → www redirect in application code, and there must not
+be.** `middleware.ts` never sees the apex request as a separate host, and
+adding host-matching there would run middleware on requests the CDN can
+redirect for free. The redirect is a platform setting:
+
+> **Vercel → Project → Settings → Domains**
+> 1. Add **`www.9throundegypt.com`** and leave it as the **primary** domain.
+> 2. Add **`9throundegypt.com`** (apex). Vercel offers a redirect control
+>    on it: set **Redirect to → `www.9throundegypt.com`**, status
+>    **308 Permanent**.
+> 3. Confirm the apex row reads *"Redirects to www.9throundegypt.com"* and
+>    the `www` row reads *"Production"*.
+
+308 rather than 301 because it preserves the request method; for the GETs
+a crawler sends the two are equivalent, and Vercel's own control emits
+308. Either is fine for SEO — what matters is that it is permanent and
+that only one host serves content.
+
+DNS records are whatever that Domains screen prints for your project
+(typically an `A` record on the apex and a `CNAME` on `www`). **Read them
+there — do not copy values from documentation.**
+
+### Without the redirect
+
+Both hosts serve the full site. Pages still declare the `www` canonical,
+so Google will most likely consolidate — but apex URLs get crawled,
+compete for budget, and any backlink to the apex is a redirect hop that
+never happens. Set it when the domain is attached, not later.

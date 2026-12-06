@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { site } from "@/content/site.config";
-import { LANGS, DEFAULT_LANG, ogLocale, href, type Lang } from "@/content/i18n/config";
+import { LANGS, DEFAULT_LANG, ogLocale, hreflang, href, type Lang } from "@/content/i18n/config";
 
 const BASE = process.env.NEXT_PUBLIC_SITE_URL || site.domain;
 
@@ -29,7 +29,7 @@ export function pageMetadata({ title, description, path, lang, noindex }: PageSe
   const fullTitle = isHome ? `${site.name} — ${site.tagline[lang]}` : `${title} — ${site.name}`;
 
   const languages: Record<string, string> = {};
-  for (const l of LANGS) languages[l === "ar" ? "ar-EG" : "en"] = absoluteUrl(href(l, path));
+  for (const l of LANGS) languages[hreflang(l)] = absoluteUrl(href(l, path));
   languages["x-default"] = absoluteUrl(href(DEFAULT_LANG, path));
 
   return {

@@ -36,6 +36,24 @@ export function ogLocale(lang: Lang): string {
   return lang === "ar" ? "ar_EG" : "en_EG";
 }
 
+/**
+ * The `hreflang` value for a locale — the SINGLE source of truth, shared
+ * by the per-page `<link rel="alternate">` tags (lib/seo.ts) and the
+ * sitemap's `xhtml:link` alternates (app/sitemap.ts).
+ *
+ * The two must agree exactly. Google reads a page annotated `ar-EG`
+ * against a sitemap entry annotated `ar` as conflicting signals and
+ * reports the pair as "hreflang tags not confirmed", which silently drops
+ * the language pairing. Deriving both from here makes that drift
+ * impossible.
+ *
+ * Arabic is region-qualified (`ar-EG`) because the copy is Egyptian
+ * Arabic; English stays unqualified so it serves every English market.
+ */
+export function hreflang(lang: Lang): string {
+  return lang === "ar" ? "ar-EG" : "en";
+}
+
 export function otherLang(lang: Lang): Lang {
   return lang === "ar" ? "en" : "ar";
 }

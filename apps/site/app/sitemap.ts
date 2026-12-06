@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { site } from "@/content/site.config";
 import { PROGRAM_SLUGS } from "@/content/programs";
-import { LANGS, DEFAULT_LANG, href } from "@/content/i18n/config";
+import { LANGS, DEFAULT_LANG, href, hreflang } from "@/content/i18n/config";
 
 const base = process.env.NEXT_PUBLIC_SITE_URL || site.domain;
 
@@ -53,8 +53,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: priority(path),
       alternates: {
         languages: {
-          ar: url(href("ar", path)),
-          en: url(href("en", path)),
+          [hreflang("ar")]: url(href("ar", path)),
+          [hreflang("en")]: url(href("en", path)),
           "x-default": url(href(DEFAULT_LANG, path)),
         },
       },

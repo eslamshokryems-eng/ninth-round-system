@@ -44,7 +44,7 @@ export async function POST(req: Request) {
 
   // The visitor's language is not known until the body is parsed, so the
   // pre-parse messages fall back to the site default (Arabic).
-  const limited = rateLimit(`trial:${ip}`);
+  const limited = await rateLimit(`trial:${ip}`);
   if (!limited.ok) {
     return NextResponse.json(
       { ok: false, errors: { form: messages("ar").rateLimit } },
