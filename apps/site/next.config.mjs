@@ -27,7 +27,10 @@ const CANONICAL_HOST = "www.9throundegypt.com";
 // matching: if the project is renamed, or Vercel assigns a different
 // domain, this silently stops matching. Re-check it against Vercel's
 // Domains list if the duplicate host ever starts serving content again.
-const VERCEL_PRODUCTION_HOST = "ninth-round-system-web-t32n.vercel.app";
+// The dots are escaped because Next.js treats `has.value` as a regular
+// expression, where an unescaped "." matches any character. Vercel's own
+// documented example for this redirect escapes them the same way.
+const VERCEL_PRODUCTION_HOST = "ninth-round-system-web-t32n\\.vercel\\.app";
 
 /**
  * Content Security Policy — shipped in REPORT-ONLY mode first.
