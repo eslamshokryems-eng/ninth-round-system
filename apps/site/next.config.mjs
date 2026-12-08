@@ -12,15 +12,22 @@
  * and reintroduces multi-instance chunks instead of fixing them — the
  * localized-copy approach alone is both necessary and sufficient.
  */
-const CANONICAL_HOST = "9throundegypt.com";
-// Vercel's own default production alias for this project, following the
-// same <project-name>.vercel.app pattern already confirmed for the
-// sibling ninth-round-system-web project. Scoped to this exact host only
-// — never a *.vercel.app wildcard, which would also catch per-branch
-// preview URLs and defeat the point of previewing a PR before it's live.
-// If this string is ever wrong (e.g. the project gets renamed), the rule
-// just never matches — safe failure, not a broken build.
-const VERCEL_PRODUCTION_HOST = "ninth-round-system-web-site.vercel.app";
+// www, not the apex: the apex itself 308s to www at the Vercel domain
+// level, so pointing this at the apex would send every redirected
+// request through two hops instead of one.
+const CANONICAL_HOST = "www.9throundegypt.com";
+// Vercel's auto-assigned production domain for this project, read from
+// the project's own Domains list, NOT inferred from the project name.
+// It encodes the project's pre-rename name plus a hash, so the
+// <project-name>.vercel.app guess ("ninth-round-system-web-site.vercel.app")
+// was wrong: that host 404s at Vercel's edge, which is why this rule
+// never fired. Scoped to this exact host only, never a *.vercel.app
+// wildcard, which would also catch per-branch preview URLs and defeat
+// the point of previewing a PR before it's live. Consequence of exact
+// matching: if the project is renamed, or Vercel assigns a different
+// domain, this silently stops matching. Re-check it against Vercel's
+// Domains list if the duplicate host ever starts serving content again.
+const VERCEL_PRODUCTION_HOST = "ninth-round-system-web-t32n.vercel.app";
 
 /**
  * Content Security Policy — shipped in REPORT-ONLY mode first.
