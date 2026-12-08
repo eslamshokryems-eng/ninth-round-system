@@ -26,6 +26,7 @@ async function section(name, fn) {
   catch (e) {
     const msg = String(e.message ?? e);
     // The line of the call log that names the locator is what identifies the failing step.
+    // eslint-disable-next-line no-control-regex -- stripping Playwright's ANSI colouring needs the ESC byte itself
     const where = (msg.match(/waiting for .*/) ?? [""])[0].replace(/\x1b\[[0-9;]*m/g, "").slice(0, 160);
     note(`${name}: finished without an exception`, false, `${msg.split("\n")[0].slice(0, 120)} | ${where}`);
     for (const [label, s] of [["admin", sa], ["manager", mgr], ["coach", coach]].filter(([, s]) => s)) {

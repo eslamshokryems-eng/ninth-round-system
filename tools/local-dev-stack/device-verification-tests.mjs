@@ -101,7 +101,7 @@ for (const round of [1, 2, 3]) {
 
 // ================================================================ 4. parallel CORRECT submissions
 {
-  const { r: issueRes, code } = await issue();
+  const { code } = await issue();
   const res = await Promise.all(Array.from({ length: PARALLEL }, () => post("/api/auth/device/verify-code", { code })));
   const ok = res.filter((r) => r.status === 200).length;
   const [, , consumed, succeeded] = rows();

@@ -39,7 +39,6 @@ await walled("member01", ACCOUNTS.member01, async ({ page }) => {
 
 // A staff account: the device gate's code is read from the sink by the TEST
 // (the container side), exactly as I read it for you.
-const stub = { _: null };
 await walled("manager", ACCOUNTS.manager, async ({ page }) => {
   await page.goto(`${BASE}/challenges`, { waitUntil: "networkidle" });
   await page.waitForTimeout(3500);
