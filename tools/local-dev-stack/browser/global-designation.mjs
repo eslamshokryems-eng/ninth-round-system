@@ -5,7 +5,7 @@
  * Found on the real Supabase staging project, not by the local suites.
  * Needs a freshly seeded DB (acceptance.sh), the web app on :3000 and the gateway.
  */
-import { chromium, ACCOUNTS, newSession, login, note, summarize, sql, text, shot } from "./common.mjs";
+import { chromium, ACCOUNTS, newSession, login, note, summarize, sql, shot } from "./common.mjs";
 
 const browser = await chromium.launch();
 const GLOBAL_TITLE = "Winter Kickboxing Round Sprint";
