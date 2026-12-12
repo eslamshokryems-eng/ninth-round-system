@@ -23,14 +23,4 @@ export const COACHES: Coach[] = [
     achievement: { en: "Coaches adults and kids", ar: "بيدرب كبار وصغار" },
     photoUrl: null,
   },
-  {
-    id: "karim-elbadry",
-    name: { en: "Coach Karim El-Badry", ar: "الكابتن كريم البدري" },
-    role: { en: "Strength & Conditioning", ar: "قوة وتكييف بدني" },
-    achievement: {
-      en: "Technical Director at Al Tursana SC, former national team player",
-      ar: "المدير الفني لنادي الترسانة، لاعب سابق في المنتخب",
-    },
-    photoUrl: null,
-  },
 ];

@@ -14,7 +14,7 @@ export function CoachesContent() {
       <h1 className="font-display text-4xl uppercase text-bone sm:text-5xl">{dict.coaches.pageTitle}</h1>
       <p className="mt-4 max-w-2xl text-grey">{dict.coaches.pageDescription}</p>
 
-      <div className="mt-10 grid gap-6 sm:grid-cols-3">
+      <div className="mt-10 grid gap-6 sm:grid-cols-2">
         {COACHES.map((coach) => (
           <div
             key={coach.id}

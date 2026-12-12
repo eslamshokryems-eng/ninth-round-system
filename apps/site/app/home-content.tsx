@@ -4,7 +4,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { Container } from "../src/components/container";
 import { PrimaryCta, SecondaryCta } from "../src/components/cta-buttons";
-import { PackagesTable } from "../src/components/packages-table";
 import { StationsGrid } from "../src/components/stations-grid";
 import { ScheduleCards } from "../src/components/schedule-cards";
 import { CoachAvatar } from "../src/components/coach-avatar";
@@ -108,15 +107,24 @@ export function HomeContent() {
         </Container>
       </section>
 
-      {/* 5. Packages */}
+      {/* 5. How the circuit works. This slot held the packages table; prices
+          are hidden for now, so it carries the mechanics of a session
+          instead - duration, order, what the stations cover, and the fact
+          that no experience is needed. Every line restates something already
+          established elsewhere on the site; nothing new is claimed. */}
       <section className="border-b border-bone/10 py-16">
         <Container>
           <div className="text-center">
-            <h2 className="font-display text-3xl uppercase text-bone sm:text-4xl">{dict.packages.heading}</h2>
-            <p className="mx-auto mt-3 max-w-xl text-grey">{dict.packages.sub}</p>
+            <h2 className="font-display text-3xl uppercase text-bone sm:text-4xl">{dict.theSession.heading}</h2>
+            <p dir="auto" className="mx-auto mt-3 max-w-2xl text-grey">{dict.theSession.body}</p>
           </div>
-          <div className="mt-10">
-            <PackagesTable />
+          <div className="mt-10 grid gap-4 sm:grid-cols-2">
+            {dict.theSession.items.map((item) => (
+              <div key={item.title} className="rounded-card border border-bone/15 bg-bone/[0.03] p-6">
+                <h3 dir="auto" className="font-condensed text-base font-bold uppercase text-bone">{item.title}</h3>
+                <p dir="auto" className="mt-2 text-sm text-grey">{item.body}</p>
+              </div>
+            ))}
           </div>
         </Container>
       </section>
@@ -128,7 +136,7 @@ export function HomeContent() {
             <h2 className="font-display text-3xl uppercase text-bone sm:text-4xl">{dict.coaches.heading}</h2>
             <SecondaryCta href="/coaches">{dict.coaches.seeAll}</SecondaryCta>
           </div>
-          <div className="mt-8 grid gap-4 sm:grid-cols-3">
+          <div className="mt-8 grid gap-4 sm:grid-cols-2">
             {COACHES.map((coach) => (
               <div key={coach.id} className="rounded-card border border-bone/15 p-5 text-center">
                 <CoachAvatar coach={coach} locale={locale} size="md" />

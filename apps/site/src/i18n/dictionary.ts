@@ -31,6 +31,11 @@ export interface Dictionary {
     stations: string;
     eyebrow: string;
   };
+  theSession: {
+    heading: string;
+    body: string;
+    items: { title: string; body: string }[];
+  };
   schedule: {
     heading: string;
     sub: string;
@@ -43,22 +48,6 @@ export interface Dictionary {
     seeAll: string;
     pageTitle: string;
     pageDescription: string;
-  };
-  packages: {
-    heading: string;
-    sub: string;
-    duration: string;
-    fitPro: string;
-    fitProSub: string;
-    fighter: string;
-    fighterSub: string;
-    mostPopular: string;
-    month: string;
-    months3: string;
-    months6: string;
-    egp: string;
-    tbc: string;
-    cta: string;
   };
   coaches: {
     heading: string;
@@ -216,6 +205,28 @@ export const dictionaries: Record<Locale, Dictionary> = {
       stations: "STATIONS",
       eyebrow: "The format",
     },
+    theSession: {
+      heading: "How The Circuit Works",
+      body: "Nine stations, thirty minutes, one pass from start to finish — with a coach at every round.",
+      items: [
+        {
+          title: "Thirty Minutes",
+          body: "One full pass through all nine stations, start to finish.",
+        },
+        {
+          title: "Nine Stations, In Order",
+          body: "You move from one station to the next in sequence — warm-up through to core.",
+        },
+        {
+          title: "Strike And Strength Together",
+          body: "Heavy bag, bear bag, kickboxing and MMA rounds sit alongside strength, coordination, speed ball and core work.",
+        },
+        {
+          title: "Any Starting Point",
+          body: "You don't have to be a pro, and you don't need to have boxed before — a coach takes you through your first round.",
+        },
+      ],
+    },
     schedule: {
       heading: "Hours & Classes",
       sub: "The circuit runs on open hours — no booking, no fixed start. Coached classes run at a set time.",
@@ -228,22 +239,6 @@ export const dictionaries: Record<Locale, Dictionary> = {
       seeAll: "See all programs",
       pageTitle: "Programs",
       pageDescription: "Boxing, kickboxing, MMA, Kenpo, strength, and cardio at 9th Round.",
-    },
-    packages: {
-      heading: "Packages",
-      sub: "Pick your duration. FIGHTER gets you into the classes too.",
-      duration: "Duration",
-      fitPro: "FIT PRO",
-      fitProSub: "Circuit",
-      fighter: "FIGHTER",
-      fighterSub: "Circuit + Classes",
-      mostPopular: "Most Popular",
-      month: "1 Month",
-      months3: "3 Months",
-      months6: "6 Months",
-      egp: "EGP",
-      tbc: "Coming soon",
-      cta: "Ask About Packages",
     },
     coaches: {
       heading: "Coaches",
@@ -448,6 +443,28 @@ export const dictionaries: Record<Locale, Dictionary> = {
       stations: "محطات",
       eyebrow: "النظام",
     },
+    theSession: {
+      heading: "السيركت بيمشي إزاي",
+      body: "تسع محطات، تلاتين دقيقة، لفّة واحدة من الأول للآخر — ومدرب معاك في كل راوند.",
+      items: [
+        {
+          title: "تلاتين دقيقة",
+          body: "لفّة كاملة على المحطات التسعة، من أول محطة لآخر واحدة.",
+        },
+        {
+          title: "تسع محطات بالترتيب",
+          body: "بتتنقل من محطة للي بعدها بالترتيب — من الإحماء لحد البطن.",
+        },
+        {
+          title: "ضرب وقوة مع بعض",
+          body: "شكارة تقيلة، بير باج، كيك بوكسينج و MMA جنب القوة والكوردينيشن والسبيد بول والبطن.",
+        },
+        {
+          title: "أي مستوى يقدر يبدأ",
+          body: "مش لازم تكون محترف، ومش لازم تكون لعبت بوكس قبل كده — المدرب ماشي معاك من أول راوند.",
+        },
+      ],
+    },
     schedule: {
       heading: "المواعيد والكلاسات",
       sub: "السيركت شغال بمواعيد فتح مفتوحة — مفيش حجز ومفيش معاد ثابت للبداية. الكلاسات بمدرب ليها معاد محدد.",
@@ -460,22 +477,6 @@ export const dictionaries: Record<Locale, Dictionary> = {
       seeAll: "شوف كل البرامج",
       pageTitle: "البرامج",
       pageDescription: "بوكسينج، كيك بوكسينج، MMA، كينبو، قوة، وكارديو في 9th Round.",
-    },
-    packages: {
-      heading: "الباقات",
-      sub: "اختار المدة اللي تناسبك. FIGHTER بيديك الكلاسات كمان.",
-      duration: "المدة",
-      fitPro: "FIT PRO",
-      fitProSub: "سيركت",
-      fighter: "FIGHTER",
-      fighterSub: "سيركت + كلاسات",
-      mostPopular: "الأكتر طلبًا",
-      month: "شهر",
-      months3: "3 شهور",
-      months6: "6 شهور",
-      egp: "ج.م",
-      tbc: "قريبًا",
-      cta: "اسأل عن الباقات",
     },
     coaches: {
       heading: "المدربين",
