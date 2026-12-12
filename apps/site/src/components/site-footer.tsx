@@ -30,6 +30,7 @@ export function SiteFooter() {
             alt="9th Round — Kenpo & Fitness"
             width={1030}
             height={340}
+            sizes="150px"
             className="h-12 w-auto"
           />
           <p className="mt-3 text-sm text-grey">{dict.footer.tagline}</p>

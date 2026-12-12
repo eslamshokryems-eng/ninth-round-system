@@ -2,10 +2,9 @@
 
 import { usePathname } from "next/navigation";
 import { Container } from "../../src/components/container";
-import { ExternalCta, PrimaryCta } from "../../src/components/cta-buttons";
+import { PrimaryCta } from "../../src/components/cta-buttons";
 import { CONTACT } from "../../src/data/contact";
 import { PhoneList } from "../../src/components/phone-list";
-import { whatsappHref } from "../../src/lib/whatsapp-link";
 import { CIRCUIT_HOURS, FIXED_CLASSES } from "../../src/data/schedule";
 import { useLanguage } from "../../src/i18n/language-provider";
 import { trackSocialClick } from "../../src/lib/analytics";
@@ -19,12 +18,6 @@ export function ContactContent() {
       <h1 className="font-display text-4xl uppercase text-bone sm:text-5xl">{dict.pages.contact.title}</h1>
 
       <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-        <ExternalCta href={whatsappHref(locale, "general")} placement="contact">
-          {dict.location.whatsapp} — {CONTACT.whatsappDisplay}
-        </ExternalCta>
-        <ExternalCta href={CONTACT.callHref} placement="contact">
-          {dict.location.phone} — {CONTACT.phoneDisplay}
-        </ExternalCta>
         <PrimaryCta href="/trial" placement="contact">{dict.trialCta.cta}</PrimaryCta>
       </div>
 

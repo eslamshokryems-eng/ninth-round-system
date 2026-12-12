@@ -31,6 +31,9 @@ export function SiteHeader() {
             width={1030}
             height={340}
             priority
+            // Rendered 36px tall (44px from sm), so ~109-133px wide. Without
+            // this Next has to assume full width and ships the 3840px variant.
+            sizes="140px"
             className="h-9 w-auto sm:h-11"
           />
         </Link>

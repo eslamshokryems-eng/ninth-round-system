@@ -242,7 +242,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       months3: "3 Months",
       months6: "6 Months",
       egp: "EGP",
-      tbc: "TBC",
+      tbc: "Coming soon",
       cta: "Ask About Packages",
     },
     coaches: {
@@ -294,7 +294,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
         description: "About 9th Round — Kenpo & Fitness, founded by Islam Shokry.",
         paragraphs: [
           "9th Round isn't a regular gym. The system here is 9 stations, 30 minutes of work, and a coach with you from the first minute to the last — not a self-guided circuit.",
-          "Boxing, kickboxing, MMA, Kenpo, strength, and cardio — all inside the 9 stations, refreshed monthly.",
+          "Boxing, kickboxing, MMA, Kenpo, strength, and cardio — all under one roof.",
         ],
       },
       classes: {
@@ -526,7 +526,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
         description: "عن 9th Round — Kenpo & Fitness، بقيادة المؤسس إسلام شكري.",
         paragraphs: [
           "9th Round مش صالة تمرين عادية. النظام هنا 9 محطات، 30 دقيقة شغل، ومدرب معاك من أول دقيقة لحد الآخر — مش سيركت لوحدك.",
-          "بوكسينج، كيك بوكسينج، MMA، كينبو، قوة، وكارديو — كل ده جوه محطات الـ9 اللي بتتغير كل شهر.",
+          "بوكسينج، كيك بوكسينج، MMA، كينبو، قوة، وكارديو — كل ده في مكان واحد.",
         ],
       },
       classes: {
