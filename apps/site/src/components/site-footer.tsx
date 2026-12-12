@@ -4,11 +4,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useLanguage } from "../i18n/language-provider";
-import { CONTACT } from "../data/contact";
+import { CONTACT, telHref } from "../data/contact";
+import { whatsappHref } from "../lib/whatsapp-link";
 import { trackPhoneClick, trackSocialClick, trackTrialCtaClick, trackWhatsAppClick } from "../lib/analytics";
 
 export function SiteFooter() {
-  const { dict } = useLanguage();
+  const { dict, locale } = useLanguage();
   const pathname = usePathname();
 
   const navLinks = [
@@ -16,7 +17,6 @@ export function SiteFooter() {
     { href: "/programs", label: dict.nav.programs },
     { href: "/coaches", label: dict.nav.coaches },
     { href: "/classes", label: dict.nav.classes },
-    { href: "/shop", label: dict.nav.shop },
     { href: "/trial", label: dict.nav.bookTrial },
     { href: "/contact", label: dict.nav.contact },
   ];
@@ -30,6 +30,7 @@ export function SiteFooter() {
             alt="9th Round — Kenpo & Fitness"
             width={1030}
             height={340}
+            sizes="150px"
             className="h-12 w-auto"
           />
           <p className="mt-3 text-sm text-grey">{dict.footer.tagline}</p>
@@ -59,7 +60,7 @@ export function SiteFooter() {
           <ul className="mt-3 space-y-2 text-sm text-grey">
             <li>
               <a
-                href={CONTACT.whatsappHref}
+                href={whatsappHref(locale, "general")}
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => trackWhatsAppClick(pathname, "footer")}
@@ -68,11 +69,19 @@ export function SiteFooter() {
                 WhatsApp — {CONTACT.whatsappDisplay}
               </a>
             </li>
-            <li>
-              <a href={CONTACT.callHref} onClick={() => trackPhoneClick(pathname, "footer")} className="hover:text-bone">
-                {CONTACT.phoneDisplay}
-              </a>
-            </li>
+            {/* The other three club lines. Call only — WhatsApp is the
+                primary number above and nowhere else. */}
+            {CONTACT.phones.filter((p) => !p.hasWhatsApp).map((p) => (
+              <li key={p.digits}>
+                <a
+                  href={telHref(p)}
+                  onClick={() => trackPhoneClick(pathname, "footer")}
+                  className="hover:text-bone"
+                >
+                  <span dir="ltr">{p.display}</span>
+                </a>
+              </li>
+            ))}
             <li>
               <a
                 href={CONTACT.instagramHref}

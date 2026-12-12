@@ -1,4 +1,8 @@
 /**
+ * NOT RENDERED. Hidden from the public site for now - see
+ * src/components/packages-table.tsx. Kept so prices can be restored without
+ * re-entering them; nothing here was deleted.
+ *
  * FIT PRO pricing was left blank in every duration in the brand brief —
  * not invented here, rendered as TBC until confirmed. FIGHTER prices are
  * exactly as given.

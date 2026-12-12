@@ -23,33 +23,31 @@ export interface Dictionary {
   why: {
     heading: string;
     body: string;
+    pillars: { title: string; body: string }[];
   };
   howItWorks: {
     heading: string;
     body: string;
     stations: string;
+    eyebrow: string;
+  };
+  theSession: {
+    heading: string;
+    body: string;
+    items: { title: string; body: string }[];
+  };
+  schedule: {
+    heading: string;
+    sub: string;
+    circuitLabel: string;
+    classesLabel: string;
+    seeAll: string;
   };
   programs: {
     heading: string;
     seeAll: string;
     pageTitle: string;
     pageDescription: string;
-  };
-  packages: {
-    heading: string;
-    sub: string;
-    duration: string;
-    fitPro: string;
-    fitProSub: string;
-    fighter: string;
-    fighterSub: string;
-    mostPopular: string;
-    month: string;
-    months3: string;
-    months6: string;
-    egp: string;
-    tbc: string;
-    cta: string;
   };
   coaches: {
     heading: string;
@@ -87,10 +85,22 @@ export interface Dictionary {
     imageAlt: string;
   };
   pages: {
-    about: { title: string; description: string };
-    classes: { title: string; description: string; scheduleHeading: string; openHours: string; openHoursValue: string; classesHeading: string; classesValue: string };
-    contact: { title: string; description: string };
-    trial: { title: string; description: string; formName: string; formPhone: string; formProgram: string; formDate: string; formTime: string; formNotes: string; formSubmit: string };
+    about: { title: string; description: string; paragraphs: string[] };
+    classes: {
+      title: string;
+      description: string;
+      scheduleHeading: string;
+      openHours: string;
+      openHoursValue: string;
+      classesHeading: string;
+      classesValue: string;
+      confirmNote: string;
+      whatsappCta: string;
+    };
+    contact: { title: string; description: string; social: string; hoursHeading: string };
+    trial: { title: string; description: string; formName: string; formPhone: string; formProgram: string; formDate: string; formTime: string; formNotes: string; formSubmit: string; successTitle: string; successBody: string;
+      successWhatsapp: string; sending: string; errorInvalid: string; errorFailed: string;
+      errorBot: string; draftNotice: string; draftClear: string };
   };
   shop: {
     pageTitle: string;
@@ -174,33 +184,61 @@ export const dictionaries: Record<Locale, Dictionary> = {
     why: {
       heading: "You don't have to be a pro.",
       body: "You don't have to be a pro. You don't need to have boxed before. 9 stations, 30 minutes, a coach from minute one. We're with you from the start. You're here to learn, not to get hit.",
+      pillars: [
+        {
+          title: "No experience needed",
+          body: "You don't have to be a pro. You don't need to have boxed before.",
+        },
+        {
+          title: "A coach every round",
+          body: "9 stations, 30 minutes, a coach with you from minute one — not a self-guided circuit.",
+        },
+        {
+          title: "You're here to learn",
+          body: "We're with you from the start. You're here to learn, not to get hit.",
+        },
+      ],
     },
     howItWorks: {
       heading: "How It Works",
       body: "9 stations, 30 minutes of work — 45 with warm-up and cool-down. Boxing, kickboxing, MMA, Kenpo, strength, and cardio. A coach walks every round with you — this isn't a self-guided circuit.",
       stations: "STATIONS",
+      eyebrow: "The format",
+    },
+    theSession: {
+      heading: "How The Circuit Works",
+      body: "Nine stations, thirty minutes, one pass from start to finish — with a coach at every round.",
+      items: [
+        {
+          title: "Thirty Minutes",
+          body: "One full pass through all nine stations, start to finish.",
+        },
+        {
+          title: "Nine Stations, In Order",
+          body: "You move from one station to the next in sequence — warm-up through to core.",
+        },
+        {
+          title: "Strike And Strength Together",
+          body: "Heavy bag, bear bag, kickboxing and MMA rounds sit alongside strength, coordination, speed ball and core work.",
+        },
+        {
+          title: "Any Starting Point",
+          body: "You don't have to be a pro, and you don't need to have boxed before — a coach takes you through your first round.",
+        },
+      ],
+    },
+    schedule: {
+      heading: "Hours & Classes",
+      sub: "The circuit runs on open hours — no booking, no fixed start. Coached classes run at a set time.",
+      circuitLabel: "The circuit",
+      classesLabel: "Coached classes",
+      seeAll: "See full schedule",
     },
     programs: {
       heading: "Programs",
       seeAll: "See all programs",
       pageTitle: "Programs",
       pageDescription: "Boxing, kickboxing, MMA, Kenpo, strength, and cardio at 9th Round.",
-    },
-    packages: {
-      heading: "Packages",
-      sub: "Pick your duration. FIGHTER gets you into the classes too.",
-      duration: "Duration",
-      fitPro: "FIT PRO",
-      fitProSub: "Circuit",
-      fighter: "FIGHTER",
-      fighterSub: "Circuit + Classes",
-      mostPopular: "Most Popular",
-      month: "1 Month",
-      months3: "3 Months",
-      months6: "6 Months",
-      egp: "EGP",
-      tbc: "TBC",
-      cta: "Ask About Packages",
     },
     coaches: {
       heading: "Coaches",
@@ -249,6 +287,10 @@ export const dictionaries: Record<Locale, Dictionary> = {
       about: {
         title: "About",
         description: "About 9th Round — Kenpo & Fitness, founded by Islam Shokry.",
+        paragraphs: [
+          "9th Round isn't a regular gym. The system here is 9 stations, 30 minutes of work, and a coach with you from the first minute to the last — not a self-guided circuit.",
+          "Boxing, kickboxing, MMA, Kenpo, strength, and cardio — all under one roof.",
+        ],
       },
       classes: {
         title: "Classes",
@@ -258,10 +300,15 @@ export const dictionaries: Record<Locale, Dictionary> = {
         openHoursValue: "Daily, 12:00 PM – 11:00 PM. No fixed times — walk in whenever suits you.",
         classesHeading: "MMA / Kickboxing Classes",
         classesValue: "Sunday & Tuesday, 9:00 PM",
+        confirmNote:
+          "Class times can shift around holidays and events — message us to confirm this week before you travel.",
+        whatsappCta: "Ask about this week",
       },
       contact: {
         title: "Contact",
         description: "Contact 9th Round — Kenpo & Fitness.",
+        social: "Social",
+        hoursHeading: "Opening Hours",
       },
       trial: {
         title: "Book a Free Trial",
@@ -273,6 +320,16 @@ export const dictionaries: Record<Locale, Dictionary> = {
         formTime: "Preferred time",
         formNotes: "Notes (optional)",
         formSubmit: "Request My Free Trial",
+        successTitle: "Got it",
+        successBody:
+          "This form isn't wired to live booking yet — message us on WhatsApp and we'll confirm.",
+        successWhatsapp: "Want a faster confirmation? Message us on WhatsApp",
+        sending: "Sending...",
+        errorInvalid: "Please check your name and Egyptian mobile number and try again.",
+        errorFailed: "Something went wrong and your request wasn't saved. Message us on WhatsApp and we'll book you in.",
+        errorBot: "We couldn't verify this request. Message us on WhatsApp and we'll book you in.",
+        draftNotice: "We kept what you had typed.",
+        draftClear: "Clear",
       },
     },
     shop: {
@@ -365,33 +422,61 @@ export const dictionaries: Record<Locale, Dictionary> = {
     why: {
       heading: "مش لازم تكون محترف.",
       body: "مش لازم تكون محترف. مش لازم تكون لعبت بوكس قبل كده. 9 محطات، 30 دقيقة، مدرب من أول دقيقة. إحنا معاك من البداية. إنت جاي تتعلم، مش تتضرب.",
+      pillars: [
+        {
+          title: "مش لازم خبرة",
+          body: "مش لازم تكون محترف. مش لازم تكون لعبت بوكس قبل كده.",
+        },
+        {
+          title: "مدرب في كل راوند",
+          body: "9 محطات، 30 دقيقة، مدرب معاك من أول دقيقة — مش سيركت لوحدك.",
+        },
+        {
+          title: "إنت جاي تتعلم",
+          body: "إحنا معاك من البداية. إنت جاي تتعلم، مش تتضرب.",
+        },
+      ],
     },
     howItWorks: {
       heading: "إزاي بتشتغل",
       body: "9 محطات، 30 دقيقة شغل — 45 دقيقة بالإحماء والتهدئة. بوكسينج، كيك بوكسينج، MMA، كينبو، قوة، وكارديو. مدرب معاك في كل راوند — مش سيركت لوحدك.",
       stations: "محطات",
+      eyebrow: "النظام",
+    },
+    theSession: {
+      heading: "السيركت بيمشي إزاي",
+      body: "تسع محطات، تلاتين دقيقة، لفّة واحدة من الأول للآخر — ومدرب معاك في كل راوند.",
+      items: [
+        {
+          title: "تلاتين دقيقة",
+          body: "لفّة كاملة على المحطات التسعة، من أول محطة لآخر واحدة.",
+        },
+        {
+          title: "تسع محطات بالترتيب",
+          body: "بتتنقل من محطة للي بعدها بالترتيب — من الإحماء لحد البطن.",
+        },
+        {
+          title: "ضرب وقوة مع بعض",
+          body: "شكارة تقيلة، بير باج، كيك بوكسينج و MMA جنب القوة والكوردينيشن والسبيد بول والبطن.",
+        },
+        {
+          title: "أي مستوى يقدر يبدأ",
+          body: "مش لازم تكون محترف، ومش لازم تكون لعبت بوكس قبل كده — المدرب ماشي معاك من أول راوند.",
+        },
+      ],
+    },
+    schedule: {
+      heading: "المواعيد والكلاسات",
+      sub: "السيركت شغال بمواعيد فتح مفتوحة — مفيش حجز ومفيش معاد ثابت للبداية. الكلاسات بمدرب ليها معاد محدد.",
+      circuitLabel: "السيركت",
+      classesLabel: "كلاسات بمدرب",
+      seeAll: "شوف كل المواعيد",
     },
     programs: {
       heading: "البرامج",
       seeAll: "شوف كل البرامج",
       pageTitle: "البرامج",
       pageDescription: "بوكسينج، كيك بوكسينج، MMA، كينبو، قوة، وكارديو في 9th Round.",
-    },
-    packages: {
-      heading: "الباقات",
-      sub: "اختار المدة اللي تناسبك. FIGHTER بيديك الكلاسات كمان.",
-      duration: "المدة",
-      fitPro: "FIT PRO",
-      fitProSub: "سيركت",
-      fighter: "FIGHTER",
-      fighterSub: "سيركت + كلاسات",
-      mostPopular: "الأكتر طلبًا",
-      month: "شهر",
-      months3: "3 شهور",
-      months6: "6 شهور",
-      egp: "ج.م",
-      tbc: "قريبًا",
-      cta: "اسأل عن الباقات",
     },
     coaches: {
       heading: "المدربين",
@@ -440,6 +525,10 @@ export const dictionaries: Record<Locale, Dictionary> = {
       about: {
         title: "عن الجيم",
         description: "عن 9th Round — Kenpo & Fitness، بقيادة المؤسس إسلام شكري.",
+        paragraphs: [
+          "9th Round مش صالة تمرين عادية. النظام هنا 9 محطات، 30 دقيقة شغل، ومدرب معاك من أول دقيقة لحد الآخر — مش سيركت لوحدك.",
+          "بوكسينج، كيك بوكسينج، MMA، كينبو، قوة، وكارديو — كل ده في مكان واحد.",
+        ],
       },
       classes: {
         title: "المواعيد",
@@ -449,10 +538,14 @@ export const dictionaries: Record<Locale, Dictionary> = {
         openHoursValue: "كل يوم، من 12 الضهر لـ 11 بالليل. مفيش مواعيد ثابتة — تعالى في أي وقت يناسبك.",
         classesHeading: "كلاسات MMA / كيك بوكسينج",
         classesValue: "الأحد والثلاثاء، 9 مساءً",
+        confirmNote: "مواعيد الكلاسات ممكن تتغير في الأعياد والمناسبات — كلمنا نتأكدلك من مواعيد الأسبوع قبل ما تيجي.",
+        whatsappCta: "اسأل عن مواعيد الأسبوع",
       },
       contact: {
         title: "تواصل",
         description: "تواصل مع 9th Round — Kenpo & Fitness.",
+        social: "سوشيال",
+        hoursHeading: "مواعيد الفتح",
       },
       trial: {
         title: "احجز حصة تجريبية مجانية",
@@ -464,6 +557,15 @@ export const dictionaries: Record<Locale, Dictionary> = {
         formTime: "الوقت المفضل",
         formNotes: "ملاحظات (اختياري)",
         formSubmit: "اطلب حصتي المجانية",
+        successTitle: "تمام",
+        successBody: "الفورم ده لسه مش متوصل بنظام الحجز مباشرة — كلمنا على الواتساب وهنأكد معاك.",
+        successWhatsapp: "عايز تسرّع التأكيد؟ كلمنا على الواتساب",
+        sending: "جاري الإرسال...",
+        errorInvalid: "راجع الاسم ورقم الموبايل المصري وجرّب تاني.",
+        errorFailed: "حصلت مشكلة وطلبك ماتسجلش. كلمنا على الواتساب وهنحجزلك.",
+        errorBot: "مقدرناش نتأكد من الطلب ده. كلمنا على الواتساب وهنحجزلك.",
+        draftNotice: "احتفظنا باللي كتبته.",
+        draftClear: "امسح",
       },
     },
     shop: {

@@ -22,9 +22,78 @@ const CANONICAL_HOST = "9throundegypt.com";
 // just never matches — safe failure, not a broken build.
 const VERCEL_PRODUCTION_HOST = "ninth-round-system-web-site.vercel.app";
 
+/**
+ * Content Security Policy — shipped in REPORT-ONLY mode first.
+ *
+ * Every origin below was derived from this app's own source, not guessed:
+ *
+ *   googletagmanager.com   GTM `gtm.js`, GA4 `gtag/js`, and the
+ *                          <noscript> `ns.html` iframe (GtmNoScript)
+ *   connect.facebook.net   Meta Pixel `fbevents.js`
+ *   *.google-analytics.com
+ *   *.analytics.google.com GA4 measurement beacons
+ *   facebook.com           Meta Pixel beacon + 1x1 tracking image
+ *
+ * `font-src 'self'` is deliberate and sufficient: all four faces (Anton,
+ * Barlow Condensed, Inter, Cairo) come through `next/font/google`, which
+ * downloads them at BUILD time and serves them from /_next/static/media,
+ * so there is no runtime request to fonts.gstatic.com. Verified against
+ * the live site.
+ *
+ * `'unsafe-inline'` in script-src is unavoidable here: all three
+ * analytics initialisers are inline <Script> blocks. The alternative,
+ * per-request nonces, requires middleware and would forfeit static
+ * generation for every page — not a trade worth making on a marketing
+ * site.
+ *
+ * WHY REPORT-ONLY: a GTM container can inject arbitrary third-party tags
+ * at any time, configured in the GTM UI with no code change here. An
+ * enforcing policy would silently break any tag added later. Collect
+ * real violation reports across a full traffic cycle (home, shop,
+ * product, cart -> WhatsApp order, language toggle, every live GTM tag)
+ * BEFORE renaming this header to the enforcing `Content-Security-Policy`.
+ */
+const CONTENT_SECURITY_POLICY = [
+  "default-src 'self'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+  "object-src 'none'",
+  "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://connect.facebook.net",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https://www.google-analytics.com https://www.googletagmanager.com https://www.facebook.com",
+  "font-src 'self'",
+  "connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://connect.facebook.net https://www.facebook.com",
+  "frame-src https://www.googletagmanager.com",
+  "manifest-src 'self'",
+  "upgrade-insecure-requests",
+].join("; ");
+
+/**
+ * These four are enforced immediately — each is inert for this site:
+ * no feature below is used by any page, and nothing embeds the site.
+ *
+ * X-Frame-Options is SAMEORIGIN rather than DENY on purpose. Both block
+ * third-party framing (the actual clickjacking risk) identically, but
+ * SAMEORIGIN leaves same-origin embedding available. CSP's
+ * `frame-ancestors 'none'` above is the stricter rule and is in
+ * report-only, so if nothing turns out to frame the site we can tighten
+ * both together later on evidence instead of assumption.
+ */
+const SECURITY_HEADERS = [
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "X-Frame-Options", value: "SAMEORIGIN" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+  { key: "Content-Security-Policy-Report-Only", value: CONTENT_SECURITY_POLICY },
+];
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  async headers() {
+    return [{ source: "/(.*)", headers: SECURITY_HEADERS }];
+  },
   async redirects() {
     return [
       {
