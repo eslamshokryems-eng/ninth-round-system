@@ -20,9 +20,21 @@
   - Coach Mohamed Abdelhamid (MMA & Kickboxing)
   - Coach Karim El-Badry (Strength & Conditioning)
 
-  Every coach card (homepage preview + `/coaches` page) currently renders an empty grey circle placeholder instead of a photo. Needs explicit confirmation that we have permission to publish each coach's photo, per the brand brief's rule against publishing photos of real people without confirmed permission.
+  Every coach card (homepage preview + `/coaches` page) renders a branded initials monogram (`src/components/coach-avatar.tsx`) instead of a photo. The monogram is a deliberate interim state, not a broken image; setting `photoUrl` on a coach switches that card to the photo with no page edits. Needs explicit confirmation that we have permission to publish each coach's photo, per the brand brief's rule against publishing photos of real people without confirmed permission.
 
   Suggested format once ready: square or portrait crop, at least 800×800px, JPG or WebP.
+
+## Text content still needed
+
+- **Per-station descriptions (9)** — `src/data/stations.ts` carries the nine official station NAMES only. An earlier version also printed a one-line description under each ("Jump rope, movement prep", "Med-ball & combinations", and so on); those came from an unverified source alongside an incorrect station list, and were removed rather than rewritten when 9th Round supplied the official names. The grid reads well as names alone, so this is optional — but if descriptions are wanted, supply one short line per station in both languages and add a `detail` field to `Station`.
+
+- **Two circuit claims awaiting confirmation** — both removed from the site for the same reason, and currently published nowhere:
+  - Cadence: "you move to the next station every three minutes, three short exercises per round with brief rests".
+  - Programming phases: the year moving through "Build, Ignite, Challenge and Master".
+
+  Confirm or discard. If confirmed, both go back into `src/i18n/dictionary.ts` under `howItWorks`.
+
+- ~~Arabic wording check on one station~~ — **settled 2026-12-10.** "Coordination" is "كوردينيشن", chosen for consistency: five of the nine stations are already transliterations (كيك بوكسينج, سبيد بول, بير باج, MMA), so a transliteration matches both the site's voice and how the term is said on the gym floor.
 
 ## Open question, not an image gap
 
