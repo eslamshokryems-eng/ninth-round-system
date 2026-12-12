@@ -1,3 +1,8 @@
+import { FIXED_CLASSES } from "./schedule";
+
+/** The one coached class that runs at a fixed time; see ./schedule.ts. */
+const MMA_CLASS = FIXED_CLASSES.find((c) => c.id === "mma-kickboxing")!;
+
 export interface Program {
   slug: string;
   name: { en: string; ar: string };
@@ -27,7 +32,15 @@ export const PROGRAMS: Program[] = [
   {
     slug: "mma",
     name: { en: "MMA", ar: "MMA" },
-    tagline: { en: "Sunday & Tuesday, 9 PM.", ar: "الأحد والثلاثاء، 9 مساءً." },
+    // Derived, not copied. This line previously hardcoded "Sunday &
+    // Tuesday, 9 PM." - the same fact src/data/schedule.ts owns and that
+    // /classes renders, so a timetable change had to be made in two files
+    // and one would eventually be missed. It also rendered differently
+    // here than on /classes ("9 PM." vs "9:00 PM").
+    tagline: {
+      en: `${MMA_CLASS.days.en}, ${MMA_CLASS.display.en}`,
+      ar: `${MMA_CLASS.days.ar}، ${MMA_CLASS.display.ar}`,
+    },
     description: {
       en: "Striking and ground fundamentals in one class.",
       ar: "أساسيات الضرب والأرضي في كلاس واحد.",

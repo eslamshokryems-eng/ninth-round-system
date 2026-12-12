@@ -1,3 +1,46 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+  /*
+   * Arabic typography.
+   *
+   * Anton (--font-display) and Barlow Condensed (--font-condensed) are
+   * Latin-only: they carry no Arabic glyphs at all. Until now the Arabic
+   * site inherited them anyway, so every Arabic heading silently fell
+   * back to whatever the visitor's OS happened to provide - different on
+   * Windows, macOS, Android and iOS. Cairo was already loaded in
+   * app/layout.tsx for exactly this purpose but was never applied
+   * anywhere, so this wires up an existing decision rather than making a
+   * new one.
+   */
+  html[lang="ar"] body,
+  html[lang="ar"] .font-display,
+  html[lang="ar"] .font-condensed,
+  html[lang="ar"] .font-body {
+    font-family: var(--font-arabic), sans-serif;
+  }
+
+  /*
+   * Never letter-space Arabic. The script is cursive, so tracking breaks
+   * the joins between letters and words read as loose glyphs. The design
+   * leans on wide tracking for Latin eyebrows and kickers
+   * (tracking-[0.3em] and friends), so it is neutralised here rather
+   * than removed - the same components serve both locales.
+   */
+  html[lang="ar"] [class*="tracking-"] {
+    letter-spacing: normal;
+  }
+
+  /*
+   * Visible keyboard focus. The design had no focus style at all, which
+   * made the header nav, language toggle and trial form impossible to
+   * follow when tabbing. Scoped to :focus-visible so pointer users never
+   * see a ring on click.
+   */
+  :focus-visible {
+    outline: 2px solid #c1121f;
+    outline-offset: 2px;
+  }
+}

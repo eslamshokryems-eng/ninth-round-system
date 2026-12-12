@@ -1,9 +1,13 @@
 import type { MetadataRoute } from "next";
-import { PRODUCTS } from "../src/data/products";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3001";
 
-const ROUTES = ["", "/about", "/programs", "/coaches", "/classes", "/trial", "/contact", "/shop"];
+// /shop and its product pages are deliberately absent: the catalogue is
+// still sample data, so it is hidden from navigation and marked noindex
+// until real products exist. The routes themselves still resolve, so no
+// existing link breaks. Re-add "/shop" and the product loop below to
+// bring it back.
+const ROUTES = ["", "/about", "/programs", "/coaches", "/classes", "/trial", "/contact"];
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const pages = ROUTES.map((route) => ({
@@ -13,12 +17,5 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: route === "" ? 1 : 0.7,
   }));
 
-  const products = PRODUCTS.map((product) => ({
-    url: `${SITE_URL}/shop/${product.slug}`,
-    lastModified: new Date(),
-    changeFrequency: "monthly" as const,
-    priority: 0.5,
-  }));
-
-  return [...pages, ...products];
+  return pages;
 }

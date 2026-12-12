@@ -18,7 +18,6 @@ export function SiteHeader() {
     { href: "/programs", label: dict.nav.programs },
     { href: "/coaches", label: dict.nav.coaches },
     { href: "/classes", label: dict.nav.classes },
-    { href: "/shop", label: dict.nav.shop },
     { href: "/contact", label: dict.nav.contact },
   ];
 
@@ -32,6 +31,9 @@ export function SiteHeader() {
             width={1030}
             height={340}
             priority
+            // Rendered 36px tall (44px from sm), so ~109-133px wide. Without
+            // this Next has to assume full width and ships the 3840px variant.
+            sizes="140px"
             className="h-9 w-auto sm:h-11"
           />
         </Link>

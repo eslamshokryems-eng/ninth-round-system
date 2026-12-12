@@ -18,12 +18,15 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return {
     title: product.name.en,
     description: product.description.en,
-    alternates: { canonical: url },
+    alternates: { canonical: `/shop/${product.slug}` },
+    // Sample product data - noindex until the real catalogue lands.
+    robots: { index: false, follow: false },
     openGraph: {
       title: `${product.name.en} | 9th Round Shop`,
       description: product.description.en,
       url,
       type: "website",
+      images: ["/opengraph-image"],
     },
   };
 }
