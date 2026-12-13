@@ -10,7 +10,17 @@ import { HomeContent } from "./home-content";
  * about what renders.
  */
 export const metadata: Metadata = {
+  title: { absolute: "Boxing & Kickboxing Gym in New Cairo | 9th Round" },
+  description: "Boxing, kickboxing and MMA at 9th Round in Highland Park, Fifth Settlement, New Cairo. Nine stations, thirty minutes, a coach every round. First session free.",
   alternates: { canonical: "/" },
+  openGraph: {
+    title: "Boxing & Kickboxing Gym in New Cairo | 9th Round",
+    description: "Boxing, kickboxing and MMA at 9th Round in Highland Park, Fifth Settlement, New Cairo. Nine stations, thirty minutes, a coach every round. First session free.",
+    type: "website",
+    url: "/",
+    locale: "en_US",
+    images: ["/opengraph-image"],
+  },
 };
 
 export default function HomePage() {
