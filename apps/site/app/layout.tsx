@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { buildStructuredData } from "../src/lib/structured-data";
 import type { ReactNode } from "react";
 import { Suspense } from "react";
 import { Anton, Barlow_Condensed, Inter, Cairo } from "next/font/google";
@@ -33,6 +34,9 @@ export const metadata: Metadata = {
     title: SITE_NAME,
     description: DEFAULT_DESCRIPTION,
     url: SITE_URL,
+    // The server renders English only; this becomes per-locale when the
+    // /ar and /en routes land.
+    locale: "en_US",
   },
   twitter: {
     card: "summary_large_image",
@@ -52,6 +56,18 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={`${anton.variable} ${barlowCondensed.variable} ${inter.variable} ${cairo.variable}`}>
       <body className="flex min-h-screen flex-col bg-black font-body text-bone antialiased">
+        {/*
+         * Organization + WebSite + ExerciseGym, emitted once for the whole
+         * site. Rendered server-side so crawlers get it without running any
+         * JavaScript. See src/lib/structured-data.ts for what is included
+         * and, just as important, what is deliberately left out.
+         */}
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(buildStructuredData(SITE_URL)).replace(/</g, String.fromCharCode(92) + "u003c"),
+          }}
+        />
         <AnalyticsScripts />
         <GtmNoScript />
         <Suspense fallback={null}>
