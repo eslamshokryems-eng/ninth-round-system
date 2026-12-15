@@ -62,8 +62,8 @@ Prepared ahead of the first submission, not discovered during it:
 ### 8.4.1 Public Website (apps/site)
 
 - A **fully separate Vercel project** (`ninth-round-system-web-site`), Root Directory `apps/site`, deliberately isolated from `apps/web` — different Next.js major version, own `node_modules` resolution (see `apps/site/scripts/localize-next.mjs`), zero shared runtime. See `apps/site/vercel.json` for its pinned build command.
-- Production domain: **`9throundegypt.com`** (apex) with **`www.9throundegypt.com`** redirecting to it — the apex is canonical, `www` is the redirect target's alias, not the other way around.
-- `NEXT_PUBLIC_SITE_URL=https://9throundegypt.com` set in this Vercel project's production environment variables. No Supabase variables — this app has no backend dependency.
+- Production domain: **`www.9throundegypt.com`** (canonical) with the apex **`9throundegypt.com`** redirecting to it with an **HTTP 308**, configured at the Vercel project-domain level (`redirect: www.9throundegypt.com`, `redirectStatusCode: 308`) — `www` is canonical and the apex is the redirect source, not the other way around.
+- `NEXT_PUBLIC_SITE_URL=https://www.9throundegypt.com` set in this Vercel project's production environment variables. It must match the canonical host, because every canonical tag, the `sitemap.xml` entries and the JSON-LD `@id` values are built from it. No Supabase variables — this app has no backend dependency.
 
 ## 8.5 Database Migrations
 
