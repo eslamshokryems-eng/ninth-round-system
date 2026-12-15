@@ -20,7 +20,7 @@ const CANONICAL_HOST = "9throundegypt.com";
 // preview URLs and defeat the point of previewing a PR before it's live.
 // If this string is ever wrong (e.g. the project gets renamed), the rule
 // just never matches — safe failure, not a broken build.
-const VERCEL_PRODUCTION_HOST = "ninth-round-system-web-t32n.vercel.app";
+const VERCEL_PRODUCTION_HOST = "ninth-round-system-web-t32n\\.vercel\\.app";
 
 /**
  * Content Security Policy — shipped in REPORT-ONLY mode first.
