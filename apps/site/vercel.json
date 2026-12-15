@@ -1,5 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
-  "buildCommand": "pnpm run build"
+  "buildCommand": "pnpm run build",
+  "git": {
+    "deploymentEnabled": {
+      "claude/challenges-on-live": false
+    }
+  }
 }
