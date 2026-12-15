@@ -18,6 +18,16 @@
 > lead-assignment guard) and nothing else. Tested: after rollback every public function, grant and RLS policy equals a
 > database built without the Challenges migrations.
 >
+> **Member security review (2026-12-15), step 2 of the agreed rollout.** New migration
+> `20261216000016_challenges_least_privilege` takes `anon` off every Challenges table, view and RPC and leaves
+> `authenticated` with SELECT only on tables/views (all writes already go through guarded SECURITY DEFINER RPCs).
+> New suite `supabase/tests/member_privacy/run.sh` (34 checks): a member sees only their own participation, results,
+> points and reviews, no other profile, gym record, membership or payment; the leaderboards show display name,
+> result, rank and points only; every direct write and every staff RPC is refused; anon reaches nothing; coach and
+> manager paths still work. Before the new migration no data could leak or change either (RLS and the RPC guards held),
+> but anon could still query the views and call the RPCs, and table write grants were open; the migration closes that
+> second layer, in line with R1c.
+>
 > Local checks on the ported branch (2026-12-15, local PostgreSQL 16 with the Supabase shim): all migrations
 > apply in order; Challenges harness 282/282, identity 23/23 (now applies R1 first), audit-log permissions 31/31,
 > device verification 70/70; acceptance test 59 confirmations. Reception/Sales before/after is now IDENTICAL
