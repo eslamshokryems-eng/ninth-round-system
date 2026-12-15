@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import type { LeadFollowup } from "@9thround/sales";
@@ -11,6 +11,7 @@ import { Button } from "../../../../src/components/ui/button";
 import { Card } from "../../../../src/components/ui/card";
 import { SALES_ROLES } from "../../../../src/lib/staff-roles";
 import { formatDateTime } from "../../../../src/lib/dates";
+import { InteractionForm } from "../../../../src/components/sales/interaction-form";
 
 type Tab = "today" | "overdue";
 
@@ -23,6 +24,8 @@ export default function FollowupsPage() {
   const [followups, setFollowups] = useState<LeadFollowup[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [completingId, setCompletingId] = useState<string | null>(null);
+  const [doneMessage, setDoneMessage] = useState<string | null>(null);
 
   const load = useCallback(async (activeTab: Tab) => {
     setIsLoading(true);
@@ -41,8 +44,11 @@ export default function FollowupsPage() {
     void load(tab);
   }, [tab, load]);
 
-  async function handleComplete(followupId: string) {
-    await getSalesModule().completeFollowup.execute({ followupId, note: null });
+  // "Complete" no longer closes a follow-up on its own: it opens the Record-contact form, which requires a result
+  // and closes the follow-up with that result (log_lead_interaction) in one step.
+  function handleCompleted(message: string) {
+    setCompletingId(null);
+    setDoneMessage(message);
     void load(tab);
   }
 
@@ -69,6 +75,8 @@ export default function FollowupsPage() {
         </Button>
       </div>
 
+      {doneMessage ? <p className="text-sm text-success" role="status">{doneMessage}</p> : null}
+
       {isLoading ? (
         <p className="text-muted">Loading…</p>
       ) : errorMessage ? (
@@ -89,7 +97,8 @@ export default function FollowupsPage() {
             </thead>
             <tbody>
               {followups.map((followup) => (
-                <tr key={followup.followupId} className="border-t border-line">
+                <Fragment key={followup.followupId}>
+                <tr className="border-t border-line">
                   <td className="px-4 py-3">
                     <Link href={`/sales/leads/${followup.leadId}`} className="font-medium text-ink hover:text-brand">
                       {followup.leadFullName}
@@ -99,11 +108,29 @@ export default function FollowupsPage() {
                   <td className={`px-4 py-3 ${tab === "overdue" ? "text-danger" : "text-muted"}`}>{formatDateTime(followup.dueAt)}</td>
                   <td className="px-4 py-3 text-muted">{followup.note ?? "—"}</td>
                   <td className="px-4 py-3">
-                    <button type="button" onClick={() => void handleComplete(followup.followupId)} className="text-xs font-medium text-brand hover:text-brand-hover">
+                    <button
+                      type="button"
+                      onClick={() => { setDoneMessage(null); setCompletingId(completingId === followup.followupId ? null : followup.followupId); }}
+                      className="text-xs font-medium text-brand hover:text-brand-hover"
+                    >
                       Complete
                     </button>
                   </td>
                 </tr>
+                {completingId === followup.followupId ? (
+                  <tr className="border-t border-line">
+                    <td colSpan={5} className="px-4 py-3">
+                      <InteractionForm
+                        leadId={followup.leadId}
+                        leadName={followup.leadFullName}
+                        completingFollowup
+                        onDone={handleCompleted}
+                        onCancel={() => setCompletingId(null)}
+                      />
+                    </td>
+                  </tr>
+                ) : null}
+                </Fragment>
               ))}
             </tbody>
           </table>
