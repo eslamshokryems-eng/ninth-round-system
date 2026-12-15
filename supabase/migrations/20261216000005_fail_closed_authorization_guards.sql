@@ -142,42 +142,17 @@ as $$
 $$;
 
 -- ---------------------------------------------------------------------------
--- protect_privileged_profile_columns() — adds is_active to the protected
--- set, which is what made self-reactivation possible.
+-- protect_privileged_profile_columns() — intentionally NOT redefined here.
 --
--- The comment at 20260815000002:91-94 claimed this trigger "already
--- covers is_active too, since it's evaluated on every UPDATE regardless
--- of which columns changed". It does fire on every UPDATE, but it only
--- ever BLOCKED the three columns named in its condition, and is_active
--- was not one of them. It is now.
---
--- The guard itself needs no `auth.uid() is null` carve-out: is_admin()
--- above now returns true for service_role, which is what keeps
--- /api/staff/create-account (service-role UPDATE of role + branch_id +
--- employee_code) and /api/staff/set-active-status (service-role UPDATE
--- of is_active) working. Both were verified to depend on the previous
--- NULL-open behaviour, so without that explicit recognition this change
--- would have broken staff account creation and staff activation.
+-- This migration originally replaced the trigger with a version that let
+-- any admin (branch_manager included) change role / branch / employee code /
+-- is_active. Production has since applied the stricter
+-- 20261210133458_profiles_authorization_hardening (R1): nobody changes their
+-- own privileged columns, a branch manager only manages non-admin staff of
+-- their own branch, and trusted service-role writes are recognised inside the
+-- trigger itself. Replacing it here would re-open the escalation R1 closed,
+-- so the R1 trigger is kept as is. (Ported 2026-12-15.)
 -- ---------------------------------------------------------------------------
-
-create or replace function protect_privileged_profile_columns()
-returns trigger
-language plpgsql
-security definer
-set search_path = ''
-as $$
-begin
-  if (
-    new.role is distinct from old.role
-    or new.branch_id is distinct from old.branch_id
-    or new.employee_code is distinct from old.employee_code
-    or new.is_active is distinct from old.is_active
-  ) and not public.is_admin() then
-    raise exception 'Only a branch manager or super admin can change role, branch, employee code, or active status.';
-  end if;
-  return new;
-end;
-$$;
 
 -- ---------------------------------------------------------------------------
 -- prepare_staff_deletion() — defence in depth.

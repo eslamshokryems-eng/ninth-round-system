@@ -102,6 +102,10 @@ echo "=== Applying PRE-FIX schema (verbatim historical definitions) ==="
 run_psql "$SCRATCH_DB" "$HARNESS_DIR/00_schema.sql" "$LOG_DIR/00_schema.log"
 has_sql_error "$LOG_DIR/00_schema.log" && { echo "  FAIL: 00_schema.sql did not apply cleanly — see $LOG_DIR/00_schema.log"; FAIL=$((FAIL+1)); } || { echo "  PASS: pre-fix schema applied cleanly"; PASS=$((PASS+1)); }
 
+echo "=== Applying production's R1 profiles hardening (unmodified, by relative path) ==="
+run_psql "$SCRATCH_DB" "$MIGRATIONS_DIR/20261210133458_profiles_authorization_hardening.sql" "$LOG_DIR/00b_r1.log"
+has_sql_error "$LOG_DIR/00b_r1.log" && { echo "  FAIL: R1 did not apply cleanly — see $LOG_DIR/00b_r1.log"; FAIL=$((FAIL+1)); } || { echo "  PASS: R1 applied cleanly"; PASS=$((PASS+1)); }
+
 echo "=== Applying the REAL fix migration (unmodified, by relative path) ==="
 run_psql "$SCRATCH_DB" "$MIGRATIONS_DIR/20261216000005_fail_closed_authorization_guards.sql" "$LOG_DIR/01_fix.log"
 has_sql_error "$LOG_DIR/01_fix.log" && { echo "  FAIL: fix migration did not apply cleanly — see $LOG_DIR/01_fix.log"; FAIL=$((FAIL+1)); } || { echo "  PASS: fix migration applied cleanly"; PASS=$((PASS+1)); }

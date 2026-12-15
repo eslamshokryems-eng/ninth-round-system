@@ -149,6 +149,24 @@ as $$
     );
 $$;
 
+-- source: 20260917000002_performance_targets.sql:68-82 (needed by production's R1,
+-- 20261210133458_profiles_authorization_hardening, which run.sh applies next)
+create or replace function is_branch_admin(target_branch_id uuid)
+returns boolean
+language sql stable security definer
+set search_path = ''
+as $$
+  select
+    public.is_super_admin()
+    or exists (
+      select 1 from public.profiles p
+      where p.id = auth.uid()
+        and p.branch_id = target_branch_id
+        and p.is_active
+        and p.role = 'branch_manager'
+    );
+$$;
+
 -- source: 20260815000001_audit_log.sql:125-147ish — the generic logger the
 -- profile trigger calls. Trimmed to the insert these tests observe.
 create or replace function log_audit_event(

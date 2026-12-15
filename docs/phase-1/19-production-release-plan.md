@@ -6,24 +6,23 @@
 > Sales, Reminders and Expenses migrations production already has. Everything below that names the old
 > `202611xx` numbers refers to these renumbered files.
 >
-> **New blocker found on 2026-12-15, must be cleared before Gate B:** production has three migrations that are
-> in no branch of this repo: `20261210133458_profiles_authorization_hardening`,
-> `20261210152640_null_safe_admin_authorization`, `20261210171912_restrict_anon_function_grants`. By their names
-> they touch the same shared helpers and grants that Challenges redefines (`is_admin`, `is_super_admin`,
-> `is_branch_staff`, `protect_privileged_profile_columns`, `log_audit_event(_as)` grants in
-> `20261216000005`, `…09`, `…11`, `…14`). Applying Challenges as written would replace whatever those
-> Dec 10 changes did. Before any rehearsal: export the three migrations' SQL from production's migration
-> history into `supabase/migrations/`, diff each shared function against the Challenges version, and keep the
-> stricter behaviour of both in the Challenges files.
+> **Production's 2026-12-10 hardening is now in the repo** (added 2026-12-15 from production's migration history,
+> checksums of all three match production exactly): `20261210133458_profiles_authorization_hardening` (R1),
+> `20261210152640_null_safe_admin_authorization` (R1b), `20261210171912_restrict_anon_function_grants` (R1c).
+> Reconciled with Challenges: `20261216000005` no longer redefines `protect_privileged_profile_columns()` (its old
+> version would have re-opened the branch-manager escalation R1 closed). `is_admin()`/`is_super_admin()` keep R1b's
+> NULL-safety and add the explicit service-role clause and pinned search_path. The audit-log and
+> `prepare_staff_deletion` grants set by Challenges are the same as R1b/R1c, so they change nothing on production.
 >
-> **The rollback script is stale.** `supabase/rollback/challenges_shared_functions_rollback.sql` restores the
-> production definitions as of 2026-11-11. Running it now would also undo the Dec 10 hardening. Regenerate it
-> from production's current definitions before the release window.
+> **Rollback script rewritten** to restore production's current definitions (R1b helpers, `is_branch_staff`, the
+> lead-assignment guard) and nothing else. Tested: after rollback every public function, grant and RLS policy equals a
+> database built without the Challenges migrations.
 >
 > Local checks on the ported branch (2026-12-15, local PostgreSQL 16 with the Supabase shim): all migrations
-> apply in order; Challenges harness 282/282, identity 22/22, audit-log permissions 31/31, device verification
-> 70/70; acceptance test 59 confirmations; Reception/Sales before/after shows the same 11 intended differences
-> as doc 18. The regression scenario does not cover the newer Sales Workspace, Reminders or Expenses flows.
+> apply in order; Challenges harness 282/282, identity 23/23 (now applies R1 first), audit-log permissions 31/31,
+> device verification 70/70; acceptance test 59 confirmations. Reception/Sales before/after is now IDENTICAL
+> (69/69): the fixes that doc 18 listed as differences are already in production through R1/R1b/R1c. The regression
+> scenario does not cover the newer Sales Workspace, Reminders or Expenses flows.
 
 Status: **plan only. Nothing in this document has been applied to production.**
 Evidence date: 2026-11-11. Everything under "Findings" was gathered with read-only calls
