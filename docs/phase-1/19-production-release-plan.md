@@ -1,5 +1,30 @@
 # Challenges — production release plan (NOT executed)
 
+> **Update 2026-12-15 — ported onto the live branch.** Branch `claude/challenges-on-live` puts the Challenges
+> work on top of `ui/phase-1-design-system` (the branch production deploys from since late November). The
+> Challenges migrations are renumbered `20261216000001`–`20261216000015`, same order, so they run after the
+> Sales, Reminders and Expenses migrations production already has. Everything below that names the old
+> `202611xx` numbers refers to these renumbered files.
+>
+> **New blocker found on 2026-12-15, must be cleared before Gate B:** production has three migrations that are
+> in no branch of this repo: `20261210133458_profiles_authorization_hardening`,
+> `20261210152640_null_safe_admin_authorization`, `20261210171912_restrict_anon_function_grants`. By their names
+> they touch the same shared helpers and grants that Challenges redefines (`is_admin`, `is_super_admin`,
+> `is_branch_staff`, `protect_privileged_profile_columns`, `log_audit_event(_as)` grants in
+> `20261216000005`, `…09`, `…11`, `…14`). Applying Challenges as written would replace whatever those
+> Dec 10 changes did. Before any rehearsal: export the three migrations' SQL from production's migration
+> history into `supabase/migrations/`, diff each shared function against the Challenges version, and keep the
+> stricter behaviour of both in the Challenges files.
+>
+> **The rollback script is stale.** `supabase/rollback/challenges_shared_functions_rollback.sql` restores the
+> production definitions as of 2026-11-11. Running it now would also undo the Dec 10 hardening. Regenerate it
+> from production's current definitions before the release window.
+>
+> Local checks on the ported branch (2026-12-15, local PostgreSQL 16 with the Supabase shim): all migrations
+> apply in order; Challenges harness 282/282, identity 22/22, audit-log permissions 31/31, device verification
+> 70/70; acceptance test 59 confirmations; Reception/Sales before/after shows the same 11 intended differences
+> as doc 18. The regression scenario does not cover the newer Sales Workspace, Reminders or Expenses flows.
+
 Status: **plan only. Nothing in this document has been applied to production.**
 Evidence date: 2026-11-11. Everything under "Findings" was gathered with read-only calls
 (migration list, catalog queries on functions/policies/columns — no business rows were read).
@@ -32,7 +57,7 @@ Evidence date: 2026-11-11. Everything under "Findings" was gathered with read-on
    `renew_membership` and `sell_additional_membership` (without `p_sold_by`) still exist next to the new ones.
    These are existing drift, not caused by Challenges; they need their own decision.
 4. **Production grants:** `EXECUTE` on the audit/auth helpers is open to PUBLIC, anon, authenticated and service_role.
-   Migration `20261111` closes `log_audit_event_as` (anon/authenticated) and `log_audit_event` (anon). Verified on staging:
+   Migration `20261216000009` closes `log_audit_event_as` (anon/authenticated) and `log_audit_event` (anon). Verified on staging:
    the staff and device routes (service role) keep working.
 5. **Vercel Preview shares the production database.** `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`
    and `SUPABASE_SERVICE_ROLE_KEY` are set for both `production` and `preview`. Every preview build (including
@@ -67,7 +92,7 @@ mark `applied` the unrecorded migrations whose objects were verified present; re
 
 1. **Database first, application second.** The pre-Challenges code ignores new objects, so applying the DB first is safe;
    the reverse order is what broke staff sign-in on 2026-11-11.
-2. Apply the Challenges chain one migration at a time. **Pause after `20261107` and after `20261111`** (these redefine shared
+2. Apply the Challenges chain one migration at a time. **Pause after `20261216000005` and after `20261216000009`** (these redefine shared
    helpers/grants) and run read-only smoke checks plus one real staff sign-in from a new device.
 3. Confirm `DEVICE_VERIFICATION_PEPPER` exists for production (names only; never print values).
 4. Deploy the application from the production branch. Keep the previous production deployment as the instant-rollback target

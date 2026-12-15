@@ -1,3 +1,6 @@
+-- !! STALE as of 2026-12-15: these are production's definitions from 2026-11-11. Production has
+-- !! since applied 20261210 hardening migrations to the same functions/grants. Running this file now
+-- !! would undo them. Regenerate from production's current definitions before use.
 -- ROLLBACK of the SHARED objects changed by the Challenges release (migrations 20261216000005,
 -- 20261216000009, 20261216000011). NOT a migration: it is never applied automatically. Run it only if
 -- the release must be undone at database level. The definitions below are the production definitions
