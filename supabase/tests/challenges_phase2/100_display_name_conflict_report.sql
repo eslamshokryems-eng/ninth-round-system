@@ -1,5 +1,5 @@
 -- READ-ONLY pre-flight conflict report for M-1
--- (20261112000001_display_name_uniqueness_and_reserved_staff_names.sql).
+-- (20261216000010_display_name_uniqueness_and_reserved_staff_names.sql).
 --
 -- This file NEVER writes. It exists to answer, before the normalized unique
 -- index is created, the only question that can make that index unsafe:

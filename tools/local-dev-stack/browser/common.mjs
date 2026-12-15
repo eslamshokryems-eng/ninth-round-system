@@ -62,7 +62,7 @@ export function sql(query) {
  *
  * This replaces an earlier workaround that read the code's hash out of the
  * database and brute-forced the six digits. That stopped being possible, by
- * design, when the stored hash became a keyed HMAC (migration 20261116000001).
+ * design, when the stored hash became a keyed HMAC (migration 20261216000014).
  */
 const SINK = process.env.MAIL_SINK ?? "http://127.0.0.1:54325";
 export async function sinkReset() { await fetch(`${SINK}/reset`, { method: "POST" }).catch(() => {}); }

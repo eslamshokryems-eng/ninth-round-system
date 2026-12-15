@@ -8,7 +8,7 @@
 --   not NULL                                 -> NULL
 --   IF NULL THEN ... END IF                  -> branch NOT taken
 --
--- Fixed in 20261107000001_fail_closed_authorization_guards.sql (the
+-- Fixed in 20261216000005_fail_closed_authorization_guards.sql (the
 -- shared helpers) plus the coalesce() guards in this phase's own
 -- migration. These assertions pin the Challenges-side consequences.
 --

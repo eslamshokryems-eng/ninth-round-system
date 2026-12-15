@@ -1,7 +1,7 @@
 -- Minimal supporting-schema harness for LOCAL-ONLY verification of the
--- Challenges migrations (supabase/migrations/20261105000001_challenges_
--- foundation.sql, 20261105000002_challenges_rls_and_rpcs.sql, and
--- 20261106000001_challenges_mvp_membership_independence.sql). Reproduces
+-- Challenges migrations (supabase/migrations/20261216000001_challenges_
+-- foundation.sql, 20261216000002_challenges_rls_and_rpcs.sql, and
+-- 20261216000004_challenges_mvp_membership_independence.sql). Reproduces
 -- just enough of this repo's pre-existing schema (roles, helper
 -- functions, and the few tables Challenges' SQL references) to apply and
 -- exercise all three real migrations unmodified, on a throwaway local
@@ -147,7 +147,7 @@ as $$
   select role::text from public.profiles where id = auth.uid() and is_active;
 $$;
 
--- source: 20261107000001_fail_closed_authorization_guards.sql (the
+-- source: 20261216000005_fail_closed_authorization_guards.sql (the
 -- fail-closed replacement for 20260815000002's original, which returned
 -- NULL rather than false whenever auth_role() was NULL — an `anon`
 -- caller, a service_role backend, or a DEACTIVATED staff member holding
@@ -165,10 +165,10 @@ as $$
   ) = 'service_role';
 $$;
 
--- source: 20261107000001_fail_closed_authorization_guards.sql
+-- source: 20261216000005_fail_closed_authorization_guards.sql
 --
 -- is_admin() is not called by any Challenges object, but it IS one of the
--- two helpers that 20261113000001 pins a search_path onto, so the L-2
+-- two helpers that 20261216000011 pins a search_path onto, so the L-2
 -- A/B negative control needs the PRE-fix definition present here —
 -- otherwise `APPLY_L1L2=0` would make the L-2 regression checks fail
 -- merely because the function does not exist, rather than because it is
@@ -183,7 +183,7 @@ as $$
       or public.is_service_role();
 $$;
 
--- source: 20261107000001_fail_closed_authorization_guards.sql
+-- source: 20261216000005_fail_closed_authorization_guards.sql
 create or replace function is_super_admin()
 returns boolean
 language sql stable
@@ -192,7 +192,7 @@ as $$
       or public.is_service_role();
 $$;
 
--- source: 20261107000001_fail_closed_authorization_guards.sql (the
+-- source: 20261216000005_fail_closed_authorization_guards.sql (the
 -- fail-closed replacement for 20260914000001_fix_is_branch_staff_rls_
 -- recursion.sql's security-definer version; body otherwise identical)
 create or replace function is_branch_staff(target_branch_id uuid)

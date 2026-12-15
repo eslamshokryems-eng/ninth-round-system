@@ -1,6 +1,6 @@
 -- 9th Round Challenges — Phase 2: RLS read policies + the full set of
 -- privileged RPCs for the 8 tables created in
--- 20261105000001_challenges_foundation.sql.
+-- 20261216000001_challenges_foundation.sql.
 --
 -- NOT EXECUTED against Supabase or any production database. Local file
 -- only, per Phase 2 authorization. This revision incorporates the Phase 2

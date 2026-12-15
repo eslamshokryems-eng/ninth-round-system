@@ -2,7 +2,7 @@
 -- Security fix: submit_challenge_result() must require an AUTHENTICATED,
 -- ACTIVE, AUTHORIZED actor.
 --
--- FINDING. As left by 20261106000001_challenges_mvp_membership_
+-- FINDING. As left by 20261216000004_challenges_mvp_membership_
 -- independence.sql, submit_challenge_result() authorized the caller
 -- EXCLUSIVELY by identity:
 --
@@ -23,14 +23,14 @@
 --     Every other authorization check in the Challenges module reads
 --     auth_role(), which is NULL for a deactivated profile, and so
 --     rejects them; this one read no role at all, which is why the
---     fail-closed sweep in 20261107000001 did not reach it.
+--     fail-closed sweep in 20261216000005 did not reach it.
 --
 -- (2) NULL auth.uid() FELL THROUGH THE IDENTITY GATE. `designated_coach_
 --     id <> auth.uid()` is NULL — not true — when auth.uid() is NULL, and
 --     `if NULL then raise` takes the FALSE branch, so the guard was
 --     skipped entirely for a caller with no identity, which then ran on
 --     into the duplicate-original check and the INSERT. Same SQL
---     three-valued-logic root cause as 20261107000001, in a comparison
+--     three-valued-logic root cause as 20261216000005, in a comparison
 --     rather than a boolean helper.
 --
 --     This one was NOT exploitable as an unauthorized write, and is not

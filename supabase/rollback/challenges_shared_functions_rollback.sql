@@ -1,5 +1,5 @@
--- ROLLBACK of the SHARED objects changed by the Challenges release (migrations 20261107000001,
--- 20261111000001, 20261113000001). NOT a migration: it is never applied automatically. Run it only if
+-- ROLLBACK of the SHARED objects changed by the Challenges release (migrations 20261216000005,
+-- 20261216000009, 20261216000011). NOT a migration: it is never applied automatically. Run it only if
 -- the release must be undone at database level. The definitions below are the production definitions
 -- as inspected read-only on 2026-11-11 (byte-for-byte equal, whitespace-normalised, to what the repo's
 -- migrations before 20261105 produce), and the grants are production's actual ACLs:

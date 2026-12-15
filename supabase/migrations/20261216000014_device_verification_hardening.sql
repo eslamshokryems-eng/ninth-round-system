@@ -295,7 +295,7 @@ $$;
 -- would let `anon` call these through the REST API. None of them is meant for
 -- a client at all — only the server's route handlers, with the service-role
 -- key. BYPASSRLS does not bypass function EXECUTE grants, so the explicit
--- grant to service_role is load-bearing (see 20261111000001).
+-- grant to service_role is load-bearing (see 20261216000009).
 -- ---------------------------------------------------------------------------
 revoke execute on function device_verification_limits() from public, anon, authenticated;
 revoke execute on function device_verification_lock(uuid) from public, anon, authenticated;

@@ -90,7 +90,7 @@
 -- the on-conflict upsert on profile_id (so a customer can still re-save or
 -- change their own name), and the existing grants — CREATE OR REPLACE, never
 -- DROP, so `revoke … from public; grant … to authenticated`
--- (20261106000001:1156-1157) survives. Additive only; no historical
+-- (20261216000004:1156-1157) survives. Additive only; no historical
 -- migration is edited, renamed or reordered. Scope is this one function plus
 -- the new index.
 -- ---------------------------------------------------------------------------

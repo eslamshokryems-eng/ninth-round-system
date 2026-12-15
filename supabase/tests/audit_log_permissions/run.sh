@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Repeatable LOCAL-ONLY harness for the audit-log EXECUTE lockdown:
-# supabase/migrations/20261111000001_audit_log_function_execute_lockdown.sql
+# supabase/migrations/20261216000009_audit_log_function_execute_lockdown.sql
 # (H-1: log_audit_event_as callable by anon/authenticated; M-2:
 # log_audit_event callable by anon).
 #
@@ -20,7 +20,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")"
 HARNESS_DIR="$(pwd)"
 MIGRATIONS_DIR="$HARNESS_DIR/../../migrations"
 AUDIT_MIGRATION="$MIGRATIONS_DIR/20260815000001_audit_log.sql"
-FIX_MIGRATION="$MIGRATIONS_DIR/20261111000001_audit_log_function_execute_lockdown.sql"
+FIX_MIGRATION="$MIGRATIONS_DIR/20261216000009_audit_log_function_execute_lockdown.sql"
 SCRATCH_DB="${SCRATCH_DB:-audit_log_permissions_harness}"
 PG_CLUSTER_VERSION="${PG_CLUSTER_VERSION:-16}"
 PG_CLUSTER_NAME="${PG_CLUSTER_NAME:-main}"

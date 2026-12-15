@@ -54,7 +54,7 @@ select id as drew_result from challenge_results
 -- ===========================================================================
 \echo ''
 \echo '=== (1) production-faithful table privileges, including the two deliberate revokes ==='
--- The expected matrix is NOT "all four everywhere". 20261105000001 revokes
+-- The expected matrix is NOT "all four everywhere". 20261216000001 revokes
 -- UPDATE and DELETE on challenge_result_reviews and challenge_points_ledger
 -- from `authenticated` as defence in depth, because nothing but
 -- recompute_challenge_points() and the review RPCs are ever meant to touch

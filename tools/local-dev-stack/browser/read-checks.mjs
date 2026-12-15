@@ -33,7 +33,7 @@ const browser = await chromium.launch();
 // new-device gate, and the shared login reads the emailed code from the local
 // mail sink — the way an administrator would. (An earlier private copy of this
 // helper recovered the code by brute-forcing its stored hash, which the keyed
-// HMAC in migration 20261116000001 now prevents by design.)
+// HMAC in migration 20261216000014 now prevents by design.)
 import { newSession, login as sharedLogin, ACCOUNTS } from "./common.mjs";
 const accountByEmail = Object.values(ACCOUNTS);
 async function session(label) { return newSession(browser, label); }

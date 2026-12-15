@@ -1,6 +1,6 @@
 -- Regression: H-2 — on a GLOBAL-scope competition, only a branch manager
 -- or a super admin may approve or reject a result or a correction.
--- Fixed in 20261110000001_global_review_requires_manager_or_admin.sql.
+-- Fixed in 20261216000008_global_review_requires_manager_or_admin.sql.
 --
 -- Before the fix all four review RPCs shared the predicate
 --   role in ('coach','branch_manager','super_admin')

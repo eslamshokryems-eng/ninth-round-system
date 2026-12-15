@@ -1,5 +1,5 @@
 -- Supporting schema for LOCAL-ONLY verification of
--- supabase/migrations/20261111000001_audit_log_function_execute_lockdown.sql
+-- supabase/migrations/20261216000009_audit_log_function_execute_lockdown.sql
 -- — the fix for H-1 (log_audit_event_as callable by anon/authenticated) and
 -- M-2 (log_audit_event callable by anon).
 --
@@ -23,7 +23,7 @@ do $$ begin
   end if;
   -- Supabase's service_role is a NON-SUPERUSER with BYPASSRLS. That matters:
   -- BYPASSRLS bypasses row-level security only, never function EXECUTE
-  -- grants, which is why 20261111000001 has to grant service_role
+  -- grants, which is why 20261216000009 has to grant service_role
   -- explicitly instead of relying on the PUBLIC default it is removing.
   if not exists (select 1 from pg_roles where rolname = 'service_role') then
     create role service_role nologin bypassrls;
@@ -81,7 +81,7 @@ create table admin_audit_log (
 alter table admin_audit_log enable row level security;
 
 -- source: 20260815000002_permissions_and_staff_status.sql:96-102, with the
--- fail-closed coalesce from 20261107000001.
+-- fail-closed coalesce from 20261216000005.
 create or replace function auth_role()
 returns text
 language sql stable security definer

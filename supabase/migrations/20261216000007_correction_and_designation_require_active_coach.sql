@@ -1,7 +1,7 @@
 -- ---------------------------------------------------------------------------
 -- Security fix: the two remaining Challenges authorization gaps found by
 -- the audit that followed
--- 20261108000001_submit_result_requires_active_authorized_coach.sql.
+-- 20261216000006_submit_result_requires_active_authorized_coach.sql.
 --
 -- Both are the same root cause as that migration's: a function that
 -- authorizes by STORED IDENTITY (or by a stored role) without asking
@@ -11,7 +11,7 @@
 -- ===========================================================================
 -- FINDING A — request_challenge_result_correction()
 -- ===========================================================================
--- As left by 20261106000001:928, the whole authorization was:
+-- As left by 20261216000004:928, the whole authorization was:
 --
 --     if v_participant.designated_coach_id is null
 --        or v_participant.designated_coach_id <> auth.uid() then raise ...
@@ -84,7 +84,7 @@
 --     if v_coach_role is distinct from 'coach' then raise ...
 --
 -- but never its is_active. So a DEACTIVATED coach could be newly
--- designated. Since 20261108000001 that designation is unusable — the
+-- designated. Since 20261216000006 that designation is unusable — the
 -- deactivated coach cannot submit — so the practical effect is a
 -- participant left with a coach who cannot act for them, rather than a
 -- privilege escalation. It is still wrong, and the database (not the UI or
@@ -109,7 +109,7 @@
 -- ===========================================================================
 -- Both functions are replaced with CREATE OR REPLACE, never DROP +
 -- CREATE: the signatures and every parameter name are unchanged, so the
--- existing privilege lockdown in 20261106000001:1179-1189
+-- existing privilege lockdown in 20261216000004:1179-1189
 -- (`revoke execute ... from public; grant execute ... to authenticated`)
 -- is preserved rather than being reset to PUBLIC. Additive only; no
 -- historical migration is edited, renamed or reordered.

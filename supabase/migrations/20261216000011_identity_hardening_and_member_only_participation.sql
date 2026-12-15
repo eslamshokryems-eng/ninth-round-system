@@ -35,7 +35,7 @@
 -- to work out why three of them are pinned and two are not.
 --
 -- The BODIES below are byte-for-byte the ones installed by
--- 20261107000001_fail_closed_authorization_guards.sql. Only the
+-- 20261216000005_fail_closed_authorization_guards.sql. Only the
 -- `set search_path = ''` line is new, so the fail-closed coalesce() wrapper
 -- and the explicit service_role recognition are preserved exactly.
 -- ---------------------------------------------------------------------------
@@ -106,7 +106,7 @@ $$;
 --     The staff test is `role <> 'member'`, which is the same authoritative
 --     staff-identity source the rest of the schema already uses
 --     (20260812000001:27, 20260816000001:22, 20260821000002:41,
---     20261112000001's reserved-name check) rather than a new parallel
+--     20261216000010's reserved-name check) rather than a new parallel
 --     notion of "staff".
 --
 --     This is a PRODUCT decision as much as a security one, and it is
@@ -118,7 +118,7 @@ $$;
 --     renamed or recomputed.
 --
 -- Everything else in this function is carried over unchanged from
--- 20261106000001_challenges_mvp_membership_independence.sql: the display
+-- 20261216000004_challenges_mvp_membership_independence.sql: the display
 -- name requirement, the lifecycle and registration-window checks, the
 -- per-scope branch rules, the duplicate-request guard, and the age
 -- eligibility evaluation that records `approved`/`rejected` with a reason.
@@ -257,4 +257,4 @@ end;
 $$;
 
 comment on function request_challenge_participation(uuid, uuid) is
-  'A member enters a competition. Requires an authenticated, ACTIVE profile with the member role (staff accounts may not compete — see 20261113000001), a display name, a registration-open competition inside its registration window, a branch selection valid for the competition scope, and no existing request. Records approved/rejected against the competition eligibility rules.';
+  'A member enters a competition. Requires an authenticated, ACTIVE profile with the member role (staff accounts may not compete — see 20261216000011), a display name, a registration-open competition inside its registration window, a branch selection valid for the competition scope, and no existing request. Records approved/rejected against the competition eligibility rules.';

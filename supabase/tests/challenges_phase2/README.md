@@ -2,11 +2,11 @@
 
 A repeatable, checked-in, **local-only** test suite for all three Challenges
 migrations: the Phase 1 foundation
-(`supabase/migrations/20261105000001_challenges_foundation.sql`), the Phase 2
+(`supabase/migrations/20261216000001_challenges_foundation.sql`), the Phase 2
 RLS/RPC layer
-(`supabase/migrations/20261105000002_challenges_rls_and_rpcs.sql`), and the
+(`supabase/migrations/20261216000002_challenges_rls_and_rpcs.sql`), and the
 Phase 3 MVP simplification
-(`supabase/migrations/20261106000001_challenges_mvp_membership_independence.sql`)
+(`supabase/migrations/20261216000004_challenges_mvp_membership_independence.sql`)
 that makes Challenges participation fully independent of gym membership —
 customer identity (`profiles.id`, resolved via `auth.uid()`), customer-chosen
 competition branch, an account-level display name, three competition scopes

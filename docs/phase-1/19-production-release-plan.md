@@ -40,7 +40,7 @@ Evidence date: 2026-11-11. Everything under "Findings" was gathered with read-on
    `RESEND_API_KEY` / `RESEND_FROM_EMAIL` are production-only, so a preview cannot email device codes.
 6. **Staging proved a real defect the local stack hid** (fixed, `ed4c547`): the coach list was empty for a
    super admin on a GLOBAL competition. Also a migration defect (enum value used in the same transaction, `55P04`),
-   fixed by `20261106000000`. Lesson: real-infrastructure rehearsal is required, not optional.
+   fixed by `20261216000003`. Lesson: real-infrastructure rehearsal is required, not optional.
 7. **No point-in-time recovery on the free plan.** A logical backup taken by hand is the only restore path.
 
 ## 2. Gates (every one must pass before the next phase)
@@ -51,7 +51,7 @@ Evidence date: 2026-11-11. Everything under "Findings" was gathered with read-on
 
 **Gate B — rehearsal on an exact replica.** Reset the staging project to production's actual schema
 (restore the schema dump), then apply only the Challenges chain, in order, as single transactions:
-`20261105000001 … 20261117000001` (15 files, incl. `20261106000000`). Then run:
+`20261216000001 … 20261216000015` (15 files, incl. `20261216000003`). Then run:
 the Reception/Sales before/after harness (adapted to run through SQL on the staging project), the Challenges
 acceptance test, and the browser run of all four roles. Pass criteria: the only differences from
 "before" are the 11 intended ones listed in doc 18; every other check identical.
