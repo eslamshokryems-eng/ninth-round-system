@@ -33,6 +33,22 @@
 > device verification 70/70; acceptance test 59 confirmations. Reception/Sales before/after is now IDENTICAL
 > (69/69): the fixes that doc 18 listed as differences are already in production through R1/R1b/R1c. The regression
 > scenario does not cover the newer Sales Workspace, Reminders or Expenses flows.
+>
+> **Trial run on the real test project (2026-12-16, `9th-round-challenges`, `qpfbkgooaroknmhkylsu`; production not
+> touched).** The test project was wiped (schema `public`, auth users, migration history) and rebuilt from the repo:
+> the 56 pre-Challenges migrations up to `20261210171912` (the same set production has), then Challenges
+> `20261216000001`–`000016` one at a time, each recorded under its repo version (72 in total). Smoke checks after
+> `000005` (shared guards: anon/unknown user false, service_role true, `prepare_staff_deletion` service-role only)
+> and `000009` (`log_audit_event_as` service_role only, `log_audit_event` authenticated only) passed. Between `000001`
+> and `000015` anon could still execute Challenges functions through Supabase's default grants; `000016` closes it
+> (0 Challenges functions and 0 Challenges tables/views reachable by anon afterwards). Demo cast reseeded from
+> `tools/cloud-demo/seed_cloud_demo.template.sql`: 16 users (1 super admin, 1 manager, 2 coaches, 12 members),
+> 12 display names, 3 challenges open for registration. Verification ran through SQL on the real project, each
+> suite inside one transaction rolled back at the end (no test data left behind):
+> member privacy **34/34** matching the local expected values; Reception/Sales scenario **69/69 behaviour-identical**
+> to the local baseline. The only differing lines are the super admin's global counts (branches, audit rows), which
+> include the demo cast. Not yet done: the browser walk-through of `/my-challenges` as member, coach and manager
+> (owner, via `tools/cloud-demo/start-cloud.sh`), and the 752-line acceptance test (not yet adapted for the cloud).
 
 Status: **plan only. Nothing in this document has been applied to production.**
 Evidence date: 2026-11-11. Everything under "Findings" was gathered with read-only calls
@@ -44,7 +60,7 @@ Evidence date: 2026-11-11. Everything under "Findings" was gathered with read-on
 |---|---|
 | Live web app (`app.9throundegypt.com`, Vercel `ninth-round-system-web`) | Running commit `527f705` (pre-Challenges). Staff device sign-in works (confirmed by the owner after the 2026-11-11 redeploy). |
 | Live database (Supabase `9th-round-dev`, `yjuzjvlmyszutuqpwenn`) | 38 migrations recorded, **no Challenges objects**, no `is_service_role`, no device-hardening functions. Six migrations were applied on 2026-11-11 from another session. |
-| Isolated staging (Supabase `9th-round-challenges`, `qpfbkgooaroknmhkylsu`) | All 63 migrations applied, demo cast seeded. Real Auth, PostgREST, RLS, device verification, designation, submit and reject were exercised against it. |
+| Isolated staging (Supabase `9th-round-challenges`, `qpfbkgooaroknmhkylsu`) | Rebuilt 2026-12-16: all 72 repo migrations (56 production-equivalent + 16 Challenges), demo cast seeded (see trial-run note above). Earlier: all 63 migrations applied, demo cast seeded. Real Auth, PostgREST, RLS, device verification, designation, submit and reject were exercised against it. |
 | Production branch `claude/9th-round-platform-architecture-1id262` | At merge commit `1536ee9` (contains Challenges). **Any push to it redeploys Challenges to production.** |
 
 ## 1. Findings that shape the plan
