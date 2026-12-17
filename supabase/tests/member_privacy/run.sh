@@ -2,7 +2,9 @@
 # LOCAL ONLY. Member privacy checks for Challenges: a member reads and writes only their own data, the
 # leaderboards show display name, result and points only, and the public anon key reaches nothing.
 # Builds a throwaway database from the REAL migrations + demo seed (tools/local-dev-stack/apply.sh), runs
-# 10_member_privacy.sql, compares every CONFIRM line with the expected value, then drops the database.
+# 10_member_privacy.sql and 20_member_photos_storage.sql, compares every CONFIRM line with the expected value, then
+# drops the database. (STOP_BEFORE=<version prefix> is passed through to apply.sh: with STOP_BEFORE=20261216000017 the
+# photo policy migration is not applied, which shows the P-checks failing against the old policy — a negative control.)
 # Never connects to Supabase or any remote database.
 #
 # Usage: bash supabase/tests/member_privacy/run.sh
@@ -22,6 +24,8 @@ echo "=== Building $DB from the real migrations ==="
 LOCAL_DB="$DB" bash "$HERE/../../../tools/local-dev-stack/apply.sh" > "$LOG_DIR/apply.log" 2>&1 \
   || { echo "FAIL: database build failed — see $LOG_DIR/apply.log"; exit 1; }
 psql_run "-d $DB -f $HERE/10_member_privacy.sql" > "$LOG_DIR/checks.log" 2>&1
+# Member photo storage checks (20261216000017). Own session, own fixtures; output appended to the same log.
+psql_run "-d $DB -f $HERE/20_member_photos_storage.sql" >> "$LOG_DIR/checks.log" 2>&1
 
 PASS=0; FAIL=0
 expect() {
@@ -62,6 +66,29 @@ expect "(13) coach sees all three participants" "3"
 expect "(13b) coach sees the pending result" "1"
 expect "(13c) manager approves the pending result" "OK"
 expect "(13d) pending result after manager approval" "approved"
+# --- member photo storage (20_member_photos_storage.sql, migration 20261216000017) ---
+expect "(P1) member reads member photos" "0"
+expect "(P2) anon reads member photos" "0"
+expect "(P3) coach reads member photos" "0"
+expect "(P4) nutritionist reads member photos" "0"
+expect "(P5) deactivated reception reads member photos" "0"
+expect "(P6) reception branch 1 reads" "1 b1=1 b2=0"
+expect "(P7) reception branch 2 reads" "1 b1=0 b2=1"
+expect "(P8) sales branch 1 reads" "1 b1=1 b2=0"
+expect "(P9) branch manager branch 1 reads" "1 b1=1 b2=0"
+expect "(P10) super admin reads" "4 b1=1 b2=1"
+expect "(P11) reception branch 1 reads photos whose path has no branch id" "0"
+expect "(P11b) super admin reads photos whose path has no branch id" "2"
+expect "(P12) member reads expense attachments" "0"
+expect "(P12b) branch manager reads expense attachments (policy untouched)" "1"
+expect "(P13) reception branch 1 uploads into its own branch folder" "OK"
+expect "(P13b) reception branch 1 reads back after uploading" "2 b1=2 b2=0"
+expect "(P14) reception branch 1 uploads into branch 2 folder (RETURNING)" "ERR 42501"
+expect "(P15) member uploads a photo" "ERR 42501"
+expect "(P16) super admin uploads into any branch folder" "OK"
+expect "(P17) member-photos policy commands" "INSERT,SELECT,UPDATE"
+expect "(P17b) SELECT policy is branch-scoped and no longer any-profile" "true"
+expect "(P17c) INSERT and UPDATE role lists unchanged (include sales_employee, exclude coach)" "true"
 grep -q 'ERROR:' "$LOG_DIR/checks.log" && grep -v 'CONFIRM' "$LOG_DIR/checks.log" | grep 'ERROR:' | head -3 && { echo "  FAIL: unexpected SQL error in setup"; FAIL=$((FAIL+1)); }
 echo
 echo "RESULT: $PASS passed, $FAIL failed"
