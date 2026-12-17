@@ -8,7 +8,7 @@ Nothing here touches Supabase, Vercel or any remote database, and none of it has
 | `00_supabase_shim.sql` | Minimal `auth`/`storage` schemas and the `anon`/`authenticated`/`service_role` roles the migrations depend on |
 | `apply.sh` | Drops and rebuilds `ninth_round_local` from every file in `supabase/migrations/` (unmodified, in order) + the demo seed |
 | `10_seed_demo.sql` | 1 super admin, 1 branch manager, 2 coaches, 12 members, 2 branches. All passwords: `demo1234` |
-| `20_acceptance_test.sql`, `acceptance.sh` | The 10-step end-to-end workflow, driven through the real RPCs as the real roles, 45 assertions |
+| `20_acceptance_test.sql`, `acceptance.sh` | The 10-step end-to-end workflow, driven through the real RPCs as the real roles, 59 checks (`acceptance.sh`; 45 before the later hardening migrations) |
 | `gateway.mjs` | Stand-in for GoTrue + PostgREST. Every request runs in a transaction as the real client role with `request.jwt.claims` set, so RLS and `SECURITY DEFINER` RPCs behave as in production |
 | `mail-sink.mjs` | Stand-in for Resend (`POST /emails`), so the real device-verification send path runs locally. The app reaches it through `RESEND_API_URL` (ignored in production builds); the browser checks read the code from `GET /last` |
 | `device-verification-tests.mjs` | 48 checks against the REAL `/api/auth/device/*` routes: 40 parallel wrong guesses, parallel correct submissions, expiry, replay, issuance limits, lockout, HMAC, fail-closed |

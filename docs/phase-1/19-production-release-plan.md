@@ -2,7 +2,8 @@
 
 > **Update 2026-12-15 — ported onto the live branch.** Branch `claude/challenges-on-live` puts the Challenges
 > work on top of `ui/phase-1-design-system` (the branch production deploys from since late November). The
-> Challenges migrations are renumbered `20261216000001`–`20261216000015`, same order, so they run after the
+> Challenges migrations are renumbered `20261216000001`–`20261216000016` (`000016` was added later the same
+> day by the member security review below), same order, so they run after the
 > Sales, Reminders and Expenses migrations production already has. Everything below that names the old
 > `202611xx` numbers refers to these renumbered files.
 >
@@ -53,20 +54,22 @@
 Status: **plan only. Nothing in this document has been applied to production.**
 Evidence date: 2026-11-11. Everything under "Findings" was gathered with read-only calls
 (migration list, catalog queries on functions/policies/columns — no business rows were read).
+**Production may have changed since then.** Re-verify every production fact below with the comparison pack in
+[`20-production-comparison.md`](20-production-comparison.md) (`supabase/tests/prod_compare/`, offline, not yet run).
 
 ## 0. Where things stand
 
 | Item | State |
 |---|---|
 | Live web app (`app.9throundegypt.com`, Vercel `ninth-round-system-web`) | Running commit `527f705` (pre-Challenges). Staff device sign-in works (confirmed by the owner after the 2026-11-11 redeploy). |
-| Live database (Supabase `9th-round-dev`, `yjuzjvlmyszutuqpwenn`) | 38 migrations recorded, **no Challenges objects**, no `is_service_role`, no device-hardening functions. Six migrations were applied on 2026-11-11 from another session. |
+| Live database (Supabase `9th-round-dev`, `yjuzjvlmyszutuqpwenn`) | 38 migrations recorded, **no Challenges objects**, no `is_service_role`, no device-hardening functions. Six migrations were applied on 2026-11-11 from another session. **Stale (evidence 2026-11-11).** A read-only check on 2026-12-16 saw 49 recorded migrations (the last three are the 2026-12-10 hardening) and no Challenges objects; that observation is not documented elsewhere. NEEDS VERIFICATION with doc 20. |
 | Isolated staging (Supabase `9th-round-challenges`, `qpfbkgooaroknmhkylsu`) | Rebuilt 2026-12-16: all 72 repo migrations (56 production-equivalent + 16 Challenges), demo cast seeded (see trial-run note above). Earlier: all 63 migrations applied, demo cast seeded. Real Auth, PostgREST, RLS, device verification, designation, submit and reject were exercised against it. |
 | Production branch `claude/9th-round-platform-architecture-1id262` | At merge commit `1536ee9` (contains Challenges). **Any push to it redeploys Challenges to production.** |
 
 ## 1. Findings that shape the plan
 
-1. **RLS is identical.** All 52 tables with policies have exactly the policies the repo's migrations before
-   `20261105` produce (hash comparison of every policy). The shared helper functions
+1. **RLS is identical.** All 52 tables with policies have exactly the policies the repo's pre-Challenges migrations
+   produce (hash comparison of every policy; written when the Challenges set was still numbered `20261105…`, now `20261216…`). The shared helper functions
    (`is_admin`, `is_super_admin`, `is_branch_staff`, `auth_role`, `log_audit_event(_as)`,
    `protect_privileged_profile_columns`, `enforce_lead_assignment_rules`, …) are byte-identical
    (whitespace-normalised) to the repo. So the before/after Reception-Sales comparison in
@@ -88,7 +91,7 @@ Evidence date: 2026-11-11. Everything under "Findings" was gathered with read-on
    and `SUPABASE_SERVICE_ROLE_KEY` are set for both `production` and `preview`. Every preview build (including
    branch pushes) talks to the live database. `DEVICE_VERIFICATION_PEPPER` is set for both (present, value not read);
    `RESEND_API_KEY` / `RESEND_FROM_EMAIL` are production-only, so a preview cannot email device codes.
-6. **Staging proved a real defect the local stack hid** (fixed, `ed4c547`): the coach list was empty for a
+6. **Staging proved a real defect the local stack hid** (fixed, `5899eb4` on this branch, formerly `ed4c547`): the coach list was empty for a
    super admin on a GLOBAL competition. Also a migration defect (enum value used in the same transaction, `55P04`),
    fixed by `20261216000003`. Lesson: real-infrastructure rehearsal is required, not optional.
 7. **No point-in-time recovery on the free plan.** A logical backup taken by hand is the only restore path.
@@ -101,10 +104,13 @@ Evidence date: 2026-11-11. Everything under "Findings" was gathered with read-on
 
 **Gate B — rehearsal on an exact replica.** Reset the staging project to production's actual schema
 (restore the schema dump), then apply only the Challenges chain, in order, as single transactions:
-`20261216000001 … 20261216000015` (15 files, incl. `20261216000003`). Then run:
-the Reception/Sales before/after harness (adapted to run through SQL on the staging project), the Challenges
-acceptance test, and the browser run of all four roles. Pass criteria: the only differences from
-"before" are the 11 intended ones listed in doc 18; every other check identical.
+`20261216000001 … 20261216000016` (16 files, incl. `20261216000003` and the least-privilege migration `000016`).
+First run the comparison pack (doc 20, recipe 1) to prove the replica equals production: only class A differences
+are acceptable. Then run: the Reception/Sales before/after harness (adapted to run through SQL on the staging
+project; done once on the repo-built test project on 2026-12-16, 69/69), the Challenges acceptance test (not yet
+adapted for the cloud), and the browser run of all four roles. Pass criteria: Reception/Sales identical (69/69; the 11
+differences listed in doc 18 are already in production through R1/R1b/R1c, see the 2026-12-15 update); every other
+check identical.
 
 **Gate C — reconcile history without DDL.** `supabase migration repair` on production, metadata only:
 mark `applied` the unrecorded migrations whose objects were verified present; revert the two today-timestamps and mark
@@ -130,9 +136,13 @@ mark `applied` the unrecorded migrations whose objects were verified present; re
 
 * **Application:** Vercel instant rollback to the previous production deployment (no DB change).
 * **Database (shared objects only):** `supabase/rollback/challenges_shared_functions_rollback.sql` restores the
-  production definitions of the six shared functions and the production grants. **Tested:** all 63 migrations applied
-  locally, rollback run, function hashes and ACL sets identical to the pre-release state. Challenges tables/functions are isolated
-  and may stay in place; the old code does not call them.
+  production definitions of the four shared functions it redefines (`is_super_admin`, `is_admin`, `is_branch_staff`,
+  `enforce_lead_assignment_rules`); it changes no grants, because the Challenges migrations set the same grants
+  production already has (R1b/R1c). **Tested** locally on 2026-12-15 on the repo chain of that date: rollback run,
+  function definitions, grants and policies identical to a database built without the Challenges migrations (the
+  first version of this test, 2026-11-11, used 63 migrations). Re-running it on the full 72-migration chain after
+  `000016` is NEEDS VERIFICATION. Challenges tables/functions are isolated and may stay in place; the old code does
+  not call them.
 * **Last resort:** restore from the Gate A dump.
 * **Triggers for rollback:** any 5xx on `/api/auth/device/*`, any staff sign-in failure, any unexplained change in
   Reception/Sales behaviour, runtime-error spike.

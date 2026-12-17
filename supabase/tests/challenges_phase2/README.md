@@ -1,5 +1,15 @@
 # Challenges — local PostgreSQL integration test harness
 
+> **Scope update 2026-12-17.** The Challenges chain is now 16 migrations (`20261216000001`–`000016`); the intro
+> below describes the first three. `run.sh` applies `000001`–`000008`, `000010`, `000011` and `000015`. It does **not**
+> apply `000009` (audit-log grants), `000012` (lifecycle), `000013` (eligibility rules), `000014` (device
+> verification) or `000016` (least privilege). Those are exercised elsewhere:
+> `supabase/tests/audit_log_permissions` (`000009`), `supabase/tests/device_verification` and
+> `tools/local-dev-stack/device-verification-tests.mjs` (`000014`), `supabase/tests/member_privacy` (`000016`), and the
+> local-dev-stack acceptance and browser suites (lifecycle and rules). Whether `000012`/`000013` have dedicated SQL
+> assertions is NEEDS VERIFICATION. Scripts `96`–`105` (below) were added after the table was written. The
+> authoritative results are in `docs/phase-1/19-production-release-plan.md`; this harness never touches Supabase.
+
 A repeatable, checked-in, **local-only** test suite for all three Challenges
 migrations: the Phase 1 foundation
 (`supabase/migrations/20261216000001_challenges_foundation.sql`), the Phase 2
@@ -138,8 +148,21 @@ connects to anything outside localhost.
 | `80`–`82` | A genuine two-session concurrency race proving the `FOR UPDATE` lock closes the double-approval window, now set up through the real registration/designation flow rather than a direct row insert |
 | `95_leaderboards_and_rls.sql` | **New: the public leaderboard views and the broadened RLS this phase introduces** — an ordinary, unrelated customer can read others' participants/ledger/display-name/branch-list rows and the three leaderboard views themselves, while a non-approved result stays hidden from that same customer (and visible to staff); a genuinely unauthenticated `anon` session sees zero rows everywhere, never a permission error |
 
+### Scripts added after the table above (see each file's header for the full scenario)
+
+| File | Covers |
+|---|---|
+| `96_null_open_guards.sql` | Authorization guards fail closed when `auth_role()` is NULL (`000005`) |
+| `97_submit_result_active_coach.sql` | `submit_challenge_result()` needs an authenticated, active, authorized coach (`000006`) |
+| `98_correction_and_designation_active_coach.sql` | Correction requests and coach designation require an active coach (`000007`) |
+| `99_global_review_authorization.sql` | On GLOBAL competitions only a branch manager or super admin may review (`000008`) |
+| `100_display_name_conflict_report.sql` | Read-only pre-flight report of display-name conflicts before `000010` |
+| `101_display_name_uniqueness.sql`, `102_race_name_*.template` | Normalised display-name uniqueness and its two-session race (`000010`) |
+| `103_identity_hardening.sql` | Unauthenticated and non-member participation refused (`000011`) |
+| `104_force_rls_assessment.sql` | FORCE ROW LEVEL SECURITY assessment (finding L-3) |
+| `105_rls_write_paths.sql` | RLS write paths under production-faithful table privileges (finding L-4) |
+
 ## Last known-good run
 
-See the implementation report from the session this harness was built/updated
-in for the exact `run.sh` output. Re-run it yourself — that is the point of
-this harness existing as checked-in files instead of a transcript.
+Run it yourself (`bash run.sh`); that is the point of this harness being checked in. Recorded results (local,
+2026-12-15, 282/282 for this harness) are in `docs/phase-1/19-production-release-plan.md`.

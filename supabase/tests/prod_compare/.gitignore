@@ -1,0 +1,2 @@
+# Saved comparison outputs hold schema metadata (and optional row counts) of real databases: keep them out of git.
+.out/
