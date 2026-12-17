@@ -153,6 +153,126 @@ select 'CONFIRM: (P16) super admin uploads into any branch folder= ' || pg_temp.
 reset role;
 
 -- ---------------------------------------------------------------------------------------------------------------
+-- 3b. Sales and branch-manager uploads (G1): the same upload + read-back as reception. Own folder works; another
+--     branch's folder is refused (the new row would not be readable by the uploader). Object counts continue from 3.
+-- ---------------------------------------------------------------------------------------------------------------
+set role authenticated;
+select set_config('request.jwt.claims', json_build_object('sub', :SALES1, 'role', 'authenticated')::text, false);
+select 'CONFIRM: (P18) sales branch 1 uploads into its own branch folder= ' || pg_temp.try(
+  'insert into storage.objects (bucket_id, name) values (''member-photos'', ''11111111-1111-1111-1111-111111111111/sales-new.jpg'') returning id');
+select 'CONFIRM: (P18b) sales branch 1 reads back after uploading= ' || count(*)
+  || ' b1=' || count(*) filter (where name like (:B1 || '/%'))
+  || ' b2=' || count(*) filter (where name like (:B2 || '/%'))
+from storage.objects where bucket_id = 'member-photos';
+select 'CONFIRM: (P18c) sales branch 1 uploads into branch 2 folder (RETURNING)= ' || pg_temp.try(
+  'insert into storage.objects (bucket_id, name) values (''member-photos'', ''22222222-2222-2222-2222-222222222222/x-sales.jpg'') returning id');
+
+select set_config('request.jwt.claims', json_build_object('sub', :MGR, 'role', 'authenticated')::text, false);
+select 'CONFIRM: (P19) branch manager branch 1 uploads into its own branch folder= ' || pg_temp.try(
+  'insert into storage.objects (bucket_id, name) values (''member-photos'', ''11111111-1111-1111-1111-111111111111/mgr-new.jpg'') returning id');
+select 'CONFIRM: (P19b) branch manager branch 1 reads back after uploading= ' || count(*)
+  || ' b1=' || count(*) filter (where name like (:B1 || '/%'))
+  || ' b2=' || count(*) filter (where name like (:B2 || '/%'))
+from storage.objects where bucket_id = 'member-photos';
+select 'CONFIRM: (P19c) branch manager branch 1 uploads into branch 2 folder (RETURNING)= ' || pg_temp.try(
+  'insert into storage.objects (bucket_id, name) values (''member-photos'', ''22222222-2222-2222-2222-222222222222/x-mgr.jpg'') returning id');
+reset role;
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- 3c. Odd object paths (G2). The approved key format is exactly `<branch-id>/<filename>`. The policy attributes an object
+--     to the branch named by its FIRST path segment AND requires branch staff's keys to have exactly two non-empty
+--     segments. So:
+--       * a first segment that is not a uuid, is empty (leading slash) or names a branch that does not exist can be read
+--         by a super admin only (fails closed for everyone else);
+--       * a uuid is a uuid whatever its letter case, so an UPPERCASE branch id resolves to the same branch, and
+--         `<branch-id>/<filename>` is readable by that branch's allowed staff;
+--       * a bare branch id, a branch id followed by `/` with no filename, a doubled slash and a nested sub-folder are NOT
+--         readable by branch staff (only by a super admin), and never by other branches, members, coaches,
+--         nutritionists or anon.
+--     The six odd objects carry metadata {"odd":"true"} and the two bad shapes {"shape":"bad"} so they can be counted
+--     together. Branch 3 has hex letters in its id (the demo branches are all digits), which is what makes the
+--     uppercase case meaningful.
+-- ---------------------------------------------------------------------------------------------------------------
+\set B3 '''abcdef01-2345-4678-89ab-cdef01234567'''
+\set REC3 '''dddd0106-0000-4000-8000-000000000006'''
+insert into branches (id, name) values (:B3, 'Photo Test Branch 3') on conflict (id) do nothing;
+insert into auth.users (id, email, encrypted_password, raw_user_meta_data)
+values (:REC3, 'photo.rec3@t.local', 'x', '{"full_name":"Photo Reception B3"}')
+on conflict (id) do nothing;
+select set_config('request.jwt.claims', '{"role":"service_role"}', false);
+update profiles set role = 'reception', branch_id = :B3 where id = :REC3;
+select set_config('request.jwt.claims', '', false);
+insert into storage.objects (bucket_id, name, metadata) values
+  ('member-photos', '/11111111-1111-1111-1111-111111111111/leading-slash.jpg',   '{"odd":"true"}'),
+  ('member-photos', 'f0f0f0f0-f0f0-4f0f-8f0f-f0f0f0f0f0f0/ghost-branch.jpg',      '{"odd":"true"}'),
+  ('member-photos', 'abcdef01-2345-4678-89ab-cdef01234567/lower.jpg',             '{"odd":"true"}'),
+  ('member-photos', 'ABCDEF01-2345-4678-89AB-CDEF01234567/UPPER.jpg',             '{"odd":"true"}'),
+  ('member-photos', '11111111-1111-1111-1111-111111111111',                       '{"odd":"true"}'),
+  ('member-photos', '11111111-1111-1111-1111-111111111111/',                      '{"odd":"true"}');
+insert into storage.objects (bucket_id, name, metadata) values
+  ('member-photos', '11111111-1111-1111-1111-111111111111/valid-file.jpg',         '{"shape":"valid"}'),
+  ('member-photos', '11111111-1111-1111-1111-111111111111/sub/nested.jpg',         '{"shape":"bad"}'),
+  ('member-photos', '11111111-1111-1111-1111-111111111111//double-slash.jpg',      '{"shape":"bad"}');
+
+set role authenticated;
+select set_config('request.jwt.claims', json_build_object('sub', :REC1, 'role', 'authenticated')::text, false);
+select 'CONFIRM: (P20) leading-slash path visible to reception branch 1= ' || count(*)
+from storage.objects where bucket_id = 'member-photos' and name like '/%';
+select 'CONFIRM: (P21) nonexistent-branch uuid visible to reception branch 1= ' || count(*)
+from storage.objects where bucket_id = 'member-photos' and name like 'f0f0f0f0-%';
+select 'CONFIRM: (P22b) uppercase and lowercase branch 3 uuid visible to reception branch 1= ' || count(*)
+from storage.objects where bucket_id = 'member-photos' and name ilike 'abcdef01-%';
+select 'CONFIRM: (P23) bare branch 1 uuid with no filename visible to reception branch 1= ' || count(*)
+from storage.objects where bucket_id = 'member-photos' and name = :B1;
+select 'CONFIRM: (P24) branch 1 uuid with an empty filename visible to reception branch 1= ' || count(*)
+from storage.objects where bucket_id = 'member-photos' and name = (:B1 || '/');
+select 'CONFIRM: (P27) valid branch 1 uuid plus filename visible to reception branch 1= ' || count(*)
+from storage.objects where bucket_id = 'member-photos' and name = (:B1 || '/valid-file.jpg');
+select 'CONFIRM: (P28) nested folder and doubled slash paths visible to reception branch 1= ' || count(*)
+from storage.objects where bucket_id = 'member-photos' and metadata ->> 'shape' = 'bad';
+
+select set_config('request.jwt.claims', json_build_object('sub', :MGR, 'role', 'authenticated')::text, false);
+select 'CONFIRM: (P21b) nonexistent-branch uuid visible to branch manager branch 1= ' || count(*)
+from storage.objects where bucket_id = 'member-photos' and name like 'f0f0f0f0-%';
+
+select set_config('request.jwt.claims', json_build_object('sub', :REC2, 'role', 'authenticated')::text, false);
+select 'CONFIRM: (P23b) bare branch 1 uuid with no filename visible to reception branch 2= ' || count(*)
+from storage.objects where bucket_id = 'member-photos' and name = :B1;
+select 'CONFIRM: (P24b) branch 1 uuid with an empty filename visible to reception branch 2= ' || count(*)
+from storage.objects where bucket_id = 'member-photos' and name = (:B1 || '/');
+select 'CONFIRM: (P27b) valid branch 1 uuid plus filename visible to reception branch 2= ' || count(*)
+from storage.objects where bucket_id = 'member-photos' and name = (:B1 || '/valid-file.jpg');
+
+select set_config('request.jwt.claims', json_build_object('sub', :REC3, 'role', 'authenticated')::text, false);
+select 'CONFIRM: (P22) uppercase and lowercase branch 3 uuid visible to reception branch 3= ' || count(*)
+from storage.objects where bucket_id = 'member-photos' and name ilike 'abcdef01-%';
+
+select set_config('request.jwt.claims', json_build_object('sub', :SUPER, 'role', 'authenticated')::text, false);
+select 'CONFIRM: (P25) all six odd paths visible to super admin= ' || count(*)
+from storage.objects where bucket_id = 'member-photos' and metadata ->> 'odd' = 'true';
+select 'CONFIRM: (P27c) valid branch 1 uuid plus filename visible to super admin= ' || count(*)
+from storage.objects where bucket_id = 'member-photos' and name = (:B1 || '/valid-file.jpg');
+select 'CONFIRM: (P28b) nested folder and doubled slash paths visible to super admin= ' || count(*)
+from storage.objects where bucket_id = 'member-photos' and metadata ->> 'shape' = 'bad';
+
+select set_config('request.jwt.claims', json_build_object('sub', :MEMBER, 'role', 'authenticated')::text, false);
+select 'CONFIRM: (P26) odd paths visible to member= ' || count(*)
+from storage.objects where bucket_id = 'member-photos' and metadata ->> 'odd' = 'true';
+select set_config('request.jwt.claims', json_build_object('sub', :COACH, 'role', 'authenticated')::text, false);
+select 'CONFIRM: (P26b) odd paths visible to coach branch 1= ' || count(*)
+from storage.objects where bucket_id = 'member-photos' and metadata ->> 'odd' = 'true';
+select set_config('request.jwt.claims', json_build_object('sub', :NUTR, 'role', 'authenticated')::text, false);
+select 'CONFIRM: (P26c) odd paths visible to nutritionist= ' || count(*)
+from storage.objects where bucket_id = 'member-photos' and metadata ->> 'odd' = 'true';
+reset role;
+
+set role anon;
+select set_config('request.jwt.claims', '{"role":"anon"}', false);
+select 'CONFIRM: (P26d) odd paths visible to anon= ' || count(*)
+from storage.objects where bucket_id = 'member-photos' and metadata ->> 'odd' = 'true';
+reset role;
+
+-- ---------------------------------------------------------------------------------------------------------------
 -- 4. Policy shape, as the database owner: exactly the three existing policies, INSERT/UPDATE untouched.
 -- ---------------------------------------------------------------------------------------------------------------
 select 'CONFIRM: (P17) member-photos policy commands= ' || string_agg(cmd, ',' order by cmd)
