@@ -13,11 +13,24 @@
  * localized-copy approach alone is both necessary and sufficient.
  */
 const CANONICAL_HOST = "9throundegypt.com";
-// Vercel's own default production alias for this project, following the
-// same <project-name>.vercel.app pattern already confirmed for the
-// sibling ninth-round-system-web project. Scoped to this exact host only
-// — never a *.vercel.app wildcard, which would also catch per-branch
-// preview URLs and defeat the point of previewing a PR before it's live.
+// Vercel's own default production alias for this project. Vercel did NOT
+// follow the <project-name>.vercel.app pattern here: the sibling
+// ninth-round-system-web project got ninth-round-system-web.vercel.app,
+// but this project was assigned the suffixed host below, and a plain
+// ninth-round-system-web-site.vercel.app does not exist at all (404).
+// So this must name the exact alias Vercel actually assigned, read off
+// the project's Domains list — never inferred from the project name.
+// Scoped to this exact host only — never a *.vercel.app wildcard, which
+// would also catch per-branch preview URLs and defeat the point of
+// previewing a PR before it's live.
+// The dots must stay escaped. Next.js compiles `has.value` into a
+// regular expression, so a bare "." matches any character. Left
+// unescaped, this rule also fires for hosts such as
+// ninth-round-system-web-t32nXvercelYapp and
+// ninth-round-system-web-t32n-vercel-app — both measured returning 308
+// against a local production build. Vercel's own documented example for
+// this redirect escapes them the same way. Do not tidy the backslashes
+// away: the rule still matches the real host with them in place.
 // If this string is ever wrong (e.g. the project gets renamed), the rule
 // just never matches — safe failure, not a broken build.
 const VERCEL_PRODUCTION_HOST = "ninth-round-system-web-t32n\\.vercel\\.app";
