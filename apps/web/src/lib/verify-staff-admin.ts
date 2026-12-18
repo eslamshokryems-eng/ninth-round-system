@@ -1,4 +1,4 @@
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@9thround/database-types";
 import { Role, type UserRoleName } from "@9thround/identity";
 import { env } from "./env";
@@ -58,4 +58,26 @@ export async function verifyStaffAdmin(
   }
 
   return { actingRole, callerId: userData.user.id, serviceRoleKey };
+}
+
+/**
+ * The target-side half of the check: an admin may act on another account
+ * (set its password, activate/deactivate it) only if their role could
+ * assign that account's role. Without it a branch_manager could reset a
+ * super_admin's password through /api/staff/set-password and sign in as
+ * them. Returns null when allowed, or the Response to return as-is.
+ */
+export async function verifyCanManageTarget(
+  adminClient: SupabaseClient<Database>,
+  actingRole: Role,
+  targetProfileId: string,
+): Promise<Response | null> {
+  const { data, error } = await adminClient.from("profiles").select("role").eq("id", targetProfileId).maybeSingle();
+  if (error || !data) {
+    return errorResponse("INVALID_INPUT", "Account not found.", 404);
+  }
+  if (!actingRole.canAssignRole(data.role as UserRoleName)) {
+    return errorResponse("FORBIDDEN_ROLE_ASSIGNMENT", "Your account is not permitted to change that account.", 403);
+  }
+  return null;
 }
