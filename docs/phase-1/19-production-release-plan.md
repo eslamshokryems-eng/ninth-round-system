@@ -140,8 +140,10 @@ mark `applied` the unrecorded migrations whose objects were verified present; re
   `enforce_lead_assignment_rules`); it changes no grants, because the Challenges migrations set the same grants
   production already has (R1b/R1c). **Tested** locally on 2026-12-15 on the repo chain of that date: rollback run,
   function definitions, grants and policies identical to a database built without the Challenges migrations (the
-  first version of this test, 2026-11-11, used 63 migrations). Re-running it on the full 72-migration chain after
-  `000016` is NEEDS VERIFICATION. Challenges tables/functions are isolated and may stay in place; the old code does
+  first version of this test, 2026-11-11, used 63 migrations). **Re-tested 2026-12-18 on the full 73-migration chain**
+  (incl. `000016`, `000017`): identical apart from the functions the chain adds and production's
+  `enforce_lead_assignment_rules`; `000017` needs the one-statement rollback in its own header (see
+  `docs/handover-2026-12-18.md` §3). Challenges tables/functions are isolated and may stay in place; the old code does
   not call them.
 * **Last resort:** restore from the Gate A dump.
 * **Triggers for rollback:** any 5xx on `/api/auth/device/*`, any staff sign-in failure, any unexplained change in
