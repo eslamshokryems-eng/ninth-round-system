@@ -1,7 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@9thround/database-types";
 import { env } from "../../../../src/lib/env";
-import { errorResponse, verifyStaffAdmin } from "../../../../src/lib/verify-staff-admin";
+import { errorResponse, verifyCanManageTarget, verifyStaffAdmin } from "../../../../src/lib/verify-staff-admin";
 
 /**
  * Step 2 of "Add Employee" (docs/phase-1/16-employee-login.md) — the
@@ -13,7 +13,7 @@ import { errorResponse, verifyStaffAdmin } from "../../../../src/lib/verify-staf
 export async function POST(request: Request) {
   const verified = await verifyStaffAdmin(request);
   if (verified instanceof Response) return verified;
-  const { callerId, serviceRoleKey } = verified;
+  const { actingRole, callerId, serviceRoleKey } = verified;
 
   let body: { profileId?: unknown; password?: unknown };
   try {
@@ -33,6 +33,8 @@ export async function POST(request: Request) {
   }
 
   const adminClient = createClient<Database>(env.supabaseUrl ?? "", serviceRoleKey);
+  const targetRefusal = await verifyCanManageTarget(adminClient, actingRole, profileId);
+  if (targetRefusal) return targetRefusal;
   const { error } = await adminClient.auth.admin.updateUserById(profileId, { password });
   if (error) {
     return errorResponse("ACCOUNT_CREATE_FAILED", error.message, 500);
