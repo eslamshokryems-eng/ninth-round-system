@@ -28,6 +28,13 @@ export { Role, USER_ROLES, type UserRoleName } from "./domain/role";
 export { BodyMetrics, ageFromDateOfBirth, dateOfBirthFromAge, type Gender } from "./domain/body-metrics";
 export { Email } from "./domain/email";
 export { Password } from "./domain/password";
+export {
+  MEMBER_LOGIN_EMAIL_DOMAIN,
+  MEMBER_PASSWORD_MIN_LENGTH,
+  isMemberLoginEmail,
+  memberLoginEmailFromPhone,
+  normalizeEgyptianMobile,
+} from "./domain/member-login";
 export type { ProfileRepository } from "./domain/profile-repository";
 export type { AuthPort, AuthSession } from "./domain/auth-port";
 export {

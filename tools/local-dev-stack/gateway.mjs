@@ -6,7 +6,8 @@
  * no network access to a Supabase project.
  *
  *   /auth/v1/*   a minimal GoTrue: password sign-in, token refresh, get user,
- *                sign out.
+ *                sign out, and the admin users calls /api/staff/* makes
+ *                (create, get, set password, delete; service role only).
  *   /rest/v1/*   a minimal PostgREST: table/view reads with the subset of the
  *                query grammar this application actually uses, and RPC calls.
  *
@@ -743,6 +744,49 @@ const server = http.createServer(async (req, res) => {
       if (!row) return send(res, 401, { message: "User from sub claim in JWT does not exist" });
       if (req.method === "GET") return send(res, 200, publicUser(row));
       if (req.method === "PUT") return send(res, 200, publicUser(row));
+    }
+
+    // --- auth admin (service role only): the subset /api/staff/* uses ----
+    // createUser, getUserById, updateUserById (password), deleteUser.
+    if (path === "/auth/v1/admin/users" || path.startsWith("/auth/v1/admin/users/")) {
+      if (claimsFor(req).role !== "service_role") {
+        return send(res, 403, { code: 403, error_code: "not_admin", msg: "User not allowed" });
+      }
+      const id = path.startsWith("/auth/v1/admin/users/") ? decodeURIComponent(path.slice("/auth/v1/admin/users/".length)) : null;
+      if (!id && req.method === "POST") {
+        const body = await readBody(req);
+        const email = String(body.email ?? "").toLowerCase();
+        if (await findUserByEmail(email)) {
+          return send(res, 422, { code: 422, error_code: "email_exists", msg: "A user with this email address has already been registered" });
+        }
+        const salt = crypto.randomBytes(6).toString("hex");
+        const json = await runSql(
+          `with u as (
+             insert into auth.users (email, encrypted_password, raw_user_meta_data)
+             values (${dq(email)}, ${dq(hashPassword(String(body.password ?? crypto.randomUUID()), salt))}, ${dq(JSON.stringify(body.user_metadata ?? {}))}::jsonb)
+             returning id, email, raw_user_meta_data, created_at
+           ) select to_json(u)::text from u;`,
+        );
+        return send(res, 200, publicUser(JSON.parse(json)));
+      }
+      if (id && /^[0-9a-f-]{36}$/i.test(id)) {
+        const row = await findUserById(id);
+        if (!row) return send(res, 404, { code: 404, error_code: "user_not_found", msg: "User not found" });
+        if (req.method === "GET") return send(res, 200, publicUser(row));
+        if (req.method === "PUT") {
+          const body = await readBody(req);
+          if (body.password !== undefined) {
+            const salt = crypto.randomBytes(6).toString("hex");
+            await runSql(`update auth.users set encrypted_password = ${dq(hashPassword(String(body.password), salt))}, updated_at = now() where id = ${dq(id)}::uuid;`);
+          }
+          return send(res, 200, publicUser(row));
+        }
+        if (req.method === "DELETE") {
+          await runSql(`delete from auth.users where id = ${dq(id)}::uuid;`);
+          return send(res, 200, {});
+        }
+      }
+      return send(res, 404, { message: `the local gateway does not implement ${req.method} ${path}` });
     }
 
     if (path === "/auth/v1/logout" && req.method === "POST") {

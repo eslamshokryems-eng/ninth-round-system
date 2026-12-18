@@ -1,0 +1,88 @@
+import { createClient } from "@supabase/supabase-js";
+import type { Database } from "@9thround/database-types";
+import { MEMBER_PASSWORD_MIN_LENGTH, memberLoginEmailFromPhone, normalizeEgyptianMobile } from "@9thround/identity";
+import { env } from "../../../../src/lib/env";
+import { errorResponse, verifyStaffAdmin } from "../../../../src/lib/verify-staff-admin";
+
+/**
+ * "Member login" for the Challenges pilot.
+ *
+ * Members have no way to create a login yet (there is no web sign-up, and
+ * the gym's `members` records are not linked to any auth account). This
+ * route lets a branch_manager or super_admin create one in a single step:
+ * name + mobile number + a password the manager types and hands to the
+ * member. The member then signs in on /login with their mobile number and
+ * that password, and lands on /my-challenges.
+ *
+ * The account is an ordinary `member` profile (handle_new_user() inserts
+ * it with the default role). Challenges identifies participants by
+ * profiles.id directly (20261216000004), so nothing else needs linking.
+ * Behind the mobile number sits a synthetic, non-deliverable email
+ * (packages/identity/domain/member-login.ts), the same pattern Add
+ * Employee uses for staff; no new database function or migration.
+ *
+ * Password resets reuse /api/staff/set-password.
+ */
+export async function POST(request: Request) {
+  const verified = await verifyStaffAdmin(request);
+  if (verified instanceof Response) return verified;
+  const { callerId, serviceRoleKey } = verified;
+
+  let body: { fullName?: unknown; phone?: unknown; password?: unknown };
+  try {
+    body = await request.json();
+  } catch {
+    return errorResponse("INVALID_INPUT", "Malformed request body.", 400);
+  }
+
+  const fullName = typeof body.fullName === "string" ? body.fullName.trim() : "";
+  const rawPhone = typeof body.phone === "string" ? body.phone : "";
+  const password = typeof body.password === "string" ? body.password : "";
+
+  if (!fullName) {
+    return errorResponse("FULL_NAME_REQUIRED", "Enter the member's full name.", 400);
+  }
+  const phone = normalizeEgyptianMobile(rawPhone);
+  const loginEmail = memberLoginEmailFromPhone(rawPhone);
+  if (!phone || !loginEmail) {
+    return errorResponse("INVALID_MOBILE", "Enter a valid Egyptian mobile number (01XXXXXXXXX).", 400);
+  }
+  if (password.length < MEMBER_PASSWORD_MIN_LENGTH) {
+    return errorResponse("INVALID_PASSWORD", "Password must be at least 6 characters.", 400);
+  }
+
+  const adminClient = createClient<Database>(env.supabaseUrl ?? "", serviceRoleKey);
+
+  const { data: created, error: createError } = await adminClient.auth.admin.createUser({
+    email: loginEmail,
+    password,
+    email_confirm: true,
+    user_metadata: { full_name: fullName },
+  });
+  if (createError || !created.user) {
+    const message = createError?.message ?? "";
+    if (/already\s+(been\s+)?registered|already exists|email_exists/i.test(message) || createError?.status === 422) {
+      return errorResponse("MEMBER_LOGIN_EXISTS", "A member login already exists for this mobile number.", 409);
+    }
+    return errorResponse("ACCOUNT_CREATE_FAILED", message || "Could not create the account.", 500);
+  }
+
+  // handle_new_user() inserted the `member` profile; add the phone here, in
+  // the same trusted server-side context. Role is left untouched.
+  const { error: updateError } = await adminClient.from("profiles").update({ phone }).eq("id", created.user.id);
+  if (updateError) {
+    // Don't leave a half-made login behind: remove it so the manager can retry.
+    await adminClient.auth.admin.deleteUser(created.user.id);
+    return errorResponse("ACCOUNT_CREATE_FAILED", updateError.message, 500);
+  }
+
+  await adminClient.rpc("log_audit_event_as", {
+    p_actor_id: callerId,
+    p_action: "create_member_login",
+    p_entity_type: "member_login",
+    p_entity_id: created.user.id,
+    p_new_value: { full_name: fullName, phone },
+  });
+
+  return Response.json({ profileId: created.user.id, phone });
+}

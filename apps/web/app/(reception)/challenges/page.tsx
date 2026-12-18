@@ -215,6 +215,9 @@ export default function ChallengesPage() {
         action={
           mayCreate ? (
             <div className="flex items-center gap-3">
+              <Link href="/challenges/member-logins" className="text-sm text-gold underline">
+                Member logins
+              </Link>
               {isSuperAdmin ? (
                 <Link href="/challenges/settings" className="text-sm text-gold underline">
                   Seasons &amp; weight range
