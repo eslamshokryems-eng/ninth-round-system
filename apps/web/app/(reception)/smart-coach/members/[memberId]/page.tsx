@@ -8,6 +8,7 @@ import {
   ALERT_SOURCE_LABEL,
   NOTE_MAX_LENGTH,
   TRAINING_FOCUS_LABEL,
+  appendSpokenText,
   type MemberTrainingProfile,
   type TrainingAlert,
   type TrainingNote,
@@ -18,6 +19,7 @@ import { translateErrorCode } from "../../../../../src/lib/translate-error";
 import { useSmartCoach } from "../../../../../src/features/smart-coach/smart-coach-context";
 import { AlertFormDrawer, Chip, EmptyLine, FocusPicker, SectionTitle } from "../../../../../src/features/smart-coach/components";
 import { clearDraft, newRequestId, readDraft, writeDraft } from "../../../../../src/features/smart-coach/note-drafts";
+import { VoiceNoteButton } from "../../../../../src/features/smart-coach/voice-note";
 import { formatDate, formatDateTime, formatTime, programLabel } from "../../../../../src/features/smart-coach/format";
 import { Card } from "../../../../../src/components/ui/card";
 import { Button } from "../../../../../src/components/ui/button";
@@ -272,8 +274,9 @@ function NoteComposer({ memberId, checkInId, onSaved }: { memberId: string; chec
       </div>
       {error ? <Alert tone="danger">{error}</Alert> : null}
       <FocusPicker value={focus} onChange={setFocus} disabled={saving} />
-      <TextAreaField label="Coach note (optional)" value={notes} maxLength={NOTE_MAX_LENGTH} rows={3} onChange={(e) => setNotes(e.target.value)}
+      <TextAreaField label="Coach note (optional)" value={notes} maxLength={NOTE_MAX_LENGTH} rows={3} dir="auto" onChange={(e) => setNotes(e.target.value)}
         placeholder="e.g. Needs improvement in defensive movement." hint={`${notes.length}/${NOTE_MAX_LENGTH}`} />
+      <VoiceNoteButton disabled={saving} onText={(t) => setNotes((n) => appendSpokenText(n, t))} />
       <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-control border border-line px-3">
         <input type="checkbox" className="h-5 w-5 accent-[rgb(var(--c-warning))]" checked={followUp} onChange={(e) => setFollowUp(e.target.checked)} />
         <span className="text-sm font-medium text-ink">Needs follow-up next visit</span>
@@ -349,7 +352,8 @@ function CorrectNoteDrawer({ open, note, onClose, onSaved }: { open: boolean; no
       <div className="space-y-4">
         {error ? <Alert tone="danger">{error}</Alert> : null}
         <FocusPicker value={focus} onChange={setFocus} />
-        <TextAreaField label="Coach note" value={text} maxLength={NOTE_MAX_LENGTH} rows={3} onChange={(e) => setText(e.target.value)} />
+        <TextAreaField label="Coach note" value={text} maxLength={NOTE_MAX_LENGTH} rows={3} dir="auto" onChange={(e) => setText(e.target.value)} />
+        <VoiceNoteButton disabled={saving} onText={(t) => setText((n) => appendSpokenText(n, t))} />
         <label className="flex items-center gap-3"><input type="checkbox" className="h-5 w-5" checked={followUp} onChange={(e) => setFollowUp(e.target.checked)} /><span className="text-sm">Needs follow-up</span></label>
         <TextField label="Reason for the correction" value={reason} maxLength={200} onChange={(e) => setReason(e.target.value)} />
       </div>

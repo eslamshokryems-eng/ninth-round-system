@@ -97,3 +97,6 @@ export const RefreshCw = icon(Lucide.RefreshCw);
 export const MonitorSmartphone = icon(Lucide.MonitorSmartphone);
 export const Lock = icon(Lucide.Lock);
 export const ArrowRightLeft = icon(Lucide.ArrowRightLeft);
+export const Mic = icon(Lucide.Mic);
+export const MicOff = icon(Lucide.MicOff);
+export const Square = icon(Lucide.Square);
