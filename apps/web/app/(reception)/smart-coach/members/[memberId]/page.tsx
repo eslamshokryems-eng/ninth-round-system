@@ -179,7 +179,7 @@ export default function MemberTrainingProfilePage() {
           </section>
         </div>
 
-        <aside id="note">
+        <aside id="note" className="order-first xl:order-none">
           {profile.can.writeNotes ? (
             <NoteComposer memberId={profile.member.id} checkInId={profile.todayCheckIn?.id ?? null}
               onSaved={() => { void load(); void reloadStation(); }} />
@@ -274,9 +274,9 @@ function NoteComposer({ memberId, checkInId, onSaved }: { memberId: string; chec
       </div>
       {error ? <Alert tone="danger">{error}</Alert> : null}
       <FocusPicker value={focus} onChange={setFocus} disabled={saving} />
+      <VoiceNoteButton disabled={saving} onText={(t) => setNotes((n) => appendSpokenText(n, t))} />
       <TextAreaField label="Coach note (optional)" value={notes} maxLength={NOTE_MAX_LENGTH} rows={3} dir="auto" onChange={(e) => setNotes(e.target.value)}
         placeholder="e.g. Needs improvement in defensive movement." hint={`${notes.length}/${NOTE_MAX_LENGTH}`} />
-      <VoiceNoteButton disabled={saving} onText={(t) => setNotes((n) => appendSpokenText(n, t))} />
       <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-control border border-line px-3">
         <input type="checkbox" className="h-5 w-5 accent-[rgb(var(--c-warning))]" checked={followUp} onChange={(e) => setFollowUp(e.target.checked)} />
         <span className="text-sm font-medium text-ink">Needs follow-up next visit</span>
