@@ -510,7 +510,7 @@ export interface Database {
       };
       check_in_member: {
         Args: { p_member_id: string };
-        Returns: { check_in_id: string; checked_in_at: string }[];
+        Returns: { check_in_id: string; checked_in_at: string; already_checked_in: boolean; source: string }[];
       };
       next_membership_number: {
         Args: Record<string, never>;

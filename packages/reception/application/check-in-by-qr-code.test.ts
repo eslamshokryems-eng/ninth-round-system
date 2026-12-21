@@ -29,6 +29,16 @@ describe("CheckInByQrCodeUseCase", () => {
     expect(result.isOk && result.value.fullName).toBe("Ahmed Mostafa");
     expect(result.isOk && result.value.memberId).toBe("member-1");
     expect(checkIns.lastMemberId).toBe("member-1");
+    expect(result.isOk && result.value.alreadyCheckedIn).toBe(false);
+  });
+
+  it("passes through a same-day repeat scan as already checked in", async () => {
+    const members = fakeMemberSearchRepository() as FakeMemberSearchRepository;
+    members.byQrCode.set("qr-abc-123", buildResult());
+    const checkIns = fakeCheckInRepository({ checkInId: "check-in-1", alreadyCheckedIn: true });
+    const result = await new CheckInByQrCodeUseCase(members, checkIns).execute("qr-abc-123");
+    expect(result.isOk && result.value.alreadyCheckedIn).toBe(true);
+    expect(result.isOk && result.value.checkInId).toBe("check-in-1");
   });
 
   it("trims whitespace/newlines a scanner may add around the decoded value", async () => {

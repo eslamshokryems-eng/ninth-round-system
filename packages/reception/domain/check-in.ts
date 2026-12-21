@@ -1,6 +1,8 @@
 export interface CheckInMemberOutput {
   checkInId: string;
   checkedInAt: string;
+  /** true when the member was already checked in this operating day — the first check-in is returned, no new row is written. */
+  alreadyCheckedIn: boolean;
 }
 
 /** One row of a member's attendance history — backs "how many times has this member attended" (docs/phase-1/19-attendance-history.md). */

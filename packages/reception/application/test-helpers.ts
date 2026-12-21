@@ -339,6 +339,7 @@ export function fakeCheckInRepository(overrides: Partial<CheckInMemberOutput> = 
     ok({
       checkInId: "check-in-1",
       checkedInAt: "2026-08-06T10:00:00.000Z",
+      alreadyCheckedIn: false,
       ...overrides,
     }),
   );

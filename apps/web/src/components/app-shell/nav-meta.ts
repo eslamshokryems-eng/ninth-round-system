@@ -4,17 +4,19 @@
  * not changed here; this file only decides how those items are grouped and drawn.
  */
 import {
-  BarChart3, Briefcase, CalendarClock, CalendarDays, Dumbbell, History, IdCard, LayoutDashboard, Receipt, ScanLine, ScrollText,
-  Shield, ShieldCheck, Target, TrendingUp, UserCircle, UserCog, UserPlus, Users, type Icon,
+  Activity, BarChart3, Briefcase, CalendarClock, CalendarDays, Dumbbell, History, IdCard, LayoutDashboard, Receipt, ScanLine, ScrollText,
+  Clock, Shield, ShieldCheck, Target, TrendingUp, UserCircle, UserCog, UserPlus, Users, type Icon,
 } from "../ui/icons";
 
-export const NAV_GROUPS = ["Overview", "Front Desk", "Members", "Sales", "Finance", "Team", "Administration", "Account"] as const;
+export const NAV_GROUPS = ["Overview", "Front Desk", "Coaching", "Members", "Sales", "Finance", "Team", "Administration", "Account"] as const;
 export type NavGroup = (typeof NAV_GROUPS)[number];
 
 export const NAV_META: Record<string, { group: NavGroup; icon: Icon }> = {
   "/dashboard": { group: "Overview", icon: LayoutDashboard },
   "/scan": { group: "Front Desk", icon: ScanLine },
   "/check-in-history": { group: "Front Desk", icon: History },
+  "/smart-coach": { group: "Coaching", icon: Activity },
+  "/attendance": { group: "Account", icon: Clock },
   "/members": { group: "Members", icon: Users },
   "/members/new": { group: "Members", icon: UserPlus },
   "/memberships": { group: "Members", icon: IdCard },
@@ -41,6 +43,10 @@ const SUB_PAGES: Record<string, string> = {
   "/sales/leads": "Leads",
   "/sales/leads/new": "New lead",
   "/sales/followups": "Follow-ups",
+  "/smart-coach/members": "Member training profile",
+  "/smart-coach/shift": "Shift & handover",
+  "/smart-coach/manage": "Management",
+  "/smart-coach/devices": "Coach stations",
 };
 
 /** Breadcrumb trail for a path: group › menu item › sub page / record. */
