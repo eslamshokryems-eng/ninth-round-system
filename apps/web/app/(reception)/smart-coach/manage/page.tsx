@@ -163,8 +163,8 @@ export default function ManagePage() {
       </section>
 
       <section>
-        <SectionTitle title="Shift history (last 30 days)" action={history ? null : <Button size="sm" variant="secondary" onClick={() => void loadHistory()}>Show</Button>} />
-        {history ? history.length === 0 ? <EmptyLine>No shifts in the last 30 days.</EmptyLine> : (
+        <SectionTitle title="Shift history (last 14 days)" action={history ? null : <Button size="sm" variant="secondary" onClick={() => void loadHistory()}>Show</Button>} />
+        {history ? history.length === 0 ? <EmptyLine>No shifts in the last 14 days.</EmptyLine> : (
           <Card className="divide-y divide-line p-0">{history.map(({ shift: sh, handover }) => (
             <div key={sh.id} className="px-4 py-3 text-sm">
               <p className="font-semibold text-ink">{formatDate(sh.operatingDay)} · {sh.coachName} <span className="font-normal text-muted">· {sh.stationName ?? "No station"}</span></p>
