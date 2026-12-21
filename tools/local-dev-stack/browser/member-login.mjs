@@ -135,6 +135,10 @@ note("A21 member sets a display name", dn.ok, JSON.stringify(dn.body));
   note("S5 super admin can still reset a manager's password", x.status === 200, `status ${x.status}`);
   x = await post(SET_PW, { profileId: "00000000-0000-4000-8000-000000000000", password: "nobody12" }, admin);
   note("S6 unknown account is refused", x.status === 404, `status ${x.status}`);
+  // S4/S5 changed two staff passwords; put them back so the browser part (B, C) can sign in as the manager.
+  x = await post(SET_PW, { profileId: ACCOUNTS.coach2.id, password: "demo1234" }, admin);
+  const y = await post(SET_PW, { profileId: ACCOUNTS.manager.id, password: "demo1234" }, admin);
+  note("S7 demo passwords restored for the browser part", x.status === 200 && y.status === 200 && !!(await signInRaw(ACCOUNTS.manager.email, "demo1234")), `status ${x.status}/${y.status}`);
 }
 
 if (process.env.SKIP_BROWSER === "1") {
