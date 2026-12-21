@@ -2,6 +2,7 @@ import type {
   AlertSummary,
   CheckInCard,
   CoachShift,
+  DailyFocus,
   DayStats,
   FollowUpItem,
   Handover,
@@ -58,6 +59,7 @@ export function toCheckInCard(v: unknown): CheckInCard {
     checkedInAt: str(j.checked_in_at),
     source: (str(j.source) || "reception") as CheckInCard["source"],
     operatorName: strOrNull(j.operator_name),
+    memberSince: strOrNull(j.member_since),
     activeAlerts: arr(j.active_alerts).map(toAlertSummary),
     followUpOpen: bool(j.follow_up_open),
     hasNoteToday: bool(j.has_note_today),
@@ -272,6 +274,9 @@ export function toSnapshot(v: unknown): StationSnapshot {
     myShift: j.my_shift ? toShift(j.my_shift) : null,
     station: j.station ? toStationInfo(j.station) : null,
     lastHandover: j.last_handover ? toHandover(j.last_handover) : null,
+    pendingHandovers: arr(j.pending_handovers).map(toHandover),
+    startHandover: j.start_handover ? toHandover(j.start_handover) : null,
+    dailyFocus: j.daily_focus ? toDailyFocus(j.daily_focus) : null,
     dayClosed: bool(j.day_closed),
     can: {
       writeNotes: bool(can.write_notes),
@@ -281,6 +286,15 @@ export function toSnapshot(v: unknown): StationSnapshot {
       manageDevices: bool(can.manage_devices),
       checkIn: bool(can.check_in),
     },
+  };
+}
+
+export function toDailyFocus(v: unknown): DailyFocus {
+  const j = obj(v);
+  return {
+    trainingFocus: arr(j.training_focus).map((f) => str(f)) as DailyFocus["trainingFocus"],
+    setByName: str(j.set_by_name),
+    setAt: str(j.set_at),
   };
 }
 

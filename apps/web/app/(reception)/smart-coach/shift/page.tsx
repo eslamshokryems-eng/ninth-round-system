@@ -47,9 +47,12 @@ export default function ShiftPage() {
   }, [myShiftId]);
 
   if (!snapshot) return <LoadingState />;
+  // Nothing left for the next coach: ending is one tap, no confirmation.
+  const nothingOpen = !!openItems && openItems.membersWithoutNote.length === 0 && openItems.openFollowUps.length === 0;
   const tz = snapshot.settings.timezone;
   const station = snapshot.station;
-  const pending = station?.pendingHandover ?? null;
+  // The handover this start must confirm: the station's, or a station-less one (shifts started without a paired device).
+  const pending = snapshot.startHandover;
 
   async function start(withStation: boolean) {
     setBusy(true);
@@ -57,11 +60,11 @@ export default function ShiftPage() {
     const r = await getCoachingModule().repo.startShift({
       stationId: withStation ? paired?.stationId ?? null : null,
       stationToken: withStation ? paired?.token ?? null : null,
-      receiveHandoverId: withStation ? pending?.id ?? null : null,
+      receiveHandoverId: pending?.id ?? null,
     });
     setBusy(false);
     if (r.isErr) { setError(translateErrorCode(r.error.code)); return; }
-    toast.show(pending && withStation ? "Handover received. Your shift has started." : "Your shift has started.");
+    toast.show(pending ? "Handover received. Your shift has started." : "Your shift has started.");
     await reload();
     router.push("/smart-coach");
   }
@@ -137,7 +140,7 @@ export default function ShiftPage() {
             ) : null}
             <TextAreaField label="Handover summary (optional)" value={summary} maxLength={HANDOVER_MAX_LENGTH} rows={3}
               placeholder="Anything the next coach should know. Leave empty if there is nothing." onChange={(e) => setSummary(e.target.value)} />
-            <Button size="lg" onClick={() => setConfirmEnd(true)}><ArrowRightLeft className="h-4 w-4" aria-hidden="true" />End shift &amp; hand over</Button>
+            <Button size="lg" isLoading={busy} onClick={() => (nothingOpen ? void end() : setConfirmEnd(true))}><ArrowRightLeft className="h-4 w-4" aria-hidden="true" />End shift &amp; hand over</Button>
           </Card>
         </>
       ) : (
@@ -167,7 +170,7 @@ export default function ShiftPage() {
               </Button>
             ) : null}
             <Button size="lg" variant={station && paired ? "secondary" : "primary"} isLoading={busy} onClick={() => void start(false)}>
-              {station && paired ? "Start without the station" : "Start shift"}
+              {station && paired ? "Start without the station" : pending ? "Received, start my shift" : "Start shift"}
             </Button>
           </div>
           {snapshot.lastHandover && !pending ? (

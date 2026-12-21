@@ -5,6 +5,7 @@ import type {
   CheckInCard,
   CoachCheckInResult,
   CoachShift,
+  DailyFocus,
   Handover,
   ManagerOverview,
   MemberSearchHit,
@@ -64,6 +65,10 @@ export interface SmartCoachRepository {
   endShift(shiftId: string, handoverSummary: string | null): Promise<Result<{ shift: CoachShift; handover: Handover }>>;
   forceEndShift(shiftId: string, reason: string): Promise<Result<{ shift: CoachShift; handover: Handover }>>;
   closeHandover(handoverId: string, note: string | null): Promise<Result<Handover>>;
+  /** One tap "received" for a coach already on shift. */
+  receiveHandover(handoverId: string): Promise<Result<Handover>>;
+  /** Today's workout for the branch. An empty list clears it (returns null). */
+  setDailyFocus(focus: TrainingFocus[]): Promise<Result<DailyFocus | null>>;
 
   managerOverview(day: string | null): Promise<Result<ManagerOverview>>;
   shiftHistory(from: string | null, to: string | null): Promise<Result<ShiftHistoryEntry[]>>;

@@ -103,3 +103,27 @@ Attendance, and its scan page reads only the columns it already used.
 - Browser tests (Playwright) could not run in this environment.
 - Phone search is available to non-coach roles only.
 - The reception scanning gap is a process issue; Smart Coach shows it but cannot fix it.
+
+## Round 2 — fewer steps on the floor (2026-12-21)
+
+Eslam picked three of six proposals after using the live station.
+
+1. **Card brief.** Each check-in card shows one line: member since, visit count, last training focus, plus the alert
+   chips. `sc_check_in_card` now returns `member_since` (first membership start, or registration date).
+2. **One-tap note.** Every card without today's note has focus chips and **Save note** / **Same as last time**. A coach
+   sets **Today's workout** once on the station (`sc_set_daily_focus`, table `smart_coach_daily_focus`); it
+   pre-selects the chips on every card. The note goes through the existing `sc_add_note` (idempotent).
+3. **Handover that can't be missed.**
+   - Bug fixed: a shift started without a paired station made a handover that nobody was asked to receive. Production
+     example on Dec 21: handover `cf9d4466` stayed pending while the next coach started a shift. `sc_start_shift`
+     now applies the same rule to station-less handovers (`sc_pending_handover_for`).
+   - The station shows every waiting handover with one button: **Received** (already on shift, `sc_receive_handover`)
+     or **Received, start my shift**.
+   - A coach is never asked to receive their own handover.
+   - Ending a shift with nothing open (no member without a note, no follow-up) is one tap.
+
+Migration `20261221000006_smart_coach_quick_actions.sql` (additive). Rollback:
+`supabase/rollback/smart_coach_quick_actions_rollback.sql` — rehearsed: schema identical to before, re-apply clean.
+
+Tests: SQL harness 105/105 (22 new), `pnpm typecheck` 15/15, `pnpm test` 251 passed, `next build` passes, lint clean
+on changed files.

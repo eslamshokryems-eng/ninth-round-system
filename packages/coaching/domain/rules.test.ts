@@ -5,7 +5,7 @@ import type { CheckInCard } from "./smart-coach";
 function card(id: string, at: string, extra: Partial<CheckInCard> = {}): CheckInCard {
   return {
     checkInId: id, memberId: `m-${id}`, memberName: "M", memberCode: "C", profileImageUrl: null, checkedInAt: at,
-    source: "reception", operatorName: null, activeAlerts: [], followUpOpen: false, hasNoteToday: false,
+    source: "reception", operatorName: null, memberSince: null, activeAlerts: [], followUpOpen: false, hasNoteToday: false,
     visits: { firstVisitAt: null, lastVisitAt: null, totalVisits: 1, visitsWithNotes: 0, latestFocus: [], latestNoteAt: null },
     ...extra,
   };

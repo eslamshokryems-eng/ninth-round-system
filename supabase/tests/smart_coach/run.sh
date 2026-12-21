@@ -33,6 +33,8 @@ grep -qi "ERROR:" "$LOG_DIR/seed.log" && { echo "SEED FAILED"; grep -i "ERROR:" 
 
 echo "=== Tests ==="
 run_file "$HERE/20_tests.sql" "$LOG_DIR/tests.log"
+run_file "$HERE/30_quick_actions.sql" "$LOG_DIR/tests_r2.log"
+cat "$LOG_DIR/tests_r2.log" >> "$LOG_DIR/tests.log"
 grep -o "\(PASS\|FAIL\) .*" "$LOG_DIR/tests.log"
 
 echo "=== Concurrency: two devices check the same member in at the same moment ==="

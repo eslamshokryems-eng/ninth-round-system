@@ -24,6 +24,10 @@ describe("toCheckInCard", () => {
     expect(c.activeAlerts).toEqual([]);
     expect(c.source).toBe("coach");
     expect(c.visits.totalVisits).toBe(0);
+    expect(c.memberSince).toBeNull();
+  });
+  it("reads member since", () => {
+    expect(toCheckInCard({ member_since: "2026-09-01" }).memberSince).toBe("2026-09-01");
   });
 });
 
@@ -32,5 +36,19 @@ describe("toSnapshot", () => {
     const s = toSnapshot({ operating_day: "2026-12-21", settings: {}, can: {} });
     expect(s.settings).toEqual({ timezone: "Africa/Cairo", operatingDayStartsAt: "00:00", inactivityLockMinutes: 10 });
     expect(s.can.writeNotes).toBe(false);
+    expect(s.pendingHandovers).toEqual([]);
+    expect(s.startHandover).toBeNull();
+    expect(s.dailyFocus).toBeNull();
+  });
+  it("reads today's workout and the handover to confirm", () => {
+    const s = toSnapshot({
+      settings: {}, can: {},
+      daily_focus: { training_focus: ["footwork", "core_training"], set_by_name: "Eslam", set_at: "2026-12-21T08:00:00Z" },
+      start_handover: { id: "h1", outgoing_coach_name: "Eslam", status: "pending" },
+      pending_handovers: [{ id: "h1", outgoing_coach_name: "Eslam", status: "pending" }],
+    });
+    expect(s.dailyFocus?.trainingFocus).toEqual(["footwork", "core_training"]);
+    expect(s.startHandover?.id).toBe("h1");
+    expect(s.pendingHandovers).toHaveLength(1);
   });
 });
