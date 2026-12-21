@@ -14,6 +14,7 @@ import {
   type CheckInCard,
   type CardTone,
   type TrainingAlert,
+  type TrainingFocus,
 } from "@9thround/coaching";
 import { getCoachingModule } from "../../lib/composition-root";
 import { translateErrorCode } from "../../lib/translate-error";
@@ -23,7 +24,8 @@ import { TextAreaField } from "../../components/ui/text-field";
 import { DateField } from "../../components/ui/date-field";
 import { Alert } from "../../components/ui/alert";
 import { AlertTriangle, Check, ChevronRight, ClipboardList } from "../../components/ui/icons";
-import { formatTime, relativeDays } from "./format";
+import { formatMonthYear, formatTime, relativeDays } from "./format";
+import { newRequestId } from "./note-drafts";
 
 export const TONE_STYLE: Record<CardTone, { bar: string; chip: string; label: string }> = {
   alert: { bar: "bg-danger", chip: "bg-danger-soft text-danger", label: "Active alert" },
@@ -39,38 +41,101 @@ export function SourceChip({ source }: { source: "reception" | "coach" }) {
   return <Chip className={source === "coach" ? "bg-info-soft text-info" : "bg-subtle text-ink-2"}>{source === "coach" ? "Coach check-in" : "Reception"}</Chip>;
 }
 
-/** One member on the station list. Touch target is the whole card. */
-export function CheckInCardRow({ card, timeZone }: { card: CheckInCard; timeZone: string }) {
+/**
+ * One member on the station list. The top of the card opens the profile; its one brief line (member since · visit
+ * count · last focus) and the alert chips are what a coach needs in five seconds. Below it, a quick note saves in
+ * one tap with today's workout or "same as last time".
+ */
+export function CheckInCardRow({ card, timeZone, quickNote }: {
+  card: CheckInCard;
+  timeZone: string;
+  quickNote?: { dailyFocus: TrainingFocus[] | null; onSaved: (checkInId: string) => void } | null;
+}) {
   const tone = cardTone(card);
   const t = TONE_STYLE[tone];
+  const lastFocus = card.visits.latestFocus.map((f) => TRAINING_FOCUS_LABEL[f] ?? f).join(", ");
   return (
-    <Link href={`/smart-coach/members/${card.memberId}`}
-      className="group relative flex min-h-[84px] items-stretch overflow-hidden rounded-card border border-line bg-surface shadow-xs transition-colors hover:border-line-strong active:bg-subtle">
+    <div className="relative flex overflow-hidden rounded-card border border-line bg-surface shadow-xs">
       <span className={`w-1.5 flex-shrink-0 ${t.bar}`} aria-hidden="true" />
-      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="truncate text-base font-semibold text-ink">{card.memberName}</p>
-            <span className="text-xs text-muted">{card.memberCode}</span>
-            <SourceChip source={card.source} />
+      <div className="min-w-0 flex-1">
+        <Link href={`/smart-coach/members/${card.memberId}`}
+          className="group flex min-h-[72px] items-center gap-3 px-4 py-3 transition-colors hover:bg-subtle/60 active:bg-subtle">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="truncate text-base font-semibold text-ink">{card.memberName}</p>
+              <span className="text-xs text-muted">{card.memberCode}</span>
+              <span className="text-xs font-semibold tabular-nums text-ink-2">{formatTime(card.checkedInAt, timeZone)}</span>
+              {card.source === "coach" ? <SourceChip source="coach" /> : null}
+            </div>
+            <p className="mt-0.5 truncate text-13 text-muted">
+              {card.memberSince ? <>Since {formatMonthYear(card.memberSince)} · </> : null}
+              {card.visits.totalVisits} visit{card.visits.totalVisits === 1 ? "" : "s"}
+              {" · "}{lastFocus ? <>Last: <span className="font-medium text-ink-2">{lastFocus}</span></> : "No notes yet"}
+            </p>
+            <div className="mt-1.5 flex flex-wrap gap-1.5">
+              {card.activeAlerts.map((a, i) => (
+                <Chip key={i} className="bg-danger-soft text-danger"><AlertTriangle className="h-3 w-3" aria-hidden="true" />{ALERT_CATEGORY_LABEL[a.category] ?? a.category}</Chip>
+              ))}
+              {card.followUpOpen ? <Chip className="bg-warning-soft text-warning">Follow-up</Chip> : null}
+              {card.hasNoteToday ? <Chip className="bg-success-soft text-success"><Check className="h-3 w-3" aria-hidden="true" />Note added</Chip> : null}
+            </div>
           </div>
-          <p className="mt-0.5 text-13 text-muted">
-            In at <span className="font-semibold tabular-nums text-ink-2">{formatTime(card.checkedInAt, timeZone)}</span>
-            {" · "}Visit #{card.visits.totalVisits}
-            {card.visits.latestFocus.length ? <> · Last focus: {card.visits.latestFocus.map((f) => TRAINING_FOCUS_LABEL[f] ?? f).join(", ")}</> : <> · No training notes yet</>}
-          </p>
-          <div className="mt-1.5 flex flex-wrap gap-1.5">
-            {card.activeAlerts.map((a, i) => (
-              <Chip key={i} className="bg-danger-soft text-danger"><AlertTriangle className="h-3 w-3" aria-hidden="true" />{ALERT_CATEGORY_LABEL[a.category] ?? a.category}</Chip>
-            ))}
-            {card.followUpOpen ? <Chip className="bg-warning-soft text-warning">Follow-up</Chip> : null}
-            {tone === "clear" ? <Chip className={t.chip}>No active alerts</Chip> : null}
-            {card.hasNoteToday ? <Chip className="bg-success-soft text-success"><Check className="h-3 w-3" aria-hidden="true" />Note added</Chip> : null}
-          </div>
-        </div>
-        <ChevronRight className="h-5 w-5 flex-shrink-0 text-muted group-hover:text-ink" aria-hidden="true" />
+          <ChevronRight className="h-5 w-5 flex-shrink-0 text-muted group-hover:text-ink" aria-hidden="true" />
+        </Link>
+        {quickNote && !card.hasNoteToday ? <QuickNote card={card} dailyFocus={quickNote.dailyFocus} onSaved={quickNote.onSaved} /> : null}
       </div>
-    </Link>
+    </div>
+  );
+}
+
+/** Save a note from the card itself: focus pre-selected from today's workout, or one tap "same as last time". */
+function QuickNote({ card, dailyFocus, onSaved }: { card: CheckInCard; dailyFocus: TrainingFocus[] | null; onSaved: (checkInId: string) => void }) {
+  const [focus, setFocus] = useState<TrainingFocus[]>(dailyFocus ?? []);
+  const [touched, setTouched] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [requestId] = useState(newRequestId);
+  const last = card.visits.latestFocus;
+
+  useEffect(() => { if (!touched) setFocus(dailyFocus ?? []); }, [dailyFocus, touched]);
+
+  async function save(trainingFocus: TrainingFocus[]) {
+    if (trainingFocus.length === 0 || busy) return;
+    setBusy(true);
+    setError(null);
+    const r = await getCoachingModule().addNote.execute({
+      memberId: card.memberId, trainingFocus, notes: "", followUpRequired: false, clientRequestId: requestId, checkInId: card.checkInId,
+    });
+    setBusy(false);
+    if (r.isErr) { setError(translateErrorCode(r.error.code)); return; }
+    onSaved(card.checkInId);
+  }
+
+  return (
+    <div className="border-t border-line bg-subtle/40 px-4 py-2.5">
+      <div role="group" aria-label={`Quick note for ${card.memberName}`} className="flex flex-wrap items-center gap-1.5">
+        {TRAINING_FOCUS.map((f) => {
+          const on = focus.includes(f);
+          return (
+            <button key={f} type="button" aria-pressed={on} disabled={busy}
+              onClick={() => { setTouched(true); setFocus(on ? focus.filter((x) => x !== f) : [...focus, f]); }}
+              className={`min-h-9 rounded-pill border px-3 text-13 font-semibold transition-colors disabled:opacity-50 ${
+                on ? "border-brand bg-brand text-white" : "border-line-strong bg-surface text-ink hover:bg-subtle"}`}>
+              {TRAINING_FOCUS_LABEL[f]}
+            </button>
+          );
+        })}
+      </div>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <Button size="sm" isLoading={busy} disabled={focus.length === 0} onClick={() => void save(focus)}>
+          <Check className="h-4 w-4" aria-hidden="true" />Save note
+        </Button>
+        {last.length ? (
+          <Button size="sm" variant="secondary" disabled={busy} onClick={() => void save(last)}>Same as last time</Button>
+        ) : null}
+        {error ? <span className="text-13 text-danger">{error}</span> : null}
+      </div>
+    </div>
   );
 }
 

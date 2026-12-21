@@ -146,6 +146,8 @@ const ERROR_CODE_TO_MESSAGE: Record<string, string> = {
   ALREADY_ON_SHIFT: "You are already on shift. End that shift first.",
   HANDOVER_PENDING: "Confirm the handover from the previous coach first.",
   HANDOVER_NOT_PENDING: "This handover is already closed.",
+  NOT_ON_SHIFT: "Start your shift first, then receive the handover.",
+  OWN_HANDOVER: "Another coach receives your handover.",
   SHIFT_NOT_ACTIVE: "This shift has already ended.",
   SHIFT_FAILED: "The shift could not be updated. Try again.",
   REASON_REQUIRED: "Enter a reason.",

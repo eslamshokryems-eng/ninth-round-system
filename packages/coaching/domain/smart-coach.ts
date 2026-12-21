@@ -81,6 +81,8 @@ export interface CheckInCard {
   checkedInAt: string;
   source: CheckInSource;
   operatorName: string | null;
+  /** First membership start date (or registration date): "member since". */
+  memberSince: string | null;
   activeAlerts: AlertSummary[];
   followUpOpen: boolean;
   hasNoteToday: boolean;
@@ -243,8 +245,20 @@ export interface StationSnapshot {
   myShift: CoachShift | null;
   station: StationInfo | null;
   lastHandover: Handover | null;
+  /** Pending handovers in the branch this coach can receive (never their own), newest first. */
+  pendingHandovers: Handover[];
+  /** The handover this coach must confirm when starting a shift here (station, or station-less), if any. */
+  startHandover: Handover | null;
+  /** Today's workout: the focus set once for the operating day, used to pre-fill quick notes. */
+  dailyFocus: DailyFocus | null;
   dayClosed: boolean;
   can: SmartCoachCapabilities;
+}
+
+export interface DailyFocus {
+  trainingFocus: TrainingFocus[];
+  setByName: string;
+  setAt: string;
 }
 
 export interface StationListItem extends StationInfo {

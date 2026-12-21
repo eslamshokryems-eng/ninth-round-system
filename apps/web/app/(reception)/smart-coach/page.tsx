@@ -2,13 +2,16 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ALERT_CATEGORY_LABEL, type MemberSearchHit } from "@9thround/coaching";
+import { ALERT_CATEGORY_LABEL, TRAINING_FOCUS_LABEL, type Handover, type MemberSearchHit, type TrainingFocus } from "@9thround/coaching";
 import { getCoachingModule } from "../../../src/lib/composition-root";
 import { translateErrorCode } from "../../../src/lib/translate-error";
 import { useSmartCoach } from "../../../src/features/smart-coach/smart-coach-context";
-import { CheckInCardRow, Chip, EmptyLine, SectionTitle } from "../../../src/features/smart-coach/components";
+import { CheckInCardRow, Chip, EmptyLine, FocusPicker, SectionTitle } from "../../../src/features/smart-coach/components";
+import { readPairedStation } from "../../../src/features/smart-coach/station-device";
 import { formatDateTime, formatTime, relativeDays } from "../../../src/features/smart-coach/format";
 import { Card } from "../../../src/components/ui/card";
+import { Button } from "../../../src/components/ui/button";
+import { useToast } from "../../../src/components/ui/toast";
 import { Alert } from "../../../src/components/ui/alert";
 import { LoadingState } from "../../../src/components/ui/loading-state";
 import { SearchInput } from "../../../src/components/ui/search-input";
@@ -16,19 +19,23 @@ import { Activity, AlertTriangle, ArrowRightLeft, Users } from "../../../src/com
 
 /** 9TH ROUND – SHARED COACH STATION. The newest check-ins are the focus; everything arrives without a refresh. */
 export default function CoachStationPage() {
-  const { snapshot } = useSmartCoach();
+  const { snapshot, reload, refreshCard } = useSmartCoach();
   if (!snapshot) return <LoadingState label="Loading the coach station…" />;
   const tz = snapshot.settings.timezone;
   const followUpCount = snapshot.followUps.length;
+  const quickNote = snapshot.can.writeNotes
+    ? { dailyFocus: snapshot.dailyFocus?.trainingFocus ?? null, onSaved: (id: string) => void refreshCard(id) }
+    : null;
+  // On shift: every handover still waiting can be received. Not on shift: the one this start must confirm.
+  const toReceive: Handover[] = snapshot.myShift ? snapshot.pendingHandovers : snapshot.startHandover ? [snapshot.startHandover] : [];
 
   return (
     <div className="space-y-6">
-      {!snapshot.myShift ? (
+      {toReceive.map((h) => <HandoverBanner key={h.id} handover={h} onShift={!!snapshot.myShift} timeZone={tz} onDone={() => void reload()} />)}
+      {!snapshot.myShift && toReceive.length === 0 ? (
         <Alert tone="info" title="You are not on shift"
           action={<Link href="/smart-coach/shift" className="text-sm font-semibold text-brand hover:text-brand-hover">Start shift</Link>}>
-          {snapshot.station?.pendingHandover
-            ? `${snapshot.station.pendingHandover.outgoingCoachName} handed this station over at ${formatTime(snapshot.station.pendingHandover.handedOverAt, tz)}. Confirm it when you start.`
-            : "Start your shift so your notes and handover are tied to it."}
+          Start your shift so your notes and handover are tied to it.
         </Alert>
       ) : null}
       {snapshot.dayClosed ? <Alert tone="warning">Today&apos;s operating day has been closed by a manager.</Alert> : null}
@@ -48,12 +55,13 @@ export default function CoachStationPage() {
             <EmptyLine>No one has checked in yet today. New check-ins appear here automatically.</EmptyLine>
           ) : (
             <div className="space-y-2.5">
-              {snapshot.recentCheckIns.map((c) => <CheckInCardRow key={c.checkInId} card={c} timeZone={tz} />)}
+              {snapshot.recentCheckIns.map((c) => <CheckInCardRow key={c.checkInId} card={c} timeZone={tz} quickNote={quickNote} />)}
             </div>
           )}
         </section>
 
         <aside className="space-y-6">
+          {snapshot.can.writeNotes ? <TodaysWorkout focus={snapshot.dailyFocus?.trainingFocus ?? null} setBy={snapshot.dailyFocus?.setByName ?? null} onSaved={() => void reload()} /> : null}
           <MemberSearch />
 
           <section>
@@ -173,6 +181,96 @@ function MemberSearch() {
           </ul>
         )
       ) : null}
+    </section>
+  );
+}
+
+/** A handover waiting for this coach: what was left, and one tap to confirm it (and start the shift if needed). */
+function HandoverBanner({ handover: h, onShift, timeZone, onDone }: { handover: Handover; onShift: boolean; timeZone: string; onDone: () => void }) {
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const open = h.openItems;
+
+  async function receive() {
+    setBusy(true);
+    setError(null);
+    const repo = getCoachingModule().repo;
+    const paired = readPairedStation();
+    const r = onShift
+      ? await repo.receiveHandover(h.id)
+      : await repo.startShift({
+          stationId: h.stationId && paired?.stationId === h.stationId ? paired.stationId : null,
+          stationToken: h.stationId && paired?.stationId === h.stationId ? paired.token : null,
+          receiveHandoverId: h.id,
+        });
+    setBusy(false);
+    if (r.isErr) { setError(translateErrorCode(r.error.code)); return; }
+    toast.show(onShift ? "Handover received." : "Handover received. Your shift has started.");
+    onDone();
+  }
+
+  return (
+    <div className="rounded-card border-2 border-warning/50 bg-warning-soft p-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <p className="flex items-center gap-2 text-sm font-bold text-ink">
+            <ArrowRightLeft className="h-4 w-4" aria-hidden="true" />Handover from {h.outgoingCoachName} · {formatTime(h.handedOverAt, timeZone)}
+          </p>
+          {h.handoverNotes ? <p className="mt-1.5 whitespace-pre-line text-sm text-ink">{h.handoverNotes}</p> : <p className="mt-1.5 text-sm text-ink-2">No notes left.</p>}
+          {open && (open.membersWithoutNote.length || open.openFollowUps.length) ? (
+            <p className="mt-1 text-13 text-ink-2">
+              {open.membersWithoutNote.length ? `Without a note: ${open.membersWithoutNote.map((m) => m.memberName).join(", ")}. ` : ""}
+              {open.openFollowUps.length ? `Follow-ups: ${open.openFollowUps.map((f) => f.memberName).join(", ")}.` : ""}
+            </p>
+          ) : null}
+        </div>
+        <Button size="lg" isLoading={busy} onClick={() => void receive()}>{onShift ? "Received" : "Received, start my shift"}</Button>
+      </div>
+      {error ? <p className="mt-2 text-13 text-danger">{error}</p> : null}
+    </div>
+  );
+}
+
+/** Set once in the morning: pre-selects the focus on every card's quick note. Coaches can still change each note. */
+function TodaysWorkout({ focus, setBy, onSaved }: { focus: TrainingFocus[] | null; setBy: string | null; onSaved: () => void }) {
+  const toast = useToast();
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState<string[]>(focus ?? []);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => { if (!editing) setValue(focus ?? []); }, [focus, editing]);
+
+  async function save(next: string[]) {
+    setBusy(true);
+    const r = await getCoachingModule().repo.setDailyFocus(next as TrainingFocus[]);
+    setBusy(false);
+    if (r.isErr) { toast.show(translateErrorCode(r.error.code), "error"); return; }
+    setEditing(false);
+    toast.show(next.length ? "Today's workout is set." : "Today's workout cleared.");
+    onSaved();
+  }
+
+  return (
+    <section>
+      <SectionTitle title="Today's workout" action={!editing ? <Button size="sm" variant="secondary" onClick={() => setEditing(true)}>{focus ? "Change" : "Set"}</Button> : null} />
+      {editing ? (
+        <Card className="space-y-3">
+          <FocusPicker value={value} onChange={setValue} disabled={busy} />
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" isLoading={busy} disabled={value.length === 0} onClick={() => void save(value)}>Save for today</Button>
+            {focus ? <Button size="sm" variant="secondary" disabled={busy} onClick={() => void save([])}>Clear</Button> : null}
+            <Button size="sm" variant="secondary" disabled={busy} onClick={() => setEditing(false)}>Cancel</Button>
+          </div>
+        </Card>
+      ) : focus ? (
+        <Card className="space-y-1.5">
+          <div className="flex flex-wrap gap-1.5">{focus.map((f) => <Chip key={f} className="bg-brand-soft text-brand">{TRAINING_FOCUS_LABEL[f] ?? f}</Chip>)}</div>
+          {setBy ? <p className="text-xs text-muted">Set by {setBy}. Each card&apos;s quick note starts with this.</p> : null}
+        </Card>
+      ) : (
+        <EmptyLine>Set today&apos;s workout once and every quick note starts with it.</EmptyLine>
+      )}
     </section>
   );
 }

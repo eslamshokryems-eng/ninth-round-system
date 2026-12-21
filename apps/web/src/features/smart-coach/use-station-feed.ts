@@ -144,5 +144,5 @@ export function useStationFeed() {
     };
   }, [load, subscribe]);
 
-  return { snapshot, error, connection, lastSyncedAt, stationProblem, reload: load };
+  return { snapshot, error, connection, lastSyncedAt, stationProblem, reload: load, refreshCard: addCheckIn };
 }

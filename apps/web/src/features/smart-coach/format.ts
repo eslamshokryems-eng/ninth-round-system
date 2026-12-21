@@ -31,3 +31,11 @@ export function programLabel(p: string | null): string {
   if (!p) return "—";
   return p.split("_").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
 }
+
+/** "Sep 2026" for a member-since date (date-only strings are read as calendar dates). */
+export function formatMonthYear(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  const d = /^\d{4}-\d{2}-\d{2}$/.test(iso) ? new Date(`${iso}T12:00:00Z`) : new Date(iso);
+  if (Number.isNaN(d.getTime())) return "—";
+  return d.toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
+}

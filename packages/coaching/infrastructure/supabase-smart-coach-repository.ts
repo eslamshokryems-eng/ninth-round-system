@@ -2,11 +2,12 @@ import { domainError, err, ok } from "@9thround/shared-kernel";
 import type { Result } from "@9thround/shared-kernel";
 import type { TypedSupabaseClient } from "@9thround/supabase-client";
 import type { AddNotePayload, AlertPayload, SmartCoachRepository } from "../domain/smart-coach-repository";
-import type { CoachCheckInResult, StationCredentials } from "../domain/smart-coach";
+import type { CoachCheckInResult, StationCredentials, TrainingFocus } from "../domain/smart-coach";
 import { errorCodeFromMessage } from "../domain/rules";
 import {
   toAlert,
   toCheckInCard,
+  toDailyFocus,
   toHandover,
   toManagerOverview,
   toMemberProfile,
@@ -167,6 +168,15 @@ export class SupabaseSmartCoachRepository implements SmartCoachRepository {
 
   closeHandover(handoverId: string, note: string | null) {
     return this.call("sc_close_handover", { p_handover_id: handoverId, p_note: note }, "SHIFT_FAILED", toHandover);
+  }
+
+  receiveHandover(handoverId: string) {
+    return this.call("sc_receive_handover", { p_handover_id: handoverId }, "SHIFT_FAILED", toHandover);
+  }
+
+  setDailyFocus(focus: TrainingFocus[]) {
+    return this.call("sc_set_daily_focus", { p_training_focus: focus, p_branch_id: null }, "NOTE_FAILED",
+      (d) => (d ? toDailyFocus(d) : null));
   }
 
   managerOverview(day: string | null) {
