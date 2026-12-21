@@ -141,7 +141,7 @@ export default function MembersPage() {
       setCheckInFeedback({ memberId, text: translateErrorCode(result.error.code), isError: true });
       return;
     }
-    setCheckInFeedback({ memberId, text: "Checked in.", isError: false });
+    setCheckInFeedback({ memberId, text: result.value.alreadyCheckedIn ? "Already checked in today." : "Checked in.", isError: false });
   }
 
   const role = useAuthStore((state) => state.role);

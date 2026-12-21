@@ -45,8 +45,8 @@ export class SupabaseCheckInRepository implements CheckInRepository {
     }
 
     // Same supabase-js RPC .single() typing quirk as the other RPC-backed repositories.
-    const row = data as { check_in_id: string; checked_in_at: string };
-    return ok({ checkInId: row.check_in_id, checkedInAt: row.checked_in_at });
+    const row = data as { check_in_id: string; checked_in_at: string; already_checked_in?: boolean };
+    return ok({ checkInId: row.check_in_id, checkedInAt: row.checked_in_at, alreadyCheckedIn: row.already_checked_in === true });
   }
 
   async listByMember(memberId: string): Promise<Result<CheckInHistoryEntry[]>> {

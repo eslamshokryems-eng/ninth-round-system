@@ -230,7 +230,7 @@ export default function MemberDetailPage() {
       setCheckInFeedback({ text: translateErrorCode(result.error.code), isError: true });
       return;
     }
-    setCheckInFeedback({ text: "Checked in.", isError: false });
+    setCheckInFeedback({ text: result.value.alreadyCheckedIn ? "Already checked in today." : "Checked in.", isError: false });
     void loadCheckInHistory();
   }
 

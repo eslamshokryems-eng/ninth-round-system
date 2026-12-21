@@ -99,17 +99,31 @@ const SUPER_ADMIN_NAV_ITEMS: NavItem[] = [
 const EXPENSES_NAV_ITEM: NavItem = { href: "/expenses", label: "Expenses" };
 
 function useCanViewExpenses(profileId: string | null): boolean {
+  return usePermissionFlag(profileId, "expenses.view");
+}
+
+function usePermissionFlag(profileId: string | null, key: string): boolean {
   const [can, setCan] = useState(false);
   useEffect(() => {
     if (!profileId) { setCan(false); return; }
     let alive = true;
-    void getIdentityModule().checkPermission.execute("expenses.view").then((r) => { if (alive) setCan(r.isOk && r.value === true); });
+    void getIdentityModule().checkPermission.execute(key).then((r) => { if (alive) setCan(r.isOk && r.value === true); });
     return () => { alive = false; };
-  }, [profileId]);
+  }, [profileId, key]);
   return can;
 }
 
+/**
+ * Smart Coach — shown by PERMISSION (smart_coach.view), like Expenses: coaches and Branch Managers have it by default,
+ * Super Admin always, and it can be granted to anyone else from Permissions. Coaches see ONLY Smart Coach and their own
+ * attendance (decision 2026-12-21); (reception)/layout.tsx sends a coach on any other URL back to /smart-coach.
+ */
+const SMART_COACH_NAV_ITEM: NavItem = { href: "/smart-coach", label: "Smart Coach" };
+const ATTENDANCE_NAV_ITEM: NavItem = { href: "/attendance", label: "My Attendance" };
+const COACH_NAV_ITEMS: NavItem[] = [SMART_COACH_NAV_ITEM, ATTENDANCE_NAV_ITEM];
+
 function navItemsForRole(role: string | null): NavItem[] {
+  if (role === "coach") return [...COACH_NAV_ITEMS];
   let items = [...NAV_ITEMS];
   if (role === "coach" || role === "sales_employee") {
     items = items.filter((item) => !RESTRICTED_FOR_COACH_AND_SALES.has(item.href));
@@ -129,7 +143,13 @@ export function useRoleNavItems(): NavItem[] {
   const role = useAuthStore((state) => state.role);
   const profileId = useAuthStore((state) => state.profileId);
   const canViewExpenses = useCanViewExpenses(profileId);
+  const canViewSmartCoach = usePermissionFlag(profileId, "smart_coach.view");
   const items = navItemsForRole(role);
+  if (role !== "coach" && canViewSmartCoach) {
+    // Right after the front-desk items: it is a daily floor tool, not an admin screen.
+    const lastFrontDesk = Math.max(items.findIndex((i) => i.href === "/check-in-history"), items.findIndex((i) => i.href === "/dashboard"));
+    items.splice(lastFrontDesk + 1, 0, SMART_COACH_NAV_ITEM);
+  }
   if (canViewExpenses) {
     const at = items.findIndex((i) => i.href === "/reports");
     items.splice(at >= 0 ? at + 1 : items.length, 0, EXPENSES_NAV_ITEM);

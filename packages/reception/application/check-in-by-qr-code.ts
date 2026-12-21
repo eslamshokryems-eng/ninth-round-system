@@ -8,6 +8,7 @@ export interface CheckInByQrCodeOutput {
   fullName: string;
   checkInId: string;
   checkedInAt: string;
+  alreadyCheckedIn: boolean;
 }
 
 /**
@@ -49,6 +50,7 @@ export class CheckInByQrCodeUseCase implements UseCase<string, CheckInByQrCodeOu
       fullName: member.fullName,
       checkInId: checkedIn.value.checkInId,
       checkedInAt: checkedIn.value.checkedInAt,
+      alreadyCheckedIn: checkedIn.value.alreadyCheckedIn,
     });
   }
 }

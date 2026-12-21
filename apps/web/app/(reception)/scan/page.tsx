@@ -47,6 +47,11 @@ export default function ScanCheckInPage() {
       setResult({ isError: true, text: translateErrorCode(outcome.error.code) });
       return;
     }
+    if (outcome.value.alreadyCheckedIn) {
+      const at = new Date(outcome.value.checkedInAt).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
+      setResult({ isError: false, text: `${outcome.value.fullName} is already checked in today (${at}).` });
+      return;
+    }
     setResult({ isError: false, text: `Checked in: ${outcome.value.fullName}` });
     setRecentCount((count) => count + 1);
   }
