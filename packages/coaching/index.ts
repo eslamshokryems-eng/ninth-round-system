@@ -6,6 +6,7 @@ import { SearchTrainingMembersUseCase } from "./application/search-members";
 
 export * from "./domain/smart-coach";
 export * from "./domain/rules";
+export * from "./domain/voice-note";
 export type { SmartCoachRepository, AddNotePayload, AlertPayload } from "./domain/smart-coach-repository";
 export { AddTrainingNoteUseCase, CorrectTrainingNoteUseCase, type CorrectNoteInput } from "./application/training-notes";
 export { ReportTrainingAlertUseCase, UpdateTrainingAlertUseCase } from "./application/training-alerts";

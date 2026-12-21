@@ -127,3 +127,20 @@ Migration `20261221000006_smart_coach_quick_actions.sql` (additive). Rollback:
 
 Tests: SQL harness 105/105 (22 new), `pnpm typecheck` 15/15, `pnpm test` 251 passed, `next build` passes, lint clean
 on changed files.
+
+## Round 3: voice notes
+
+The coach can speak a training note instead of typing it. A **Speak note** mic button sits on the post-session note,
+the correction drawer and the quick note on each check-in card. The words are added to the note field (Egyptian
+Arabic, `ar-EG`), where the coach checks them, edits if needed, and saves as usual.
+
+- Uses the browser's built-in speech recognition (Web Speech API): Chrome on the floor computer, Safari on iPad.
+  No new service, no cost, no database change.
+- Nothing is recorded or stored. Only the text the coach saves is kept, through the same note use cases. In Chrome,
+  the browser itself sends the audio to Google's speech service to turn it into text.
+- The first use asks for microphone permission once per device. Listening stops on Stop, after a pause, or after 90
+  seconds at most.
+- Where the browser has no speech recognition (e.g. Firefox), the note shows a short line saying so and suggesting the
+  keyboard's own mic; the card's quick note simply shows no mic.
+- Errors (mic blocked, no mic, no internet, nothing heard) show one plain line under the button.
+- Logic: `packages/coaching/domain/voice-note.ts` (tested); UI: `apps/web/src/features/smart-coach/voice-note.tsx`.

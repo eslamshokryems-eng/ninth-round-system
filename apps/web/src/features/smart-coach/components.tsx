@@ -7,8 +7,10 @@ import {
   ALERT_CATEGORY_LABEL,
   ALERT_SOURCE_LABEL,
   ALERT_TEXT_MAX_LENGTH,
+  NOTE_MAX_LENGTH,
   TRAINING_FOCUS,
   TRAINING_FOCUS_LABEL,
+  appendSpokenText,
   cardTone,
   type AlertSource,
   type CheckInCard,
@@ -26,6 +28,7 @@ import { Alert } from "../../components/ui/alert";
 import { AlertTriangle, Check, ChevronRight, ClipboardList } from "../../components/ui/icons";
 import { formatMonthYear, formatTime, relativeDays } from "./format";
 import { newRequestId } from "./note-drafts";
+import { VoiceNoteButton } from "./voice-note";
 
 export const TONE_STYLE: Record<CardTone, { bar: string; chip: string; label: string }> = {
   alert: { bar: "bg-danger", chip: "bg-danger-soft text-danger", label: "Active alert" },
@@ -92,6 +95,7 @@ export function CheckInCardRow({ card, timeZone, quickNote }: {
 function QuickNote({ card, dailyFocus, onSaved }: { card: CheckInCard; dailyFocus: TrainingFocus[] | null; onSaved: (checkInId: string) => void }) {
   const [focus, setFocus] = useState<TrainingFocus[]>(dailyFocus ?? []);
   const [touched, setTouched] = useState(false);
+  const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [requestId] = useState(newRequestId);
@@ -104,7 +108,7 @@ function QuickNote({ card, dailyFocus, onSaved }: { card: CheckInCard; dailyFocu
     setBusy(true);
     setError(null);
     const r = await getCoachingModule().addNote.execute({
-      memberId: card.memberId, trainingFocus, notes: "", followUpRequired: false, clientRequestId: requestId, checkInId: card.checkInId,
+      memberId: card.memberId, trainingFocus, notes: text.trim(), followUpRequired: false, clientRequestId: requestId, checkInId: card.checkInId,
     });
     setBusy(false);
     if (r.isErr) { setError(translateErrorCode(r.error.code)); return; }
@@ -126,7 +130,12 @@ function QuickNote({ card, dailyFocus, onSaved }: { card: CheckInCard; dailyFocu
           );
         })}
       </div>
+      {text ? (
+        <textarea dir="auto" rows={2} value={text} maxLength={NOTE_MAX_LENGTH} disabled={busy} aria-label={`Note for ${card.memberName}`}
+          onChange={(e) => setText(e.target.value)} className="ui-field mt-2 min-h-[56px] w-full text-sm" />
+      ) : null}
       <div className="mt-2 flex flex-wrap items-center gap-2">
+        <VoiceNoteButton compact disabled={busy} onText={(t) => setText((n) => appendSpokenText(n, t))} />
         <Button size="sm" isLoading={busy} disabled={focus.length === 0} onClick={() => void save(focus)}>
           <Check className="h-4 w-4" aria-hidden="true" />Save note
         </Button>
