@@ -52,6 +52,7 @@ const ERROR_CODE_TO_MESSAGE: Record<string, string> = {
   INVALID_PASSWORD: "Temporary password must be at least 6 characters.",
   EMAIL_ALREADY_REGISTERED: "An account with this email already exists.",
   ACCOUNT_CREATE_FAILED: "Could not create the account. Please try again.",
+  BRANCH_REQUIRED: "Choose the member's branch.",
   SERVER_MISCONFIGURED: "Server configuration error. Contact support.",
   UNAUTHORIZED: "Your session has expired. Please sign in again.",
   ALREADY_CLOCKED_IN: "Already clocked in — clock out first.",

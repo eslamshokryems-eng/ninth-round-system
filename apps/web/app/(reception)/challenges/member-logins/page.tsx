@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { MEMBER_PASSWORD_MIN_LENGTH } from "@9thround/identity";
 import { useAuthStore } from "../../../../src/features/auth/store";
@@ -10,6 +10,7 @@ import { Card } from "../../../../src/components/ui/card";
 import { Button } from "../../../../src/components/ui/button";
 import { TextField } from "../../../../src/components/ui/text-field";
 import { PageHeader } from "../../../../src/components/ui/page-header";
+import { getChallengesModule } from "../../../../src/lib/composition-root";
 
 /**
  * Member logins for Competitions (Challenges pilot). Branch Manager and
@@ -19,6 +20,10 @@ import { PageHeader } from "../../../../src/components/ui/page-header";
  * manager types and hands to the member. The member signs in on /login with
  * the mobile number and that password and lands on /my-challenges.
  *
+ * The member belongs to a branch: a Branch Manager's own branch, or the one a
+ * Super Admin picks here. A member enters branch competitions only for that
+ * branch (20261222000018), so the route refuses a login with no branch.
+ *
  * This guard only decides what to RENDER: both routes it calls refuse any
  * caller who is not branch_manager/super_admin (verify-staff-admin.ts).
  */
@@ -26,6 +31,22 @@ export default function MemberLoginsPage() {
   const role = useAuthStore((state) => state.role);
   const status = useAuthStore((state) => state.status);
   const mayManage = role === "branch_manager" || role === "super_admin";
+  const isSuperAdmin = role === "super_admin";
+
+  const [branches, setBranches] = useState<{ id: string; name: string }[]>([]);
+  const [branchId, setBranchId] = useState("");
+  useEffect(() => {
+    if (!isSuperAdmin) return;
+    let alive = true;
+    void getChallengesModule()
+      .listChallengeBranches.execute()
+      .then((result) => {
+        if (alive && result.isOk) setBranches(result.value.map((b) => ({ id: b.id, name: b.name })));
+      });
+    return () => {
+      alive = false;
+    };
+  }, [isSuperAdmin]);
 
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
@@ -56,7 +77,12 @@ export default function MemberLoginsPage() {
     setCreateError(null);
     setCreated(null);
     setIsCreating(true);
-    const response = await authorizedFetch("/api/staff/create-member-login", { fullName, phone, password });
+    const response = await authorizedFetch("/api/staff/create-member-login", {
+      fullName,
+      phone,
+      password,
+      ...(isSuperAdmin ? { branchId } : {}),
+    });
     setIsCreating(false);
     if (!response) {
       setCreateError(translateErrorCode("UNAUTHORIZED"));
@@ -132,6 +158,25 @@ export default function MemberLoginsPage() {
               minLength={MEMBER_PASSWORD_MIN_LENGTH}
               required
             />
+            {isSuperAdmin ? (
+              <label className="flex flex-col gap-1 text-sm text-muted">
+                Member&rsquo;s branch
+                <select
+                  aria-label="Member's branch"
+                  className="ui-field"
+                  value={branchId}
+                  onChange={(event) => setBranchId(event.target.value)}
+                  required
+                >
+                  <option value="">Choose a branch…</option>
+                  {branches.map((branch) => (
+                    <option key={branch.id} value={branch.id}>
+                      {branch.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
             {createError ? <p className="sm:col-span-2 text-sm text-danger">{createError}</p> : null}
             {created ? (
               <p className="sm:col-span-2 text-sm text-success" role="status">

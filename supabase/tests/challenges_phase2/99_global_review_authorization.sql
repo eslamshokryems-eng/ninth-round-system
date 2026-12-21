@@ -227,39 +227,42 @@ select status as c10 from challenge_results where id = :'p_corr' \gset
 -- ===========================================================================
 -- MULTI_BRANCH SCOPE REGRESSION — must be completely unchanged
 -- ===========================================================================
-\echo '=== (13) MULTI_BRANCH: build a reviewable result for a Branch C participant ==='
+\echo '=== (13) MULTI_BRANCH: build a reviewable result for a Branch B participant ==='
+-- Since 20261222000018 a member enters a MULTI_BRANCH competition only for
+-- their own branch, and every harness customer belongs to Branch B, so the
+-- multi participant is in Branch B: Branch C staff are the wrong branch here.
 select id as m_participant from challenge_participants where challenge_id = :'mch' limit 1 \gset
 select branch_id as m_branch from challenge_participants where id = :'m_participant' \gset
-\echo 'CONFIRM: (13 setup) MULTI participant branch=' :m_branch '(Branch C = ...00000c)'
+\echo 'CONFIRM: (13 setup) MULTI participant branch=' :m_branch '(Branch B = ...00000b)'
 set role authenticated;
-set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a'; -- Carl, branch_manager of Branch C
-select designate_challenge_coach(:'m_participant', '00000000-0000-0000-0000-00000000000d', 'Branch C coach for a Branch C participant.');
+set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000002'; -- Mona, branch_manager of Branch B
+select designate_challenge_coach(:'m_participant', '00000000-0000-0000-0000-000000000004', 'Branch B coach for a Branch B participant.');
 reset role;
 update challenges set status = 'active' where id = :'mch';
 select participant_profile_id as m_athlete from challenge_participants where id = :'m_participant' \gset
 set role authenticated;
-set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000d'; -- Coach Three submits
+set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000004'; -- Coach Two submits
 select * from submit_challenge_result(:'mch', :'m_athlete', 64, 'reps', now()) \gset m_
 reset role;
 \echo 'CONFIRM: (13 setup) MULTI pending result=' :m_result_id
 
 \echo '--- (13a) a branch manager from the WRONG branch is denied ---'
 set role authenticated;
-set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000002'; -- Mona, Branch B
-select approve_challenge_result(:'m_result_id', 'Branch B manager on a Branch C multi participant.');
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a'; -- Carl, Branch C
+select approve_challenge_result(:'m_result_id', 'Branch C manager on a Branch B multi participant.');
 reset role;
 \echo '--- (13b) a coach from the WRONG branch is denied ---'
 set role authenticated;
-set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000003'; -- Coach One, Branch B
-select approve_challenge_result(:'m_result_id', 'Branch B coach on a Branch C multi participant.');
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000d'; -- Coach Three, Branch C
+select approve_challenge_result(:'m_result_id', 'Branch C coach on a Branch B multi participant.');
 reset role;
 select status as c11 from challenge_results where id = :'m_result_id' \gset
 \echo 'CONFIRM: (13a-b) MULTI result status after two wrong-branch attempts=' :c11 '(expect pending)'
 
 \echo '--- (13c) the CORRECT-branch manager can review -> MULTI_BRANCH behaviour preserved ---'
 set role authenticated;
-set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a'; -- Carl, Branch C
-select approve_challenge_result(:'m_result_id', 'Branch C manager approving a Branch C multi result.');
+set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000002'; -- Mona, Branch B
+select approve_challenge_result(:'m_result_id', 'Branch B manager approving a Branch B multi result.');
 reset role;
 select status as c12 from challenge_results where id = :'m_result_id' \gset
 \echo 'CONFIRM: (13c) MULTI result status after the IN-BRANCH manager approved=' :c12 '(expect approved)'

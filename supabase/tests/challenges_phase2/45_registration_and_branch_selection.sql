@@ -75,9 +75,9 @@ reset role;
 \echo '=== MULTI_BRANCH: a branch that IS in this challenge''s list succeeds ==='
 set role authenticated;
 set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000a2';
-select * from request_challenge_participation(:'multi_challenge_id', '00000000-0000-0000-0000-00000000000c') \gset multi_reg_
+select * from request_challenge_participation(:'multi_challenge_id', '00000000-0000-0000-0000-00000000000b') \gset multi_reg_
 reset role;
-\echo 'CONFIRM: multi-branch registration succeeded, branch_id=' :multi_reg_branch_id ' (expect Second Branch = 00000000-0000-0000-0000-00000000000c)'
+\echo 'CONFIRM: multi-branch registration succeeded, branch_id=' :multi_reg_branch_id ' (expect her own branch, Main Branch = 00000000-0000-0000-0000-00000000000b)'
 
 \echo '=== GLOBAL: a null branchId succeeds (Casey — no date of birth, but this challenge has no eligibility rules) ==='
 set role authenticated;

@@ -241,6 +241,9 @@ if [ "$APPLY_L1L2" = "1" ]; then
   echo "=== Applying the REAL identity-hardening / member-only-participation migration (unmodified, by relative path) ==="
   run_psql "$SCRATCH_DB" "$MIGRATIONS_DIR/20261222000011_identity_hardening_and_member_only_participation.sql" "$LOG_DIR/09_identityhardening.log"
   has_sql_error "$LOG_DIR/09_identityhardening.log" && { echo "  FAIL: identity-hardening migration did not apply cleanly — see $LOG_DIR/09_identityhardening.log"; FAIL=$((FAIL+1)); } || { echo "  PASS: identity-hardening migration applied cleanly"; PASS=$((PASS+1)); }
+  echo "=== Applying the REAL own-branch participation migration (unmodified, by relative path) ==="
+  run_psql "$SCRATCH_DB" "$MIGRATIONS_DIR/20261222000018_participation_requires_own_branch.sql" "$LOG_DIR/09a_ownbranch.log"
+  has_sql_error "$LOG_DIR/09a_ownbranch.log" && { echo "  FAIL: own-branch participation migration did not apply cleanly — see $LOG_DIR/09a_ownbranch.log"; FAIL=$((FAIL+1)); } || { echo "  PASS: own-branch participation migration applied cleanly"; PASS=$((PASS+1)); }
 else
   echo "=== APPLY_L1L2=0 — WITHHOLDING the identity-hardening migration (A/B negative control) ==="
 fi
@@ -290,7 +293,7 @@ check "BRANCH: null branchId rejected" "$LOG_DIR/45.log" "This competition is on
 check "BRANCH: wrong branchId rejected" "$LOG_DIR/45.log" "This competition is only open to its own branch."
 check "MULTI_BRANCH: branch not in the challenge's list rejected" "$LOG_DIR/45.log" "This competition is not open to the selected branch."
 check "MULTI_BRANCH: null branchId rejected" "$LOG_DIR/45.log" "This competition is not open to the selected branch."
-check "MULTI_BRANCH: valid branch-list branch succeeds" "$LOG_DIR/45.log" "CONFIRM: multi-branch registration succeeded, branch_id= 00000000-0000-0000-0000-00000000000c"
+check "MULTI_BRANCH: valid branch-list branch succeeds" "$LOG_DIR/45.log" "CONFIRM: multi-branch registration succeeded, branch_id= 00000000-0000-0000-0000-00000000000b"
 check "GLOBAL: null branchId succeeds" "$LOG_DIR/45.log" "status= approved"
 check "Alex's branch registration auto-approved" "$LOG_DIR/45.log" "CONFIRM: Alex's participant status= approved branch_id= 00000000-0000-0000-0000-00000000000b"
 check "duplicate registration for the same challenge rejected" "$LOG_DIR/45.log" "A participation request already exists for this competition."
@@ -713,6 +716,17 @@ check "(6) the status gate is effective again" "$LOG_DIR/105.log" "CONFIRM: (6) 
 # (7) positive controls
 check "(7) the legitimate RPC write path still works" "$LOG_DIR/105.log" "CONFIRM: (7) a member renaming themselves through the RPC= RPC_WRITE_OK"
 check "(7) a member can still read their own participation" "$LOG_DIR/105.log" "CONFIRM: (7) a member can still read their own participation= OWN_ROW_READABLE"
+
+echo
+echo "=== 106_participation_own_branch.sql (members enter branch competitions only for their own branch) ==="
+run_psql "$SCRATCH_DB" "$HARNESS_DIR/106_participation_own_branch.sql" "$LOG_DIR/106.log"
+check "(1) other-branch member refused with the own-branch message" "$LOG_DIR/106.log" "You can only enter a competition for your own branch."
+check "(1) other-branch member wrote no row on the branch competition" "$LOG_DIR/106.log" "CONFIRM: (1) other-branch member row on the branch competition= NO_ROW"
+check "(2) branch C member cannot enter a B+C competition as branch B" "$LOG_DIR/106.log" "CONFIRM: (2) branch C member entering as branch B= NO_ROW"
+check "(3) a member with no branch cannot enter a branch competition" "$LOG_DIR/106.log" "CONFIRM: (3) member with no branch= NO_ROW"
+check "(4) POSITIVE: own-branch entry approved" "$LOG_DIR/106.log" "CONFIRM: (4) own-branch entry status/branch= approved / 00000000-0000-0000-0000-00000000000b"
+check "(5) POSITIVE: own-branch MULTI_BRANCH entry approved" "$LOG_DIR/106.log" "CONFIRM: (5) own-branch multi entry status/branch= approved / 00000000-0000-0000-0000-00000000000c"
+check "(final) fixture cleaned up" "$LOG_DIR/106.log" "CONFIRM: (final) own-branch fixture cleaned up= CLEAN"
 
 echo
 echo "=============================================="

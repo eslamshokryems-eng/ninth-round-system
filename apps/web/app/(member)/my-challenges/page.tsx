@@ -10,6 +10,7 @@ import type {
 } from "@9thround/challenges";
 import { MAX_DISPLAY_NAME_LENGTH, MIN_DISPLAY_NAME_LENGTH } from "@9thround/challenges";
 import { getChallengesModule } from "../../../src/lib/composition-root";
+import { useAuthStore } from "../../../src/features/auth/store";
 import { Card } from "../../../src/components/ui/card";
 import { Button } from "../../../src/components/ui/button";
 import { TextField } from "../../../src/components/ui/text-field";
@@ -43,6 +44,9 @@ import {
  * adding one would only produce a button the database always refuses.
  */
 export default function MyChallengesPage() {
+  // A member competes for their own branch (profiles.branch_id, set by staff
+  // when the login is made); request_challenge_participation() enforces it.
+  const ownBranchId = useAuthStore((state) => state.branchId);
   const [displayName, setDisplayName] = useState<string | null>(null);
   const [nameDraft, setNameDraft] = useState("");
   const [isSavingName, setIsSavingName] = useState(false);
@@ -59,7 +63,6 @@ export default function MyChallengesPage() {
   const [joinError, setJoinError] = useState<string | null>(null);
   const [joinNotice, setJoinNotice] = useState<string | null>(null);
   const [busyChallengeId, setBusyChallengeId] = useState<string | null>(null);
-  const [branchChoice, setBranchChoice] = useState<Record<string, string>>({});
 
   const load = useCallback(async () => {
     setIsLoading(true);
@@ -136,10 +139,10 @@ export default function MyChallengesPage() {
     // GLOBAL competitions take no branch; BRANCH/MULTI_BRANCH do. The RPC
     // validates this against the competition's own scope, so a wrong
     // choice is refused rather than quietly accepted.
-    const chosen = challenge.scope === "GLOBAL" ? null : (branchChoice[challenge.id] ?? challenge.branchId ?? null);
+    const chosen = challenge.scope === "GLOBAL" ? null : ownBranchId;
     if (challenge.scope !== "GLOBAL" && !chosen) {
       setBusyChallengeId(null);
-      setJoinError("Choose which branch you are competing for.");
+      setJoinError("Your login has no branch yet. Ask your branch's front desk to set it.");
       return;
     }
 
@@ -256,12 +259,7 @@ export default function MyChallengesPage() {
 
                   <div className="flex flex-wrap items-end gap-3">
                     {challenge.scope !== "GLOBAL" ? (
-                      <SelectField
-                        label="Competing for"
-                        value={branchChoice[challenge.id] ?? challenge.branchId ?? ""}
-                        onChange={(e) => setBranchChoice((prev) => ({ ...prev, [challenge.id]: e.target.value }))}
-                        disabled={challenge.scope === "BRANCH"}
-                      >
+                      <SelectField label="Competing for" value={ownBranchId ?? ""} onChange={() => undefined} disabled>
                         <option value="">Select a branch…</option>
                         {branches.map((branch) => (
                           <option key={branch.id} value={branch.id}>
@@ -275,7 +273,7 @@ export default function MyChallengesPage() {
                     <Button
                       type="button"
                       isLoading={busyChallengeId === challenge.id}
-                      disabled={!displayName}
+                      disabled={!displayName || (challenge.scope === "BRANCH" && challenge.branchId !== ownBranchId)}
                       onClick={() => void handleJoin(challenge)}
                     >
                       {displayName ? "Join" : "Set a name first"}

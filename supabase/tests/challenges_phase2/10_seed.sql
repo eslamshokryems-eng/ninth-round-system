@@ -33,11 +33,13 @@ insert into profiles (id, full_name, role, branch_id, date_of_birth, is_active) 
   ('00000000-0000-0000-0000-00000000000d', 'Coach Three (Branch C)', 'coach', '00000000-0000-0000-0000-00000000000c', null, true);
 
 -- Ordinary customers — NOT staff, NOT linked to any members/memberships
--- row. branch_id is null, matching the real schema's convention; their
--- competition branch is always their own choice at registration time
--- (challenge_participants.branch_id), never read from here.
+-- row. Since 20261222000018 a member enters a BRANCH or MULTI_BRANCH
+-- competition only for their own branch (profiles.branch_id, set by staff
+-- when the member login is made), so every customer here belongs to Main
+-- Branch (B). The branch is still recorded per entry in
+-- challenge_participants.branch_id.
 insert into profiles (id, full_name, role, branch_id, date_of_birth, is_active) values
-  ('00000000-0000-0000-0000-0000000000a1', 'Alex Customer', 'member', null, '2000-01-01', true), -- adult
-  ('00000000-0000-0000-0000-0000000000a2', 'Blair Customer', 'member', null, '2018-01-01', true), -- a minor, for age-eligibility rejection
-  ('00000000-0000-0000-0000-0000000000a3', 'Casey Customer', 'member', null, null, true),         -- no date of birth on file
-  ('00000000-0000-0000-0000-0000000000a4', 'Drew Customer', 'member', null, '1995-06-15', true);  -- adult, second independent participant
+  ('00000000-0000-0000-0000-0000000000a1', 'Alex Customer', 'member', '00000000-0000-0000-0000-00000000000b', '2000-01-01', true), -- adult
+  ('00000000-0000-0000-0000-0000000000a2', 'Blair Customer', 'member', '00000000-0000-0000-0000-00000000000b', '2018-01-01', true), -- a minor, for age-eligibility rejection
+  ('00000000-0000-0000-0000-0000000000a3', 'Casey Customer', 'member', '00000000-0000-0000-0000-00000000000b', null, true),         -- no date of birth on file
+  ('00000000-0000-0000-0000-0000000000a4', 'Drew Customer', 'member', '00000000-0000-0000-0000-00000000000b', '1995-06-15', true);  -- adult, second independent participant

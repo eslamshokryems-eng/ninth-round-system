@@ -22,13 +22,18 @@ import { errorResponse, verifyStaffAdmin } from "../../../../src/lib/verify-staf
  * Employee uses for staff; no new database function or migration.
  *
  * Password resets reuse /api/staff/set-password.
+ *
+ * The member's branch is set here too (profiles.branch_id), because a member
+ * may enter a BRANCH or MULTI_BRANCH competition only for their own branch
+ * (20261222000018). A Branch Manager's members always get the manager's own
+ * branch; a Super Admin picks the branch. The member cannot change it.
  */
 export async function POST(request: Request) {
   const verified = await verifyStaffAdmin(request);
   if (verified instanceof Response) return verified;
-  const { callerId, serviceRoleKey } = verified;
+  const { actingRole, callerId, serviceRoleKey } = verified;
 
-  let body: { fullName?: unknown; phone?: unknown; password?: unknown };
+  let body: { fullName?: unknown; phone?: unknown; password?: unknown; branchId?: unknown };
   try {
     body = await request.json();
   } catch {
@@ -38,6 +43,7 @@ export async function POST(request: Request) {
   const fullName = typeof body.fullName === "string" ? body.fullName.trim() : "";
   const rawPhone = typeof body.phone === "string" ? body.phone : "";
   const password = typeof body.password === "string" ? body.password : "";
+  const requestedBranchId = typeof body.branchId === "string" ? body.branchId.trim() : "";
 
   if (!fullName) {
     return errorResponse("FULL_NAME_REQUIRED", "Enter the member's full name.", 400);
@@ -53,6 +59,22 @@ export async function POST(request: Request) {
 
   const adminClient = createClient<Database>(env.supabaseUrl ?? "", serviceRoleKey);
 
+  // Which branch the member belongs to: a Branch Manager's own branch, or the
+  // branch a Super Admin chose (which must exist).
+  let branchId: string | null = null;
+  if (actingRole.isSuperAdmin()) {
+    if (requestedBranchId) {
+      const { data: branch } = await adminClient.from("branches").select("id").eq("id", requestedBranchId).maybeSingle();
+      branchId = branch?.id ?? null;
+    }
+  } else {
+    const { data: caller } = await adminClient.from("profiles").select("branch_id").eq("id", callerId).maybeSingle();
+    branchId = caller?.branch_id ?? null;
+  }
+  if (!branchId) {
+    return errorResponse("BRANCH_REQUIRED", "Choose the member's branch.", 400);
+  }
+
   const { data: created, error: createError } = await adminClient.auth.admin.createUser({
     email: loginEmail,
     password,
@@ -67,9 +89,12 @@ export async function POST(request: Request) {
     return errorResponse("ACCOUNT_CREATE_FAILED", message || "Could not create the account.", 500);
   }
 
-  // handle_new_user() inserted the `member` profile; add the phone here, in
-  // the same trusted server-side context. Role is left untouched.
-  const { error: updateError } = await adminClient.from("profiles").update({ phone }).eq("id", created.user.id);
+  // handle_new_user() inserted the `member` profile; add the phone and the
+  // branch here, in the same trusted server-side context. Role is left untouched.
+  const { error: updateError } = await adminClient
+    .from("profiles")
+    .update({ phone, branch_id: branchId })
+    .eq("id", created.user.id);
   if (updateError) {
     // Don't leave a half-made login behind: remove it so the manager can retry.
     await adminClient.auth.admin.deleteUser(created.user.id);
@@ -81,7 +106,7 @@ export async function POST(request: Request) {
     p_action: "create_member_login",
     p_entity_type: "member_login",
     p_entity_id: created.user.id,
-    p_new_value: { full_name: fullName, phone },
+    p_new_value: { full_name: fullName, phone, branch_id: branchId },
   });
 
   return Response.json({ profileId: created.user.id, phone });
