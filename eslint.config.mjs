@@ -28,6 +28,37 @@ export default [
     },
   },
   {
+    // The web app's service worker (Web Push only) runs in the worker scope, not in a module or Node.
+    files: ["apps/web/public/sw.js"],
+    languageOptions: {
+      sourceType: "script",
+      globals: { self: "readonly", URL: "readonly", clients: "readonly" },
+    },
+    rules: {
+      // `catch (e)` is kept for older Safari service workers that lack optional catch binding.
+      "no-unused-vars": ["error", { caughtErrors: "none" }],
+    },
+  },
+  {
+    // Local dev-stack helpers: Node scripts that also drive a browser page (Playwright evaluate callbacks).
+    files: ["tools/local-dev-stack/**/*.mjs"],
+    languageOptions: {
+      globals: {
+        process: "readonly", console: "readonly", fetch: "readonly", URL: "readonly", URLSearchParams: "readonly",
+        setTimeout: "readonly", clearTimeout: "readonly", setInterval: "readonly", clearInterval: "readonly",
+        Buffer: "readonly", AbortController: "readonly", TextEncoder: "readonly", TextDecoder: "readonly",
+        document: "readonly", window: "readonly", localStorage: "readonly", sessionStorage: "readonly",
+        navigator: "readonly", location: "readonly", HTMLElement: "readonly", Event: "readonly",
+        getComputedStyle: "readonly", performance: "readonly", structuredClone: "readonly", crypto: "readonly",
+        __dirname: "readonly",
+      },
+    },
+    rules: {
+      // These scripts report their progress on the console by design.
+      "no-console": "off",
+    },
+  },
+  {
     files: ["**/*.ts", "**/*.tsx"],
     languageOptions: {
       parserOptions: {

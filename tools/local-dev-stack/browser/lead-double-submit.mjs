@@ -3,7 +3,7 @@
  * whatever the employee does while the request is pending (fast clicks, Enter held, stalled connection). Run via a stack like browser_run.sh.
  */
 // LOCAL ONLY. Reproduces repeated lead creation from ONE "Save" on /sales/leads/new. Counts real rows in the local DB.
-import { chromium, BASE, ACCOUNTS, newSession, login, sql } from "./common.mjs";
+import { chromium, BASE, newSession, login, sql } from "./common.mjs";
 const ACC = { sales1: { email: "sales1@9thround.local" } };
 const LABEL = process.env.LABEL ?? "run";
 const rows = (phone) => Number(sql(`select count(*) from leads where phone='${phone}'`));
@@ -41,7 +41,7 @@ await scenario("R3", "one single click (control)", "0199000003", async (b) => { 
   await page.route("**/rest/v1/leads*", async (route) => { if (route.request().method() !== "POST") return route.continue(); held.push(Date.now()); await gate; await route.continue(); });
   const b = await openForm("Repro R4", phone);
   await b.focus(); for (let i = 0; i < 60; i++) await page.keyboard.down("Enter"); await page.keyboard.up("Enter");
-  const t0 = Date.now(); release(); await page.waitForTimeout(6000);
+  release(); await page.waitForTimeout(6000);
   await page.unroute("**/rest/v1/leads*");
   const dbSpan = sql(`select round(extract(epoch from max(created_at)-min(created_at))::numeric,2) from leads where phone='${phone}'`);
   out.push({ id: "R4", what: "network stalled while Enter held (60 repeats), then released at once", posts, rows: rows(phone), db_insert_span_s: dbSpan });

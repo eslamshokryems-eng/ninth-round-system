@@ -14,16 +14,6 @@ const register = (name, phone, type, startExpr) => sql(`${asAdmin} select member
   p_discount => 0, p_start_date => ${startExpr}, p_payment_method => 'cash', p_notes => null)`).split("\n").pop().trim();
 const cairoToday = () => sql(`select (now() at time zone 'Africa/Cairo')::date`);
 const dmy = (iso) => iso.replace(/^(\d{4})-(\d{2})-(\d{2})$/, "$3/$2/$1");
-const dateBox = (page, label, part) => page.getByLabel(`${label} ${part}`, { exact: true });
-async function readDate(page, label) {
-  const [d, m, y] = await Promise.all(["day", "month", "year"].map((x) => dateBox(page, label, x).inputValue()));
-  return `${y}-${m}-${d}`;
-}
-async function fillDate(page, label, iso) {
-  const [y, m, d] = iso.split("-");
-  await dateBox(page, label, "day").fill(d); await dateBox(page, label, "month").fill(m); await dateBox(page, label, "year").fill(y);
-  await page.waitForTimeout(150);
-}
 const plusDays = (d, n) => sql(`select ('${d}'::date + ${n})::text`);
 
 sql(`truncate device_verification_codes`);
