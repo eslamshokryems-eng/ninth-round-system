@@ -20,7 +20,7 @@
 -- Enforced twice: an advisory lock serialises concurrent attempts for the same member and day, and a unique index on
 -- (member_id, operating_day) makes a duplicate impossible even if two requests race past the lookup.
 --
--- Apply on its own (never `supabase db push`). Rollback: supabase/rollbacks/smart_coach_rollback.sql, section 1.
+-- Apply on its own (never `supabase db push`). Rollback: supabase/rollback/smart_coach_rollback.sql, section 1.
 
 -- ---------------------------------------------------------------------------
 -- Branch settings (one optional row per branch; defaults apply when absent)

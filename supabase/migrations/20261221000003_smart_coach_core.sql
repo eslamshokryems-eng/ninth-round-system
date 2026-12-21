@@ -12,7 +12,7 @@
 -- Health wording: an alert is "member-reported" unless the source is explicitly clinician_diagnosed. Nothing here
 -- prescribes exercises or treatment.
 --
--- Rollback: supabase/rollbacks/smart_coach_rollback.sql, section 3.
+-- Rollback: supabase/rollback/smart_coach_rollback.sql, section 3.
 
 -- ---------------------------------------------------------------------------
 -- Permissions (reuse the existing permission system; no new role)

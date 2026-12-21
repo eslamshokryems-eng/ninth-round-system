@@ -6,7 +6,7 @@
 -- station then asks sc_get_check_in_card() for the card it shows.
 --
 -- Guarded so it is a no-op where the publication does not exist (local databases).
--- Rollback: supabase/rollbacks/smart_coach_rollback.sql, section 5.
+-- Rollback: supabase/rollback/smart_coach_rollback.sql, section 5.
 
 do $$
 begin

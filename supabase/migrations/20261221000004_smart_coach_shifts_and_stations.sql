@@ -12,7 +12,7 @@
 -- that the next coach confirms when starting their shift on that station. A manager (or Head Coach with
 -- smart_coach.shifts.manage) can force-end a shift, close a handover and close the operating day. Everything audited.
 --
--- Rollback: supabase/rollbacks/smart_coach_rollback.sql, section 4.
+-- Rollback: supabase/rollback/smart_coach_rollback.sql, section 4.
 
 -- ---------------------------------------------------------------------------
 -- Stations

@@ -15,7 +15,7 @@
 -- the caller may already read (reception, sales, branch manager, super admin — never coach), and anon loses access.
 -- Reception, sales and managers see the same numbers as before: they could already read every row it counts.
 --
--- Rollback: supabase/rollbacks/smart_coach_rollback.sql, section 2.
+-- Rollback: supabase/rollback/smart_coach_rollback.sql, section 2.
 
 -- members -------------------------------------------------------------------
 drop policy if exists "branch staff read members" on public.members;
