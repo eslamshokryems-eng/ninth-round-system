@@ -200,7 +200,7 @@ select case when count(*) = 2 then 'TWO_GLOBAL_CREATED' else 'GLOBAL(' || count(
 -- =========================================================================
 \echo ''
 \echo '########## STEP 5 — registration opens; members join ##########'
--- The lifecycle RPC added by 20261216000012. Before it existed, nothing in
+-- The lifecycle RPC added by 20261222000012. Before it existed, nothing in
 -- the module could move a competition out of draft.
 set role authenticated;
 set request.jwt.claim.sub = :MANAGER;

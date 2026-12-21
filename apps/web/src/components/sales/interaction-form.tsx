@@ -51,6 +51,11 @@ export interface InteractionFormProps {
   leadId: string;
   leadName: string;
   defaultKind?: InteractionKind;
+  /**
+   * Completing a follow-up: no result is pre-selected, so the employee must pick how it went before saving
+   * (a follow-up can no longer be closed without a result).
+   */
+  completingFollowup?: boolean;
   onDone: (message: string) => void;
   onCancel: () => void;
 }
@@ -59,9 +64,9 @@ export interface InteractionFormProps {
  * "Record contact": what happened + what happens next, in one atomic step. The system records that the employee logged a call / WhatsApp
  * contact / visit — it never sends a message itself (WhatsApp is only opened from the lead card).
  */
-export function InteractionForm({ leadId, leadName, defaultKind = "call", onDone, onCancel }: InteractionFormProps) {
+export function InteractionForm({ leadId, leadName, defaultKind = "call", completingFollowup = false, onDone, onCancel }: InteractionFormProps) {
   const [kind, setKind] = useState<InteractionKind>(defaultKind);
-  const [outcome, setOutcome] = useState<InteractionOutcome>("no_answer");
+  const [outcome, setOutcome] = useState<InteractionOutcome | "">(completingFollowup ? "" : "no_answer");
   const [note, setNote] = useState("");
   const [nextKind, setNextKind] = useState<NextActionKind>("call");
   const [nextAt, setNextAt] = useState(toLocalInput(suggestNextActionAt("no_answer")));
@@ -69,14 +74,15 @@ export function InteractionForm({ leadId, leadName, defaultKind = "call", onDone
   const [interest, setInterest] = useState<InterestLevel | "">("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const closing = isTerminalOutcome(outcome);
+  const closing = outcome !== "" && isTerminalOutcome(outcome);
 
-  function pickOutcome(o: InteractionOutcome) {
+  function pickOutcome(o: InteractionOutcome | "") {
     setOutcome(o);
-    if (!isTerminalOutcome(o)) setNextAt(toLocalInput(suggestNextActionAt(o))); // an editable suggestion, not an enforced interval
+    if (o !== "" && !isTerminalOutcome(o)) setNextAt(toLocalInput(suggestNextActionAt(o))); // an editable suggestion, not an enforced interval
   }
 
   async function submit() {
+    if (outcome === "") { setError("Choose how it went before completing the follow-up."); return; }
     setBusy(true);
     setError(null);
     const result = await getSalesModule().logLeadInteraction.execute({
@@ -93,12 +99,14 @@ export function InteractionForm({ leadId, leadName, defaultKind = "call", onDone
 
   return (
     <div className="space-y-3 rounded-card border border-gold/30 bg-surface p-4" data-testid="interaction-form">
-      <p className="text-sm font-semibold text-ink">Record contact — {leadName}</p>
+      <p className="text-sm font-semibold text-ink">{completingFollowup ? "Complete follow-up" : "Record contact"} — {leadName}</p>
+      {completingFollowup ? <p className="text-xs text-muted">A follow-up can only be completed with a result. Choose how it went and the next action.</p> : null}
       <div className="grid gap-3 sm:grid-cols-2">
         <SelectField label="What did you do?" value={kind} onChange={(e) => setKind(e.target.value as InteractionKind)}>
           {KINDS.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
         </SelectField>
-        <SelectField label="How did it go?" value={outcome} onChange={(e) => pickOutcome(e.target.value as InteractionOutcome)}>
+        <SelectField label="How did it go?" value={outcome} onChange={(e) => pickOutcome(e.target.value as InteractionOutcome | "")}>
+          {outcome === "" ? <option value="">Select a result…</option> : null}
           {OUTCOMES.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
         </SelectField>
       </div>
@@ -124,7 +132,7 @@ export function InteractionForm({ leadId, leadName, defaultKind = "call", onDone
       </SelectField>
       {error ? <p className="text-sm text-danger" role="alert">{error}</p> : null}
       <div className="flex gap-2">
-        <Button onClick={() => void submit()} isLoading={busy}>Save</Button>
+        <Button onClick={() => void submit()} isLoading={busy} disabled={outcome === ""}>{completingFollowup ? "Complete" : "Save"}</Button>
         <Button variant="ghost" onClick={onCancel} disabled={busy}>Cancel</Button>
       </div>
     </div>

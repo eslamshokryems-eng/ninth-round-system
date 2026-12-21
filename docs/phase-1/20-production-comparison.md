@@ -39,7 +39,7 @@ It replaces the "hash comparison" that doc 19 §1 did by hand on 2026-11-11 with
 ## 3. The scripts: what each checks, expected output, how to read a difference
 
 Output is tab-separated with a header line. "Expected" is for a database built from the whole repo chain
-(`20261216000001`–`000016`) unless stated.
+(`20261222000001`–`000016`) unless stated.
 
 **01 `01_environment.sql`** — server version, time zone, extensions with versions, schemas with owner and ACL.
 Informational. Different database names are normal. A different `public` schema owner/ACL, or a missing extension
@@ -82,7 +82,7 @@ membership and sales RPCs). Lists names that are **missing** (`<MISSING>`), all 
 each (`execute_grantees`, NULL ACL expanded to the default which includes `PUBLIC`). This is the shared-function
 drift check. Expected after the release: `log_audit_event_as` → `service_role`; `log_audit_event` →
 `authenticated,service_role` (no `PUBLIC`/`anon`); `prepare_staff_deletion` → `service_role`
-(migrations `20261210152640`, `20261210171912`, `20261216000009`). `is_service_role` is `<MISSING>` on production
+(migrations `20261210152640`, `20261210171912`, `20261222000009`). `is_service_role` is `<MISSING>` on production
 until the release.
 
 **07 `07_shared_function_bodies.sql`** — drill-down for 06. One normalised line per source line of each shared
@@ -172,7 +172,7 @@ bash compare.sh repo-vs-db production      # classify per §3/§4
 bash compare.sh diff test production       # then read diff-test-vs-production/*.diff
 
 # Recipe 2 — what the repo itself produces (no Supabase at all; throwaway local database)
-STOP_BEFORE=20261216 SKIP_SEED=1 LOCAL_DB=ninth_cmp_baseline bash tools/local-dev-stack/apply.sh
+STOP_BEFORE=20261222 SKIP_SEED=1 LOCAL_DB=ninth_cmp_baseline bash tools/local-dev-stack/apply.sh
 PG_COMPARE_URL='postgresql://postgres@127.0.0.1:5432/ninth_cmp_baseline' COMPARE_CONFIRM_READ_ONLY=yes \
   bash compare.sh run repo-baseline        # 02 fails here by design (no supabase_migrations table)
 bash compare.sh diff repo-baseline production

@@ -1,6 +1,6 @@
 -- Regression: M-1 — leaderboard display names must be unique (normalized)
 -- and must not impersonate a staff member's real name.
--- Fixed in 20261216000010_display_name_uniqueness_and_reserved_staff_names.sql.
+-- Fixed in 20261222000010_display_name_uniqueness_and_reserved_staff_names.sql.
 --
 -- Before the fix, challenge_display_names had only PRIMARY KEY (profile_id),
 -- a length CHECK and the profile FK, so two customers could both be

@@ -249,7 +249,7 @@ select case when :'casey_own' = :'casey_own_off' and :'casey_others' = :'casey_o
 -- What protects these tables is therefore NOT the owner's RLS exemption
 -- being revoked. It is that there is no way to reach the owner's exemption
 -- except through a SECURITY DEFINER function, each of which does its own
--- fail-closed authorization first (20261216000005 onward), and that
+-- fail-closed authorization first (20261222000005 onward), and that
 -- clients hold no table privileges beyond what RLS then filters.
 --
 -- The one thing worth adding is a guard against the exemption being

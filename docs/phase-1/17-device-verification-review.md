@@ -7,7 +7,7 @@ changes production configuration; deploying the fix needs the new migration and 
 
 ## 0. What was implemented (milestone 3)
 
-Migration `supabase/migrations/20261216000014_device_verification_hardening.sql` and the two route handlers.
+Migration `supabase/migrations/20261222000014_device_verification_hardening.sql` and the two route handlers.
 
 | Finding | Fix | Evidence |
 |---|---|---|

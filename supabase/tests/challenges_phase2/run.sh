@@ -133,7 +133,7 @@ check() {
 
 # --- harness-fidelity check ------------------------------------------
 # 00_schema.sql hand-copies the four fail-closed helper bodies out of
-# 20261216000005 (that migration itself cannot be applied to this
+# 20261222000005 (that migration itself cannot be applied to this
 # Challenges-only schema — it also redefines the profiles trigger, the
 # lead-assignment trigger and prepare_staff_deletion()'s grants, none of
 # which exist here). A hand copy can drift from its source, so compare
@@ -191,44 +191,44 @@ check "harness schema applies with no errors" "$LOG_DIR/00_schema.log" "CREATE F
 has_sql_error "$LOG_DIR/00_schema.log" && { echo "  FAIL: unexpected error in 00_schema.sql — see $LOG_DIR/00_schema.log"; FAIL=$((FAIL+1)); }
 
 echo "=== Applying the REAL Phase 1 migration (unmodified, by relative path) ==="
-run_psql "$SCRATCH_DB" "$MIGRATIONS_DIR/20261216000001_challenges_foundation.sql" "$LOG_DIR/01_phase1.log"
+run_psql "$SCRATCH_DB" "$MIGRATIONS_DIR/20261222000001_challenges_foundation.sql" "$LOG_DIR/01_phase1.log"
 has_sql_error "$LOG_DIR/01_phase1.log" && { echo "  FAIL: Phase 1 migration did not apply cleanly — see $LOG_DIR/01_phase1.log"; FAIL=$((FAIL+1)); } || { echo "  PASS: Phase 1 migration applied cleanly"; PASS=$((PASS+1)); }
 
 echo "=== Applying the REAL Phase 2 migration (unmodified, by relative path) ==="
-run_psql "$SCRATCH_DB" "$MIGRATIONS_DIR/20261216000002_challenges_rls_and_rpcs.sql" "$LOG_DIR/02_phase2.log"
+run_psql "$SCRATCH_DB" "$MIGRATIONS_DIR/20261222000002_challenges_rls_and_rpcs.sql" "$LOG_DIR/02_phase2.log"
 has_sql_error "$LOG_DIR/02_phase2.log" && { echo "  FAIL: Phase 2 migration did not apply cleanly — see $LOG_DIR/02_phase2.log"; FAIL=$((FAIL+1)); } || { echo "  PASS: Phase 2 migration applied cleanly"; PASS=$((PASS+1)); }
 
-run_psql "$SCRATCH_DB" "$MIGRATIONS_DIR/20261216000003_challenge_scope_multi_branch_value.sql" "$LOG_DIR/03_scope_enum.log"
+run_psql "$SCRATCH_DB" "$MIGRATIONS_DIR/20261222000003_challenge_scope_multi_branch_value.sql" "$LOG_DIR/03_scope_enum.log"
 has_sql_error "$LOG_DIR/03_scope_enum.log" && { echo "  FAIL: scope enum migration did not apply"; FAIL=$((FAIL+1)); }
 echo "=== Applying the REAL Phase 3 migration (unmodified, by relative path) ==="
-run_psql "$SCRATCH_DB" "$MIGRATIONS_DIR/20261216000004_challenges_mvp_membership_independence.sql" "$LOG_DIR/03_phase3.log"
+run_psql "$SCRATCH_DB" "$MIGRATIONS_DIR/20261222000004_challenges_mvp_membership_independence.sql" "$LOG_DIR/03_phase3.log"
 has_sql_error "$LOG_DIR/03_phase3.log" && { echo "  FAIL: Phase 3 migration did not apply cleanly — see $LOG_DIR/03_phase3.log"; FAIL=$((FAIL+1)); } || { echo "  PASS: Phase 3 migration applied cleanly"; PASS=$((PASS+1)); }
 
-# 20261216000005_fail_closed_authorization_guards.sql is deliberately NOT
+# 20261222000005_fail_closed_authorization_guards.sql is deliberately NOT
 # applied here: it also redefines the profiles trigger, the lead-assignment
 # trigger and prepare_staff_deletion()'s grants, none of which exist in this
 # Challenges-only schema. Its helper fixes are reproduced in 00_schema.sql
 # instead, and the migration itself is executed verbatim by
 # supabase/tests/identity_authorization/run.sh.
-echo "=== Harness fidelity: hand-copied helpers vs. 20261216000005 ==="
-assert_helper_matches_migration is_admin        "$MIGRATIONS_DIR/20261216000005_fail_closed_authorization_guards.sql"
-assert_helper_matches_migration is_super_admin  "$MIGRATIONS_DIR/20261216000005_fail_closed_authorization_guards.sql"
-assert_helper_matches_migration is_service_role "$MIGRATIONS_DIR/20261216000005_fail_closed_authorization_guards.sql"
+echo "=== Harness fidelity: hand-copied helpers vs. 20261222000005 ==="
+assert_helper_matches_migration is_admin        "$MIGRATIONS_DIR/20261222000005_fail_closed_authorization_guards.sql"
+assert_helper_matches_migration is_super_admin  "$MIGRATIONS_DIR/20261222000005_fail_closed_authorization_guards.sql"
+assert_helper_matches_migration is_service_role "$MIGRATIONS_DIR/20261222000005_fail_closed_authorization_guards.sql"
 
 echo "=== Applying the REAL active-coach submission migration (unmodified, by relative path) ==="
-run_psql "$SCRATCH_DB" "$MIGRATIONS_DIR/20261216000006_submit_result_requires_active_authorized_coach.sql" "$LOG_DIR/05_activecoach.log"
+run_psql "$SCRATCH_DB" "$MIGRATIONS_DIR/20261222000006_submit_result_requires_active_authorized_coach.sql" "$LOG_DIR/05_activecoach.log"
 has_sql_error "$LOG_DIR/05_activecoach.log" && { echo "  FAIL: active-coach migration did not apply cleanly — see $LOG_DIR/05_activecoach.log"; FAIL=$((FAIL+1)); } || { echo "  PASS: active-coach submission migration applied cleanly"; PASS=$((PASS+1)); }
 
 echo "=== Applying the REAL correction/designation active-coach migration (unmodified, by relative path) ==="
-run_psql "$SCRATCH_DB" "$MIGRATIONS_DIR/20261216000007_correction_and_designation_require_active_coach.sql" "$LOG_DIR/06_activedesig.log"
+run_psql "$SCRATCH_DB" "$MIGRATIONS_DIR/20261222000007_correction_and_designation_require_active_coach.sql" "$LOG_DIR/06_activedesig.log"
 has_sql_error "$LOG_DIR/06_activedesig.log" && { echo "  FAIL: correction/designation migration did not apply cleanly — see $LOG_DIR/06_activedesig.log"; FAIL=$((FAIL+1)); } || { echo "  PASS: correction/designation active-coach migration applied cleanly"; PASS=$((PASS+1)); }
 
 echo "=== Applying the REAL GLOBAL-review authorization migration (unmodified, by relative path) ==="
-run_psql "$SCRATCH_DB" "$MIGRATIONS_DIR/20261216000008_global_review_requires_manager_or_admin.sql" "$LOG_DIR/07_globalreview.log"
+run_psql "$SCRATCH_DB" "$MIGRATIONS_DIR/20261222000008_global_review_requires_manager_or_admin.sql" "$LOG_DIR/07_globalreview.log"
 has_sql_error "$LOG_DIR/07_globalreview.log" && { echo "  FAIL: GLOBAL-review migration did not apply cleanly — see $LOG_DIR/07_globalreview.log"; FAIL=$((FAIL+1)); } || { echo "  PASS: GLOBAL-review authorization migration applied cleanly"; PASS=$((PASS+1)); }
 
 echo "=== Applying the REAL display-name uniqueness migration (unmodified, by relative path) ==="
-run_psql "$SCRATCH_DB" "$MIGRATIONS_DIR/20261216000010_display_name_uniqueness_and_reserved_staff_names.sql" "$LOG_DIR/08_displayname.log"
+run_psql "$SCRATCH_DB" "$MIGRATIONS_DIR/20261222000010_display_name_uniqueness_and_reserved_staff_names.sql" "$LOG_DIR/08_displayname.log"
 has_sql_error "$LOG_DIR/08_displayname.log" && { echo "  FAIL: display-name migration did not apply cleanly — see $LOG_DIR/08_displayname.log"; FAIL=$((FAIL+1)); } || { echo "  PASS: display-name uniqueness migration applied cleanly"; PASS=$((PASS+1)); }
 
 # APPLY_L1L2=0 withholds the L-1/L-2 hardening migration so the 103 suite
@@ -239,14 +239,14 @@ has_sql_error "$LOG_DIR/08_displayname.log" && { echo "  FAIL: display-name migr
 APPLY_L1L2="${APPLY_L1L2:-1}"
 if [ "$APPLY_L1L2" = "1" ]; then
   echo "=== Applying the REAL identity-hardening / member-only-participation migration (unmodified, by relative path) ==="
-  run_psql "$SCRATCH_DB" "$MIGRATIONS_DIR/20261216000011_identity_hardening_and_member_only_participation.sql" "$LOG_DIR/09_identityhardening.log"
+  run_psql "$SCRATCH_DB" "$MIGRATIONS_DIR/20261222000011_identity_hardening_and_member_only_participation.sql" "$LOG_DIR/09_identityhardening.log"
   has_sql_error "$LOG_DIR/09_identityhardening.log" && { echo "  FAIL: identity-hardening migration did not apply cleanly — see $LOG_DIR/09_identityhardening.log"; FAIL=$((FAIL+1)); } || { echo "  PASS: identity-hardening migration applied cleanly"; PASS=$((PASS+1)); }
 else
   echo "=== APPLY_L1L2=0 — WITHHOLDING the identity-hardening migration (A/B negative control) ==="
 fi
 
 echo "=== Applying the REAL result audit-trail migration (unmodified, by relative path) ==="
-run_psql "$SCRATCH_DB" "$MIGRATIONS_DIR/20261216000015_challenge_result_audit_trail.sql" "$LOG_DIR/09b_audittrail.log"
+run_psql "$SCRATCH_DB" "$MIGRATIONS_DIR/20261222000015_challenge_result_audit_trail.sql" "$LOG_DIR/09b_audittrail.log"
 has_sql_error "$LOG_DIR/09b_audittrail.log" && { echo "  FAIL: audit-trail migration did not apply cleanly — see $LOG_DIR/09b_audittrail.log"; FAIL=$((FAIL+1)); } || { echo "  PASS: audit-trail migration applied cleanly (its triggers now fire during every test below)"; PASS=$((PASS+1)); }
 
 echo "=== Seeding test data ==="

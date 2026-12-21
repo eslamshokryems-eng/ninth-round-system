@@ -4,7 +4,7 @@
 --
 -- FINDING (confirmed by execution during the final Challenges audit).
 -- All four review RPCs shared one authorization predicate, defined at
--- 20261216000004_challenges_mvp_membership_independence.sql:828-831,
+-- 20261222000004_challenges_mvp_membership_independence.sql:828-831,
 -- :866-869, :977-980 and :1027-1030:
 --
 --     if not (
@@ -61,7 +61,7 @@
 --   non-super-admin and would deny the branch managers this rule admits.
 --
 -- EVERYTHING ELSE IS BYTE-FOR-BYTE UNCHANGED in all four functions. These
--- bodies were extracted verbatim from 20261216000004 and the only edit
+-- bodies were extracted verbatim from 20261222000004 and the only edit
 -- applied was the predicate above (verified: the diff between the
 -- extracted originals and the text below is exactly 4 x 14 lines, all of
 -- it that predicate). Preserved: the `for update` row lock (M-3), the
@@ -71,7 +71,7 @@
 -- the review-row inserts and the whole-challenge points recompute.
 --
 -- CREATE OR REPLACE, never DROP + CREATE: signatures and parameter names
--- are unchanged, so the existing privilege lockdown at 20261216000004:
+-- are unchanged, so the existing privilege lockdown at 20261222000004:
 -- 1185-1198 (`revoke execute ... from public; grant execute ... to
 -- authenticated` for each of the four) is preserved rather than reset to
 -- PUBLIC. Additive only; no historical migration is edited, renamed or

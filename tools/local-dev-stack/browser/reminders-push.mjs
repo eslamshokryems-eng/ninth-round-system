@@ -117,9 +117,9 @@ const np = await nctx.newPage(); await login(np, { email: "sales1@9thround.local
 await np.goto(`${BASE}/sales`, { waitUntil: "networkidle" });
 await np.evaluate(async () => { await navigator.serviceWorker.register("/sw.js", { scope: "/" }); await navigator.serviceWorker.ready; });
 const cdp = await nctx.newCDPSession(np);
-const regId = await new Promise(async (resolve) => {
+const regId = await new Promise((resolve, reject) => {
   cdp.on("ServiceWorker.workerRegistrationUpdated", (e) => { const r = e.registrations.find((x) => x.scopeURL.startsWith(BASE)); if (r) resolve(r.registrationId); });
-  await cdp.send("ServiceWorker.enable"); setTimeout(() => resolve(null), 5000);
+  cdp.send("ServiceWorker.enable").then(() => setTimeout(() => resolve(null), 5000), reject);
 });
 if (regId) {
   await cdp.send("ServiceWorker.deliverPushMessage", { origin: BASE, registrationId: regId, data: JSON.stringify({ title: "9th Round · Follow-up reminder", body: "Call follow-up in 15 min. Open the CRM for details.", url: "/sales/leads/x", tag: "reminder-test" }) });

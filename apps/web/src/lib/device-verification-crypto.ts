@@ -7,7 +7,7 @@ export const TRUSTED_DEVICE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 /**
  * Shown to the administrator in the email. The ENFORCED limits (TTL, attempts
  * per code, cooldown, codes per hour/day, failure lockout) live in the
- * database — device_verification_limits() in 20261216000014 — so they cannot
+ * database — device_verification_limits() in 20261222000014 — so they cannot
  * be loosened, or raced past, from here. Keep this in step with that function.
  */
 export const OTP_TTL_MS = 5 * 60 * 1000;

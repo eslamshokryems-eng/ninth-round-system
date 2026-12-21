@@ -1,5 +1,5 @@
 -- ===========================================================================
--- L-1 and L-2 (migration 20261216000011).
+-- L-1 and L-2 (migration 20261222000011).
 --
 -- L-1  request_challenge_participation() must refuse an unauthenticated
 --      caller explicitly (not incidentally, via the display-name lookup),
@@ -113,7 +113,7 @@ select case when count(*) = 0 then 'NO_ROW_WRITTEN' else 'ROW_WRITTEN' end as co
 -- Each of the three staff roles is given a display name first, so the
 -- refusal cannot be the display-name guard firing instead of the role
 -- guard. Setting a staff display name is itself a legitimate operation
--- (20261216000010 permits a staff member to hold a name), which is why
+-- (20261222000010 permits a staff member to hold a name), which is why
 -- this needs its own test rather than relying on the name guard.
 -- ===========================================================================
 \echo ''

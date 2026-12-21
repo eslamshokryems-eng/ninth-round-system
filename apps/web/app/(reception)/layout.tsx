@@ -3,14 +3,11 @@
 import { useEffect, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import Image from "next/image";
 import { useAuthStore } from "../../src/features/auth/store";
 import { STAFF_ROLES } from "../../src/lib/staff-roles";
 import { ReceptionSidebar } from "../../src/components/reception-sidebar";
-import { getIdentityModule } from "../../src/lib/composition-root";
 import { checkDeviceTrust } from "../../src/lib/device-verification-client";
 import { DeviceVerificationScreen } from "./device-verification-screen";
-import { AttendanceTab } from "./hr/attendance-tab";
 import { TopBar } from "../../src/components/app-shell/top-bar";
 import { ToastProvider } from "../../src/components/ui/toast";
 import { X } from "../../src/components/ui/icons";
@@ -136,20 +133,12 @@ export default function ReceptionLayout({ children }: { children: ReactNode }) {
     );
   }
 
-  // Coach accounts get exactly one screen, no matter what URL they're on —
-  // `children` (the actually-routed page) is deliberately never rendered
-  // here, so there's no page to navigate to besides this one. Reuses
-  // AttendanceTab as-is: it already shows only the self clock-in card to a
-  // non-admin role, no separate "coach view" component to keep in sync.
-  // A coach account is Check-In only — with one exception. The Challenges
-  // module makes the participant's designated coach the ONLY account that
-  // may record their result (submit_challenge_result() refuses anyone
-  // else), so a coach who cannot reach /challenges cannot do the one job
-  // the database reserves for them. They are admitted to those routes and
-  // nothing else; every other Reception screen still resolves to the
-  // check-in shell, and the database refuses the rest regardless.
-  if (role === "coach" && !pathname?.startsWith("/challenges")) {
-    return <CoachCheckInOnly />;
+  // Coach accounts see Smart Coach and their own attendance (decision 2026-12-21), plus Challenges: the participant's
+  // designated coach is the ONLY account that may record their result (submit_challenge_result() refuses anyone
+  // else), so a coach must reach /challenges. Any other URL is replaced by /smart-coach before it renders, so a coach
+  // never sees a page meant for reception or sales. The database is still the real boundary.
+  if (role === "coach" && !isCoachRoute(pathname)) {
+    return <CoachRedirect />;
   }
 
   return (
@@ -194,50 +183,20 @@ export default function ReceptionLayout({ children }: { children: ReactNode }) {
   );
 }
 
-/** The entirety of a coach account's experience of this app — see the role === "coach" branch above for why. */
-function CoachCheckInOnly() {
+const COACH_ROUTES = ["/smart-coach", "/attendance", "/challenges"];
+
+function isCoachRoute(pathname: string | null): boolean {
+  return !!pathname && COACH_ROUTES.some((r) => pathname === r || pathname.startsWith(`${r}/`));
+}
+
+function CoachRedirect() {
   const router = useRouter();
-  const fullName = useAuthStore((state) => state.fullName);
-  const setSignedOut = useAuthStore((state) => state.setSignedOut);
-  const [isSigningOut, setIsSigningOut] = useState(false);
-
-  async function handleSignOut() {
-    setIsSigningOut(true);
-    await getIdentityModule().signOut();
-    setIsSigningOut(false);
-    setSignedOut();
-    router.replace("/login");
-  }
-
+  useEffect(() => {
+    router.replace("/smart-coach");
+  }, [router]);
   return (
-    <div className="flex min-h-screen flex-col bg-bg">
-      <header className="flex items-center justify-between border-b border-line bg-surface px-4 py-3">
-        <Image src="/brand/logo-wordmark-on-light.png" alt="9th Round" width={110} height={34} priority className="h-auto w-[110px]" />
-        <button
-          type="button"
-          onClick={() => void handleSignOut()}
-          disabled={isSigningOut}
-          className="text-xs font-medium text-brand hover:text-brand-hover disabled:opacity-50"
-        >
-          {isSigningOut ? "Signing out…" : "Logout"}
-        </button>
-      </header>
-
-      <main className="flex flex-1 flex-col items-center justify-center px-4 py-8">
-        <div className="w-full max-w-md space-y-4">
-          <div className="text-center">
-            <h1 className="text-xl font-semibold text-ink">Check-In</h1>
-            <p className="mt-1 text-sm text-muted">{fullName ?? "—"}</p>
-          </div>
-          <AttendanceTab />
-          <a
-            href="/challenges"
-            className="block rounded-lg border border-gold/40 px-4 py-3 text-center text-sm font-medium text-gold hover:bg-gold/10"
-          >
-            Competitions — record your athletes&rsquo; results
-          </a>
-        </div>
-      </main>
+    <div className="flex h-screen items-center justify-center bg-bg">
+      <div className="h-8 w-8 animate-spin rounded-full border-2 border-brand border-t-transparent" />
     </div>
   );
 }

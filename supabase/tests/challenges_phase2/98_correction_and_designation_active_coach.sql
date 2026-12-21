@@ -1,5 +1,5 @@
 -- Regression: the two remaining Challenges authorization gaps, fixed in
--- 20261216000007_correction_and_designation_require_active_coach.sql.
+-- 20261222000007_correction_and_designation_require_active_coach.sql.
 --
 --   FINDING A  request_challenge_result_correction() authorized only by
 --              stored identity, so a DEACTIVATED coach could create a

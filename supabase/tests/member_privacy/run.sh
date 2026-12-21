@@ -3,7 +3,7 @@
 # leaderboards show display name, result and points only, and the public anon key reaches nothing.
 # Builds a throwaway database from the REAL migrations + demo seed (tools/local-dev-stack/apply.sh), runs
 # 10_member_privacy.sql and 20_member_photos_storage.sql, compares every CONFIRM line with the expected value, then
-# drops the database. (STOP_BEFORE=<version prefix> is passed through to apply.sh: with STOP_BEFORE=20261216000017 the
+# drops the database. (STOP_BEFORE=<version prefix> is passed through to apply.sh: with STOP_BEFORE=20261222000017 the
 # photo policy migration is not applied, which shows the P-checks failing against the old policy — a negative control.)
 # Never connects to Supabase or any remote database.
 #
@@ -24,7 +24,7 @@ echo "=== Building $DB from the real migrations ==="
 LOCAL_DB="$DB" bash "$HERE/../../../tools/local-dev-stack/apply.sh" > "$LOG_DIR/apply.log" 2>&1 \
   || { echo "FAIL: database build failed — see $LOG_DIR/apply.log"; exit 1; }
 psql_run "-d $DB -f $HERE/10_member_privacy.sql" > "$LOG_DIR/checks.log" 2>&1
-# Member photo storage checks (20261216000017). Own session, own fixtures; output appended to the same log.
+# Member photo storage checks (20261222000017). Own session, own fixtures; output appended to the same log.
 psql_run "-d $DB -f $HERE/20_member_photos_storage.sql" >> "$LOG_DIR/checks.log" 2>&1
 
 PASS=0; FAIL=0
@@ -66,7 +66,7 @@ expect "(13) coach sees all three participants" "3"
 expect "(13b) coach sees the pending result" "1"
 expect "(13c) manager approves the pending result" "OK"
 expect "(13d) pending result after manager approval" "approved"
-# --- member photo storage (20_member_photos_storage.sql, migration 20261216000017) ---
+# --- member photo storage (20_member_photos_storage.sql, migration 20261222000017) ---
 expect "(P1) member reads member photos" "0"
 expect "(P2) anon reads member photos" "0"
 expect "(P3) coach reads member photos" "0"

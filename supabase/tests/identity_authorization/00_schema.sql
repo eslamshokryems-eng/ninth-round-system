@@ -1,5 +1,5 @@
 -- Minimal supporting-schema harness for LOCAL-ONLY verification of
--- supabase/migrations/20261216000005_fail_closed_authorization_guards.sql
+-- supabase/migrations/20261222000005_fail_closed_authorization_guards.sql
 -- — the fix for the confirmed profile privilege-escalation (F-1) and the
 -- NULL-open authorization guards.
 --

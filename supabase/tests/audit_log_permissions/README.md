@@ -1,7 +1,7 @@
 # audit_log_permissions — H-1 / M-2 regression harness
 
 Local-only verification of
-`supabase/migrations/20261216000009_audit_log_function_execute_lockdown.sql`.
+`supabase/migrations/20261222000009_audit_log_function_execute_lockdown.sql`.
 
 ```bash
 bash supabase/tests/audit_log_permissions/run.sh

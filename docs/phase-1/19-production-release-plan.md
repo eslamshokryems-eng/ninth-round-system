@@ -2,7 +2,7 @@
 
 > **Update 2026-12-15 — ported onto the live branch.** Branch `claude/challenges-on-live` puts the Challenges
 > work on top of `ui/phase-1-design-system` (the branch production deploys from since late November). The
-> Challenges migrations are renumbered `20261216000001`–`20261216000016` (`000016` was added later the same
+> Challenges migrations are renumbered `20261222000001`–`20261222000016` (`000016` was added later the same
 > day by the member security review below), same order, so they run after the
 > Sales, Reminders and Expenses migrations production already has. Everything below that names the old
 > `202611xx` numbers refers to these renumbered files.
@@ -10,7 +10,7 @@
 > **Production's 2026-12-10 hardening is now in the repo** (added 2026-12-15 from production's migration history,
 > checksums of all three match production exactly): `20261210133458_profiles_authorization_hardening` (R1),
 > `20261210152640_null_safe_admin_authorization` (R1b), `20261210171912_restrict_anon_function_grants` (R1c).
-> Reconciled with Challenges: `20261216000005` no longer redefines `protect_privileged_profile_columns()` (its old
+> Reconciled with Challenges: `20261222000005` no longer redefines `protect_privileged_profile_columns()` (its old
 > version would have re-opened the branch-manager escalation R1 closed). `is_admin()`/`is_super_admin()` keep R1b's
 > NULL-safety and add the explicit service-role clause and pinned search_path. The audit-log and
 > `prepare_staff_deletion` grants set by Challenges are the same as R1b/R1c, so they change nothing on production.
@@ -20,7 +20,7 @@
 > database built without the Challenges migrations.
 >
 > **Member security review (2026-12-15), step 2 of the agreed rollout.** New migration
-> `20261216000016_challenges_least_privilege` takes `anon` off every Challenges table, view and RPC and leaves
+> `20261222000016_challenges_least_privilege` takes `anon` off every Challenges table, view and RPC and leaves
 > `authenticated` with SELECT only on tables/views (all writes already go through guarded SECURITY DEFINER RPCs).
 > New suite `supabase/tests/member_privacy/run.sh` (34 checks): a member sees only their own participation, results,
 > points and reviews, no other profile, gym record, membership or payment; the leaderboards show display name,
@@ -38,7 +38,7 @@
 > **Trial run on the real test project (2026-12-16, `9th-round-challenges`, `qpfbkgooaroknmhkylsu`; production not
 > touched).** The test project was wiped (schema `public`, auth users, migration history) and rebuilt from the repo:
 > the 56 pre-Challenges migrations up to `20261210171912` (the same set production has), then Challenges
-> `20261216000001`–`000016` one at a time, each recorded under its repo version (72 in total). Smoke checks after
+> `20261222000001`–`000016` one at a time, each recorded under its repo version (72 in total). Smoke checks after
 > `000005` (shared guards: anon/unknown user false, service_role true, `prepare_staff_deletion` service-role only)
 > and `000009` (`log_audit_event_as` service_role only, `log_audit_event` authenticated only) passed. Between `000001`
 > and `000015` anon could still execute Challenges functions through Supabase's default grants; `000016` closes it
@@ -69,7 +69,7 @@ Evidence date: 2026-11-11. Everything under "Findings" was gathered with read-on
 ## 1. Findings that shape the plan
 
 1. **RLS is identical.** All 52 tables with policies have exactly the policies the repo's pre-Challenges migrations
-   produce (hash comparison of every policy; written when the Challenges set was still numbered `20261105…`, now `20261216…`). The shared helper functions
+   produce (hash comparison of every policy; written when the Challenges set was still numbered `20261105…`, then `20261216…`, now `20261222…` after Smart Coach). The shared helper functions
    (`is_admin`, `is_super_admin`, `is_branch_staff`, `auth_role`, `log_audit_event(_as)`,
    `protect_privileged_profile_columns`, `enforce_lead_assignment_rules`, …) are byte-identical
    (whitespace-normalised) to the repo. So the before/after Reception-Sales comparison in
@@ -85,7 +85,7 @@ Evidence date: 2026-11-11. Everything under "Findings" was gathered with read-on
    `renew_membership` and `sell_additional_membership` (without `p_sold_by`) still exist next to the new ones.
    These are existing drift, not caused by Challenges; they need their own decision.
 4. **Production grants:** `EXECUTE` on the audit/auth helpers is open to PUBLIC, anon, authenticated and service_role.
-   Migration `20261216000009` closes `log_audit_event_as` (anon/authenticated) and `log_audit_event` (anon). Verified on staging:
+   Migration `20261222000009` closes `log_audit_event_as` (anon/authenticated) and `log_audit_event` (anon). Verified on staging:
    the staff and device routes (service role) keep working.
 5. **Vercel Preview shares the production database.** `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`
    and `SUPABASE_SERVICE_ROLE_KEY` are set for both `production` and `preview`. Every preview build (including
@@ -93,7 +93,7 @@ Evidence date: 2026-11-11. Everything under "Findings" was gathered with read-on
    `RESEND_API_KEY` / `RESEND_FROM_EMAIL` are production-only, so a preview cannot email device codes.
 6. **Staging proved a real defect the local stack hid** (fixed, `5899eb4` on this branch, formerly `ed4c547`): the coach list was empty for a
    super admin on a GLOBAL competition. Also a migration defect (enum value used in the same transaction, `55P04`),
-   fixed by `20261216000003`. Lesson: real-infrastructure rehearsal is required, not optional.
+   fixed by `20261222000003`. Lesson: real-infrastructure rehearsal is required, not optional.
 7. **No point-in-time recovery on the free plan.** A logical backup taken by hand is the only restore path.
 
 ## 2. Gates (every one must pass before the next phase)
@@ -104,7 +104,7 @@ Evidence date: 2026-11-11. Everything under "Findings" was gathered with read-on
 
 **Gate B — rehearsal on an exact replica.** Reset the staging project to production's actual schema
 (restore the schema dump), then apply only the Challenges chain, in order, as single transactions:
-`20261216000001 … 20261216000016` (16 files, incl. `20261216000003` and the least-privilege migration `000016`).
+`20261222000001 … 20261222000016` (16 files, incl. `20261222000003` and the least-privilege migration `000016`).
 First run the comparison pack (doc 20, recipe 1) to prove the replica equals production: only class A differences
 are acceptable. Then run: the Reception/Sales before/after harness (adapted to run through SQL on the staging
 project; done once on the repo-built test project on 2026-12-16, 69/69), the Challenges acceptance test (not yet
@@ -123,7 +123,7 @@ mark `applied` the unrecorded migrations whose objects were verified present; re
 
 1. **Database first, application second.** The pre-Challenges code ignores new objects, so applying the DB first is safe;
    the reverse order is what broke staff sign-in on 2026-11-11.
-2. Apply the Challenges chain one migration at a time. **Pause after `20261216000005` and after `20261216000009`** (these redefine shared
+2. Apply the Challenges chain one migration at a time. **Pause after `20261222000005` and after `20261222000009`** (these redefine shared
    helpers/grants) and run read-only smoke checks plus one real staff sign-in from a new device.
 3. Confirm `DEVICE_VERIFICATION_PEPPER` exists for production (names only; never print values).
 4. Deploy the application from the production branch. Keep the previous production deployment as the instant-rollback target

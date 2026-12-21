@@ -1,5 +1,5 @@
 -- Member photo storage checks (LOCAL ONLY — run by run.sh against a throwaway database built from the real migrations).
--- Covers 20261216000017_member_photos_staff_read_only.sql: only reception, sales_employee, branch_manager (own branch)
+-- Covers 20261222000017_member_photos_staff_read_only.sql: only reception, sales_employee, branch_manager (own branch)
 -- and super_admin may read the private `member-photos` bucket; member, coach, nutritionist, anon and a deactivated
 -- profile may not. Every check prints one line `CONFIRM: <name>= <observed>`; run.sh compares each with its expected value.
 --

@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { readPairedStation } from "../../../src/features/smart-coach/station-device";
 import Image from "next/image";
 import { useAuthStore } from "../../../src/features/auth/store";
 import { memberLoginEmailFromPhone } from "@9thround/identity";
@@ -26,7 +27,7 @@ export default function LoginPage() {
   useEffect(() => {
     if (status !== "signedIn" || !role) return;
     if (STAFF_ROLES.has(role)) {
-      router.replace("/dashboard");
+      router.replace(readPairedStation() ? "/smart-coach" : "/dashboard");
       return;
     }
     // A `member` account has no Reception screens, but it does have the

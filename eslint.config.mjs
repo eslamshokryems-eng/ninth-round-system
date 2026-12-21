@@ -28,42 +28,35 @@ export default [
     },
   },
   {
-    // Node ESM scripts for the local dev stack (gateway, mail sink, SQL/browser
-    // suites). They are run directly with `node`, are in no pnpm workspace and
-    // ship nowhere, so the Node runtime globals apply to them — same reasoning
-    // as the scripts/ block above, which is why no-console is off here too:
-    // a dev/acceptance runner reporting its own progress IS the output.
+    // The web app's service worker (Web Push only) runs in the worker scope, not in a module or Node.
+    files: ["apps/web/public/sw.js"],
+    languageOptions: {
+      sourceType: "script",
+      globals: { self: "readonly", URL: "readonly", clients: "readonly" },
+    },
+    rules: {
+      // `catch (e)` is kept for older Safari service workers that lack optional catch binding.
+      "no-unused-vars": ["error", { caughtErrors: "none" }],
+    },
+  },
+  {
+    // Local dev-stack helpers: Node scripts that also drive a browser page (Playwright evaluate callbacks).
     files: ["tools/local-dev-stack/**/*.mjs"],
     languageOptions: {
       globals: {
-        console: "readonly",
-        process: "readonly",
-        Buffer: "readonly",
-        URL: "readonly",
-        URLSearchParams: "readonly",
-        fetch: "readonly",
-        Request: "readonly",
-        Response: "readonly",
-        Headers: "readonly",
-        FormData: "readonly",
-        Blob: "readonly",
-        AbortController: "readonly",
-        AbortSignal: "readonly",
-        TextEncoder: "readonly",
-        TextDecoder: "readonly",
-        crypto: "readonly",
-        performance: "readonly",
-        structuredClone: "readonly",
-        queueMicrotask: "readonly",
-        setTimeout: "readonly",
-        clearTimeout: "readonly",
-        setInterval: "readonly",
-        clearInterval: "readonly",
-        setImmediate: "readonly",
-        clearImmediate: "readonly",
+        process: "readonly", console: "readonly", fetch: "readonly", URL: "readonly", URLSearchParams: "readonly",
+        setTimeout: "readonly", clearTimeout: "readonly", setInterval: "readonly", clearInterval: "readonly",
+        Buffer: "readonly", AbortController: "readonly", TextEncoder: "readonly", TextDecoder: "readonly",
+        document: "readonly", window: "readonly", localStorage: "readonly", sessionStorage: "readonly",
+        navigator: "readonly", location: "readonly", HTMLElement: "readonly", Event: "readonly",
+        getComputedStyle: "readonly", performance: "readonly", structuredClone: "readonly", crypto: "readonly",
+        __dirname: "readonly",
+        Request: "readonly", Response: "readonly", Headers: "readonly", FormData: "readonly", Blob: "readonly",
+        AbortSignal: "readonly", queueMicrotask: "readonly", setImmediate: "readonly", clearImmediate: "readonly",
       },
     },
     rules: {
+      // These scripts report their progress on the console by design.
       "no-console": "off",
     },
   },

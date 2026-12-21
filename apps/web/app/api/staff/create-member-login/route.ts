@@ -16,7 +16,7 @@ import { errorResponse, verifyStaffAdmin } from "../../../../src/lib/verify-staf
  *
  * The account is an ordinary `member` profile (handle_new_user() inserts
  * it with the default role). Challenges identifies participants by
- * profiles.id directly (20261216000004), so nothing else needs linking.
+ * profiles.id directly (20261222000004), so nothing else needs linking.
  * Behind the mobile number sits a synthetic, non-deliverable email
  * (packages/identity/domain/member-login.ts), the same pattern Add
  * Employee uses for staff; no new database function or migration.

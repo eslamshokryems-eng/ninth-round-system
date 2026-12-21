@@ -24,6 +24,7 @@ SHOTS_DIR="$SHOTS_DIR" LOCAL_DB="$DB" node "$ROOT/tools/local-dev-stack/browser/
 SHOTS_DIR="$SHOTS_DIR" LOCAL_DB="$DB" LABEL=regression node "$ROOT/tools/local-dev-stack/browser/lead-double-submit.mjs"; RC2=$?; [ "$RC" = 0 ] && RC=$RC2
 SHOTS_DIR="$SHOTS_DIR" LOCAL_DB="$DB" node "$ROOT/tools/local-dev-stack/browser/followups-buttons.mjs"; RC3=$?; [ "$RC" = 0 ] && RC=$RC3
 SHOTS_DIR="$SHOTS_DIR" LOCAL_DB="$DB" node "$ROOT/tools/local-dev-stack/browser/reminders-push.mjs"; RC4=$?; [ "$RC" = 0 ] && RC=$RC4
+SHOTS_DIR="$SHOTS_DIR" LOCAL_DB="$DB" node "$ROOT/tools/local-dev-stack/browser/followup-complete-requires-result.mjs"; RC5=$?; [ "$RC" = 0 ] && RC=$RC5
 pkill -f gateway.mjs 2>/dev/null; pkill -f mail-sink.mjs 2>/dev/null; pkill -f "next dev" 2>/dev/null
 su postgres -c "psql -q -d postgres -c 'drop database if exists $DB'" 2>/dev/null
 exit $RC

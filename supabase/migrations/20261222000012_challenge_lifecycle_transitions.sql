@@ -45,7 +45,7 @@ begin
   -- for anon, for service_role and for a DEACTIVATED staff member holding a
   -- live token, and `NULL not in (...)` is NULL, which plpgsql's IF treats
   -- as false — i.e. the guard would be skipped entirely. See
-  -- 20261216000005_fail_closed_authorization_guards.sql.
+  -- 20261222000005_fail_closed_authorization_guards.sql.
   if coalesce(v_role, '') not in ('branch_manager', 'super_admin') then
     raise exception 'Only a branch manager or super admin can change a competition''s status.';
   end if;
@@ -122,7 +122,7 @@ comment on function set_challenge_status(uuid, challenge_status, text) is
 
 -- Postgres grants EXECUTE on a new function to PUBLIC, which would make
 -- this callable by `anon`. Same least-privilege pattern as every other
--- business-action RPC in this module (20261216000002:1089 onward): revoked
+-- business-action RPC in this module (20261222000002:1089 onward): revoked
 -- from PUBLIC, granted to `authenticated` only. The function's own
 -- authorization is what distinguishes a branch manager from a member.
 revoke execute on function set_challenge_status(uuid, challenge_status, text) from public;

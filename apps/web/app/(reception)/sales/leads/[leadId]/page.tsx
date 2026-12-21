@@ -26,6 +26,7 @@ import { SelectField } from "../../../../../src/components/ui/select-field";
 import { QrCodeImage } from "../../../../../src/components/ui/qr-code";
 import { StaffPicker } from "../../../../../src/components/staff-picker";
 import { LeadWorkspacePanel } from "../../../../../src/components/sales/lead-workspace-panel";
+import { InteractionForm } from "../../../../../src/components/sales/interaction-form";
 import { SALES_ROLES } from "../../../../../src/lib/staff-roles";
 import { StatusBadge, type StatusTone } from "../../../../../src/components/ui/status-badge";
 import { Phone, UserCheck } from "../../../../../src/components/ui/icons";
@@ -105,6 +106,9 @@ export default function LeadDetailPage() {
   const [isAssigning, setIsAssigning] = useState(false);
 
   const [followups, setFollowups] = useState<LeadFollowup[]>([]);
+  const [completingId, setCompletingId] = useState<string | null>(null);
+  const [completedMessage, setCompletedMessage] = useState<string | null>(null);
+  const [panelVersion, setPanelVersion] = useState(0);
   const [isLoadingFollowups, setIsLoadingFollowups] = useState(true);
   const [newDueAt, setNewDueAt] = useState("");
   const [newNote, setNewNote] = useState("");
@@ -265,10 +269,14 @@ export default function LeadDetailPage() {
     void reloadFollowupsList();
   }, [reloadFollowupsList]);
 
-  async function handleCompleteFollowup(followupId: string) {
-    await getSalesModule().completeFollowup.execute({ followupId, note: null });
+  // "Complete" opens the Record-contact form: a follow-up is only closed with a result (log_lead_interaction).
+  function handleFollowupCompleted(message: string) {
+    setCompletingId(null);
+    setCompletedMessage(message);
+    setPanelVersion((v) => v + 1); // reload the activity history in the workspace panel
     void reloadFollowupsList();
     void loadTimeline();
+    void loadDetail();
   }
 
   async function handleCancelFollowup(followupId: string) {
@@ -514,7 +522,7 @@ export default function LeadDetailPage() {
         </Button>
       </Card>
 
-      <LeadWorkspacePanel leadId={leadId} leadName={detail.fullName} isClosed={isConverted || isLost} onChanged={() => void loadDetail()} />
+      <LeadWorkspacePanel key={panelVersion} leadId={leadId} leadName={detail.fullName} isClosed={isConverted || isLost} onChanged={() => void loadDetail()} />
 
       <Card className="space-y-3">
         <h2 className="text-sm font-semibold text-ink">Assignment</h2>
@@ -545,6 +553,7 @@ export default function LeadDetailPage() {
           </Button>
         </div>
         {followupError ? <p className="text-sm text-danger">{followupError}</p> : null}
+        {completedMessage ? <p className="text-sm text-success" role="status">{completedMessage}</p> : null}
 
         {isLoadingFollowups ? (
           <p className="text-sm text-muted">Loading…</p>
@@ -553,19 +562,34 @@ export default function LeadDetailPage() {
         ) : (
           <ul className="space-y-2">
             {followups.map((followup) => (
-              <li key={followup.followupId} className="flex items-center justify-between rounded-lg border border-line bg-surface-subtle px-3 py-2">
+              <li key={followup.followupId} className="space-y-3 rounded-lg border border-line bg-surface-subtle px-3 py-2">
+                <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm text-ink">{formatDateTime(followup.dueAt)}</p>
                   {followup.note ? <p className="text-xs text-muted">{followup.note}</p> : null}
                 </div>
                 <div className="flex gap-3">
-                  <button type="button" onClick={() => void handleCompleteFollowup(followup.followupId)} className="text-xs font-medium text-brand hover:text-brand-hover">
+                  <button
+                    type="button"
+                    onClick={() => { setCompletedMessage(null); setCompletingId(completingId === followup.followupId ? null : followup.followupId); }}
+                    className="text-xs font-medium text-brand hover:text-brand-hover"
+                  >
                     Complete
                   </button>
                   <button type="button" onClick={() => void handleCancelFollowup(followup.followupId)} className="text-xs font-medium text-danger hover:text-danger/80">
                     Cancel
                   </button>
                 </div>
+                </div>
+                {completingId === followup.followupId ? (
+                  <InteractionForm
+                    leadId={leadId}
+                    leadName={detail.fullName}
+                    completingFollowup
+                    onDone={handleFollowupCompleted}
+                    onCancel={() => setCompletingId(null)}
+                  />
+                ) : null}
               </li>
             ))}
           </ul>

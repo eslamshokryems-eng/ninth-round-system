@@ -23,7 +23,6 @@ export function CommandMenu({ open, onClose, items }: { open: boolean; onClose: 
     if (hrefs.has("/expenses")) actions.push({ label: "New expense", hint: "Finance", href: "/expenses/new", icon: Plus });
     if (hrefs.has("/sales")) actions.push({ label: "New lead", hint: "Sales", href: "/sales/leads/new", icon: Plus });
     return [...actions, ...pages];
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items]);
   const shown = entries.filter((e) => `${e.label} ${e.hint}`.toLowerCase().includes(q.trim().toLowerCase()));
   useEffect(() => { if (open) { setQ(""); setCursor(0); setTimeout(() => input.current?.focus(), 0); } }, [open]);

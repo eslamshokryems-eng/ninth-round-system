@@ -41,7 +41,7 @@
 --     using (bucket_id = 'member-photos' and auth_role() is not null);
 --
 -- Depends on three functions that production already has (checked read-only on 2026-12-17); none of them comes from
--- the Challenges chain, so this migration can be applied before or after 20261216000001..16:
+-- the Challenges chain, so this migration can be applied before or after 20261222000001..16:
 --   * public.auth_role()                      20260815000002_permissions_and_staff_status: returns NULL for a
 --                                             deactivated profile (is_active = false), so such a profile reads nothing.
 --   * public.is_branch_staff(uuid)            20260914000001_fix_is_branch_staff_rls_recursion: super admin, or an
@@ -51,7 +51,7 @@
 -- Null handling: with the null-safe is_super_admin() from 20261210152640_null_safe_admin_authorization,
 -- is_branch_staff(NULL) is false for everyone except a super admin. Even if a version ever returned NULL instead,
 -- RLS treats NULL as "not readable", so the policy fails closed either way. The Challenges version of is_branch_staff
--- (20261216000005) behaves the same for this policy; this migration does not need it.
+-- (20261222000005) behaves the same for this policy; this migration does not need it.
 -- Functions are schema-qualified because the Storage API does not guarantee `public` on its search_path.
 
 drop policy if exists "staff read member photos" on storage.objects;

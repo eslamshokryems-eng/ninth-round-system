@@ -39,7 +39,8 @@
     "qrcode": "^1.5.4",
     "jsqr": "^1.4.0",
     "xlsx": "^0.18.5",
-    "lucide-react": "0.460.0"
+    "lucide-react": "0.460.0",
+    "@9thround/coaching": "workspace:*"
   },
   "devDependencies": {
     "@types/web-push": "3.6.4",

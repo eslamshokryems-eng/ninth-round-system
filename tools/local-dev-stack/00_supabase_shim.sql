@@ -40,7 +40,7 @@ begin
   end if;
   -- BYPASSRLS mirrors the real service_role. It does NOT bypass function
   -- EXECUTE grants (only a superuser does), which is why
-  -- 20261216000009 has to grant log_audit_event_as to it explicitly.
+  -- 20261222000009 has to grant log_audit_event_as to it explicitly.
   if not exists (select 1 from pg_roles where rolname = 'service_role') then
     create role service_role nologin bypassrls;
   end if;

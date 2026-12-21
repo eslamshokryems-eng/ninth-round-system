@@ -5,6 +5,7 @@ import { createSalesModule } from "@9thround/sales";
 import { createHrModule } from "@9thround/hr";
 import { createAuditModule } from "@9thround/audit";
 import { createChallengesModule } from "@9thround/challenges";
+import { createCoachingModule } from "@9thround/coaching";
 import { env } from "./env";
 
 let client: TypedSupabaseClient | null = null;
@@ -86,4 +87,12 @@ let challengesModule: ReturnType<typeof createChallengesModule> | null = null;
 export function getChallengesModule(): ReturnType<typeof createChallengesModule> {
   challengesModule ??= createChallengesModule(getSupabaseClient());
   return challengesModule;
+}
+
+let coachingModule: ReturnType<typeof createCoachingModule> | null = null;
+
+/** Smart Coach (coaching context). */
+export function getCoachingModule(): ReturnType<typeof createCoachingModule> {
+  coachingModule ??= createCoachingModule(getSupabaseClient());
+  return coachingModule;
 }

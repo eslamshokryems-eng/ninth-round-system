@@ -2,7 +2,7 @@
 -- points, verified both by catalogue privilege (has_function_privilege)
 -- and by actually attempting execution under each role.
 --
--- Fixed in 20261216000009_audit_log_function_execute_lockdown.sql.
+-- Fixed in 20261222000009_audit_log_function_execute_lockdown.sql.
 --
 -- Every denial is checked TWICE — the refusal itself AND the admin_audit_log
 -- row count — because a privilege error alone would not prove that nothing

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Repeatable LOCAL-ONLY harness for the identity/authorization security
-# fix: supabase/migrations/20261216000005_fail_closed_authorization_guards.sql
+# fix: supabase/migrations/20261222000005_fail_closed_authorization_guards.sql
 #
 # Builds a throwaway database containing the PRE-FIX definitions
 # (00_schema.sql — verbatim copies of the historical migrations), applies
@@ -107,7 +107,7 @@ run_psql "$SCRATCH_DB" "$MIGRATIONS_DIR/20261210133458_profiles_authorization_ha
 has_sql_error "$LOG_DIR/00b_r1.log" && { echo "  FAIL: R1 did not apply cleanly — see $LOG_DIR/00b_r1.log"; FAIL=$((FAIL+1)); } || { echo "  PASS: R1 applied cleanly"; PASS=$((PASS+1)); }
 
 echo "=== Applying the REAL fix migration (unmodified, by relative path) ==="
-run_psql "$SCRATCH_DB" "$MIGRATIONS_DIR/20261216000005_fail_closed_authorization_guards.sql" "$LOG_DIR/01_fix.log"
+run_psql "$SCRATCH_DB" "$MIGRATIONS_DIR/20261222000005_fail_closed_authorization_guards.sql" "$LOG_DIR/01_fix.log"
 has_sql_error "$LOG_DIR/01_fix.log" && { echo "  FAIL: fix migration did not apply cleanly — see $LOG_DIR/01_fix.log"; FAIL=$((FAIL+1)); } || { echo "  PASS: fix migration applied cleanly"; PASS=$((PASS+1)); }
 
 echo "=== Seeding ==="

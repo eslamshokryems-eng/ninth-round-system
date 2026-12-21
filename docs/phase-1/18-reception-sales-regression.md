@@ -2,7 +2,7 @@
 
 Harness: `tools/local-dev-stack/regression/` (`run_diff.sh`). Two throwaway local databases are built:
 
-* **baseline** — every repo migration *before* the Challenges set (`STOP_BEFORE=20261216`).
+* **baseline** — every repo migration *before* the Challenges set (`STOP_BEFORE=20261222`).
 * **full** — baseline plus every Challenges migration.
 
 The identical 69-check scenario runs as reception, sales, branch manager, coach, super admin, customer,

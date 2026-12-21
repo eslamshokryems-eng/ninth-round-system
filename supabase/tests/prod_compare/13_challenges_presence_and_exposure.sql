@@ -1,6 +1,6 @@
 -- READ-ONLY. One SELECT, no writes. See docs/phase-1/20-production-comparison.md (script 13).
 -- Checks: how much of Challenges exists on this database and who can reach it. Counts only; no row content.
--- Expected on a database that has the whole chain 20261216000001..000016: the two anon_* counts are 0 and
+-- Expected on a database that has the whole chain 20261222000001..000016: the two anon_* counts are 0 and
 -- authenticated_writable_challenge_relations is 0. Expected on a database that has none of it: every count 0
 -- except possibly device_verification_functions.
 select 'challenge_tables_and_views' as item,

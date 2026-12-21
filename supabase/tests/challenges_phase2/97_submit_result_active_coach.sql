@@ -1,6 +1,6 @@
 -- Regression: submit_challenge_result() must require an AUTHENTICATED,
 -- ACTIVE, AUTHORIZED actor — fixed in
--- 20261216000006_submit_result_requires_active_authorized_coach.sql.
+-- 20261222000006_submit_result_requires_active_authorized_coach.sql.
 --
 -- Before the fix the function authorized EXCLUSIVELY by identity
 -- (`designated_coach_id = auth.uid()`), with no role and no active-status

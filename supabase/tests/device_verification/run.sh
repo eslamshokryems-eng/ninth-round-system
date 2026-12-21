@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # LOCAL-ONLY concurrency + security harness for the device-verification
-# hardening migration (20261216000014). Builds a throwaway database, applies
+# hardening migration (20261222000014). Builds a throwaway database, applies
 # the REAL table DDL and the REAL migration unmodified, and drives them with
 # genuinely parallel psql sessions — separate OS processes, separate backends.
 #
@@ -53,7 +53,7 @@ awk '/^create table device_verification_codes \(/,/^\);/' "$MIG/20260922000001_d
 echo "alter table device_verification_codes enable row level security;" >> "$LOG/table.sql"
 grep -q "code_hash" "$LOG/table.sql" || { echo "could not extract the table DDL"; exit 1; }
 pg "$DB" -v ON_ERROR_STOP=1 -f "$LOG/table.sql" > "$LOG/table.log" 2>&1 || { echo "table DDL failed"; cat "$LOG/table.log"; exit 1; }
-pg "$DB" -v ON_ERROR_STOP=1 -f "$MIG/20261216000014_device_verification_hardening.sql" > "$LOG/mig.log" 2>&1 || { echo "MIGRATION FAILED"; cat "$LOG/mig.log"; exit 1; }
+pg "$DB" -v ON_ERROR_STOP=1 -f "$MIG/20261222000014_device_verification_hardening.sql" > "$LOG/mig.log" 2>&1 || { echo "MIGRATION FAILED"; cat "$LOG/mig.log"; exit 1; }
 grep -qi "ERROR" "$LOG/mig.log" && { echo "migration logged errors"; cat "$LOG/mig.log"; exit 1; }
 echo "=== schema + real table DDL + real migration applied ==="
 for i in $(seq 1 20); do q "insert into profiles values ('$(U $i)')" >/dev/null; done

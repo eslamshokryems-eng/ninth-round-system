@@ -1,6 +1,6 @@
 # Challenges — local PostgreSQL integration test harness
 
-> **Scope update 2026-12-17.** The Challenges chain is now 16 migrations (`20261216000001`–`000016`); the intro
+> **Scope update 2026-12-17.** The Challenges chain is now 16 migrations (`20261222000001`–`000016`); the intro
 > below describes the first three. `run.sh` applies `000001`–`000008`, `000010`, `000011` and `000015`. It does **not**
 > apply `000009` (audit-log grants), `000012` (lifecycle), `000013` (eligibility rules), `000014` (device
 > verification) or `000016` (least privilege). Those are exercised elsewhere:
@@ -12,11 +12,11 @@
 
 A repeatable, checked-in, **local-only** test suite for all three Challenges
 migrations: the Phase 1 foundation
-(`supabase/migrations/20261216000001_challenges_foundation.sql`), the Phase 2
+(`supabase/migrations/20261222000001_challenges_foundation.sql`), the Phase 2
 RLS/RPC layer
-(`supabase/migrations/20261216000002_challenges_rls_and_rpcs.sql`), and the
+(`supabase/migrations/20261222000002_challenges_rls_and_rpcs.sql`), and the
 Phase 3 MVP simplification
-(`supabase/migrations/20261216000004_challenges_mvp_membership_independence.sql`)
+(`supabase/migrations/20261222000004_challenges_mvp_membership_independence.sql`)
 that makes Challenges participation fully independent of gym membership —
 customer identity (`profiles.id`, resolved via `auth.uid()`), customer-chosen
 competition branch, an account-level display name, three competition scopes

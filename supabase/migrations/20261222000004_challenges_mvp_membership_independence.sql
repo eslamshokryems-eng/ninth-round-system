@@ -10,8 +10,8 @@
 -- never derived from any membership record.
 --
 -- NOT EXECUTED against Supabase or any production database. Purely
--- additive relative to Phase 1 (20261216000001_challenges_foundation.sql)
--- and Phase 2 (20261216000002_challenges_rls_and_rpcs.sql) — neither of
+-- additive relative to Phase 1 (20261222000001_challenges_foundation.sql)
+-- and Phase 2 (20261222000002_challenges_rls_and_rpcs.sql) — neither of
 -- those files is edited; everything below is new DDL/DML issued on top of
 -- what they created. Verified against the same local, throwaway
 -- PostgreSQL 16 harness as the prior two remediation rounds (now extended
@@ -29,7 +29,7 @@
 -- Scope enum expansion
 -- ---------------------------------------------------------------------------
 
--- (the two enum statements that were here now live in 20261216000003_challenge_scope_multi_branch_value.sql:
+-- (the two enum statements that were here now live in 20261222000003_challenge_scope_multi_branch_value.sql:
 --  a new enum value cannot be used in the transaction that added it.)
 
 -- Phase 1's chk_challenge_scope_branch check constraint is an exhaustive
@@ -449,7 +449,7 @@ begin
   -- caller and for a DEACTIVATED staff member holding a live token, and
   -- `NULL not in (...)` is NULL, which plpgsql's IF treats as false —
   -- i.e. the guard would be skipped and the competition created. See
-  -- 20261216000005_fail_closed_authorization_guards.sql for the full
+  -- 20261222000005_fail_closed_authorization_guards.sql for the full
   -- root cause.
   if coalesce(v_role, '') not in ('branch_manager', 'super_admin') then
     raise exception 'Only a branch manager or super admin can create a competition.';
