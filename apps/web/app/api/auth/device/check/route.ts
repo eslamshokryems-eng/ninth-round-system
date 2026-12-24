@@ -4,6 +4,7 @@ import type { Database } from "@9thround/database-types";
 import { env } from "../../../../../src/lib/env";
 import { verifyAuthenticatedUser } from "../../../../../src/lib/verify-authenticated-user";
 import { DEVICE_COOKIE_NAME, hashSecret } from "../../../../../src/lib/device-verification-crypto";
+import { isTestPreviewWithoutDeviceCheck } from "../../../../../src/lib/test-preview-device-bypass";
 
 /**
  * Called once per session by the Reception layout's device-trust gate
@@ -18,6 +19,11 @@ export async function GET(request: Request) {
   const verified = await verifyAuthenticatedUser(request);
   if (verified instanceof Response) return verified;
   const { callerId, serviceRoleKey } = verified;
+
+  // TEST-project preview only; never true for production or its database.
+  if (isTestPreviewWithoutDeviceCheck(process.env.VERCEL_ENV, env.supabaseUrl)) {
+    return Response.json({ trusted: true });
+  }
 
   const deviceToken = cookies().get(DEVICE_COOKIE_NAME)?.value;
   if (!deviceToken) {
