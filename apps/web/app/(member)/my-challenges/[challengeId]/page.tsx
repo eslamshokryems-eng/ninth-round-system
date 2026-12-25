@@ -1,177 +1,97 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import type { ChallengeDetail, ChallengeLeaderboardEntry } from "@9thround/challenges";
+import type { ChallengeEligibilityRuleRow } from "@9thround/challenges";
 import { getChallengesModule } from "../../../../src/lib/composition-root";
-import { Card } from "../../../../src/components/ui/card";
-import { PageHeader } from "../../../../src/components/ui/page-header";
-import { SectionHeader } from "../../../../src/components/ui/section-header";
-import { EmptyState } from "../../../../src/components/ui/empty-state";
 import { StatusBadge } from "../../../../src/components/ui/status-badge";
-import { SkeletonTable } from "../../../../src/components/ui/loading-skeleton";
-import {
-  challengeStatusTone,
-  formatDate,
-  humanize,
-  scopeLabel,
-} from "../../../../src/features/challenges/presentation";
+import { humanize, resultStatusTone } from "../../../../src/features/challenges/presentation";
+import { copy, day } from "../../../../src/features/athlete/copy";
+import { useJoin, useMemberData, useStandings } from "../../../../src/features/athlete/member-data";
+import { ownStanding } from "../../../../src/features/athlete/next-move";
+import { ActionButton, ActionLink, Empty, LINK_CLASS, Loaded, Notice, PageTitle, RoundBar, Section, Skeleton } from "../../../../src/features/athlete/parts";
+import { competitionRows, StandingsView } from "../../../../src/features/athlete/standings-view";
+import { formatResult, scoringWords } from "../../../../src/features/athlete/standings";
+import { useQuery } from "../../../../src/features/athlete/use-query";
 
 /**
- * A competition as an athlete sees it: the rules they are agreeing to, and
- * the standings.
- *
- * The standings come from the leaderboard view, which is the only read
- * path that shows one athlete's performance to another — it projects a
- * display name, a value and a rank, and nothing else. No participant row,
- * eligibility reason or coach assignment reaches this page for anyone but
- * the signed-in athlete themselves.
+ * A competition as an athlete sees it: the rules they agree to, their own
+ * result, and the standings. The standings come from the leaderboard view,
+ * which gives a fight name, a value and a rank, and nothing else about others.
  */
 export default function MemberChallengeDetailPage() {
-  const params = useParams<{ challengeId: string }>();
-  const challengeId = params?.challengeId ?? "";
-
-  const [detail, setDetail] = useState<ChallengeDetail | null>(null);
-  const [leaderboard, setLeaderboard] = useState<ChallengeLeaderboardEntry[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
-
-  const load = useCallback(async () => {
-    if (!challengeId) return;
-    setIsLoading(true);
-    setLoadError(null);
-    const challengesModule = getChallengesModule();
-    const [detailResult, leaderboardResult] = await Promise.all([
-      challengesModule.getChallengeDetail.execute(challengeId),
-      challengesModule.getChallengeLeaderboard.execute(challengeId),
-    ]);
-    if (detailResult.isErr) {
-      setLoadError(detailResult.error.message);
-      setIsLoading(false);
-      return;
-    }
-    setDetail(detailResult.value);
-    setLeaderboard(leaderboardResult.isOk ? leaderboardResult.value : []);
-    setIsLoading(false);
-  }, [challengeId]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  if (isLoading) {
-    return (
-      <div className="space-y-6">
-        <PageHeader title="Competition" subtitle="Loading…" />
-        <Card className="p-5">
-          <table className="w-full">
-            <tbody>
-              {/* SkeletonTable emits bare <tr> rows, so it has to sit
-                  inside a table — putting it straight in a <div> is a
-                  hydration error. */}
-              <SkeletonTable rows={4} columns={3} />
-            </tbody>
-          </table>
-        </Card>
-      </div>
-    );
-  }
-
-  if (loadError || !detail) {
-    return (
-      <div className="space-y-6">
-        <PageHeader title="Competition" />
-        <Card className="p-5">
-          <EmptyState
-            message={loadError ?? "This competition is not available to you."}
-            variant={loadError ? "error" : "empty"}
-            actionLabel={loadError ? "Try again" : undefined}
-            onAction={loadError ? () => void load() : undefined}
-          />
-        </Card>
-        <Link href="/my-challenges" className="text-sm text-gold underline">
-          ← Back to my competitions
-        </Link>
-      </div>
-    );
-  }
+  const challengeId = useParams<{ challengeId: string }>()?.challengeId ?? "";
+  const { group, fightName, joinable, results } = useMemberData();
+  const detail = useQuery(group, `detail:${challengeId}`, () => getChallengesModule().getChallengeDetail.execute(challengeId));
+  const standings = useStandings(challengeId);
+  const { join, busyId, outcome } = useJoin();
+  const standing = ownStanding(results.data ?? [], challengeId);
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title={detail.title}
-        subtitle={`${humanize(detail.category)} · ${scopeLabel(detail.scope)}`}
-        action={<StatusBadge label={humanize(detail.status)} tone={challengeStatusTone(detail.status)} />}
-      />
-
-      <Link href="/my-challenges" className="inline-block text-sm text-gold underline">
-        ← My competitions
-      </Link>
-
-      <Card className="p-5">
-        <SectionHeader title="The rules" />
-        <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2">
-          <div>
-            <dt className="text-xs uppercase tracking-wide text-muted">Scored on</dt>
-            <dd className="text-fg">
-              {humanize(detail.measurementType)} in {detail.measurementUnit} —{" "}
-              {detail.scoringDirection === "HIGHER_IS_BETTER" ? "higher is better" : "lower is better"}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs uppercase tracking-wide text-muted">Runs</dt>
-            <dd className="text-fg">
-              {formatDate(detail.startsAt)} – {formatDate(detail.endsAt)}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs uppercase tracking-wide text-muted">Registration</dt>
-            <dd className="text-fg">
-              {formatDate(detail.registrationStartAt)} – {formatDate(detail.registrationEndAt)}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs uppercase tracking-wide text-muted">Who can enter</dt>
-            <dd className="text-fg">
-              {detail.eligibilityRules.length === 0
-                ? "Open to everyone"
-                : detail.eligibilityRules
-                    .map((rule) => `${humanize(rule.ruleType)} ${String((rule.value as { age?: number }).age ?? "—")}`)
-                    .join(" · ")}
-            </dd>
-          </div>
-        </dl>
-        {detail.description ? <p className="mt-4 text-sm text-muted">{detail.description}</p> : null}
-        <p className="mt-4 text-xs text-muted">
-          Your result is recorded by a competition coach and then reviewed before it counts.
-        </p>
-      </Card>
-
-      <Card className="p-5">
-        <SectionHeader title="Standings" subtitle="Approved results only" />
-        <div className="mt-4">
-          {leaderboard.length === 0 ? (
-            <EmptyState message="No approved results yet." />
+    <div className="mx-auto max-w-[760px]">
+      <Link href="/compete" className={LINK_CLASS}>{copy.detail.back}</Link>
+      <Loaded query={detail} what={copy.detail.what} skeleton={<div className="mt-3 space-y-4"><Skeleton className="h-12 w-2/3" /><Skeleton className="h-64" /></div>}>
+        {(challenge) =>
+          !challenge ? (
+            <Empty title={copy.detail.missing} text="" />
           ) : (
-            <ol className="divide-y divide-white/10">
-              {leaderboard.map((entry) => (
-                <li key={entry.resultId} className="flex items-center justify-between py-2">
-                  <span className="flex items-center gap-3">
-                    <span className="w-8 text-right font-mono text-gold">{entry.overallRank}</span>
-                    <span className="text-fg">{entry.displayName}</span>
-                  </span>
-                  <span className="text-sm text-muted">
-                    {entry.resultValue} {detail.measurementUnit}
-                    {/* Members can read only their own points, so this shows on their own row. */}
-                    {entry.points === null ? null : <span className="ml-3 font-semibold text-fg">{entry.points} pts</span>}
-                  </span>
-                </li>
-              ))}
-            </ol>
-          )}
-        </div>
-      </Card>
+            <>
+              <PageTitle>{challenge.title}</PageTitle>
+              <Notice outcome={outcome} />
+              <RoundBar startsAt={challenge.startsAt} endsAt={challenge.endsAt} />
+              {joinable.some((c) => c.id === challenge.id) ? (
+                <div className="mt-5">
+                  {fightName.data ? (
+                    <ActionButton isLoading={busyId === challenge.id} onClick={() => void join(challenge)}>{copy.move.join.button}</ActionButton>
+                  ) : (
+                    <ActionLink href="/me?edit=name">{copy.move.name.button}</ActionLink>
+                  )}
+                </div>
+              ) : null}
+
+              {standing.state === "none" ? null : (
+                <Section title={copy.detail.you}>
+                  <p className="flex flex-wrap items-center gap-3">
+                    <span className="font-display text-[30px] leading-none tabular-nums">{formatResult(standing.result.resultValue, challenge)}</span>
+                    <StatusBadge label={copy.resultStatus[standing.result.status]} tone={resultStatusTone(standing.result.status)} />
+                  </p>
+                </Section>
+              )}
+
+              <Section title={copy.detail.rules}>
+                {challenge.description ? <p dir="auto" className="mb-4 whitespace-pre-line break-words">{challenge.description}</p> : null}
+                <dl className="border-t border-line">
+                  {[
+                    [copy.detail.scored, scoringWords(challenge)],
+                    [copy.detail.runs, copy.detail.range(day(challenge.startsAt), day(challenge.endsAt))],
+                    [copy.detail.registration, copy.detail.range(day(challenge.registrationStartAt), day(challenge.registrationEndAt))],
+                    [copy.detail.who, challenge.eligibilityRules.length === 0 ? copy.detail.everyone : challenge.eligibilityRules.map(ruleWords).join(", ")],
+                  ].map(([label, value]) => (
+                    <div key={label} className="flex flex-wrap justify-between gap-x-4 border-b border-line py-3">
+                      <dt className="text-ink-2">{label}</dt>
+                      <dd>{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <p className="mt-3 text-ink-2">{copy.detail.how}</p>
+              </Section>
+
+              <Section title={copy.detail.standings}>
+                <Loaded query={standings} what={copy.rank.what} skeleton={<Skeleton className="h-64" />}>
+                  {(entries) => (entries.length === 0 ? <Empty {...copy.rank.empty} /> : <StandingsView rows={competitionRows(entries, challenge)} foot={copy.rank.foot} />)}
+                </Loaded>
+              </Section>
+            </>
+          )
+        }
+      </Loaded>
     </div>
   );
+}
+
+function ruleWords(rule: ChallengeEligibilityRuleRow): string {
+  const age = (rule.value as { age?: number }).age;
+  if (age !== undefined && /min/i.test(rule.ruleType)) return copy.detail.minimumAge(String(age));
+  if (age !== undefined && /max/i.test(rule.ruleType)) return copy.detail.maximumAge(String(age));
+  return `${humanize(rule.ruleType)} ${age ?? ""}`.trim();
 }
