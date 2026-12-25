@@ -9,7 +9,7 @@
  *   manager  creates a competition              (form -> create_challenge)
  *   manager  publishes it, opens registration   (lifecycle -> set_challenge_status)
  *   member   joins it                           (Join -> request_challenge_participation)
- *   manager  designates a coach                 (roster -> designate_challenge_coach)
+ *   manager  approves a coach                   (coaches card -> set_challenge_coach)
  *   manager  starts it                          (two-step confirm)
  *   coach    records the athlete's result       (roster -> submit_challenge_result)
  *   manager  approves it                        (review desk -> approve_challenge_result)
@@ -116,19 +116,16 @@ let challengeId = null;
   await page.waitForTimeout(4500);
   await shot(page, "j06-manager-roster-before-designation");
   const roster = await text(page);
-  note("the roster lists the athlete by their real name and shows no coach yet",
+  note("the roster lists the athlete by their real name or athlete name",
     roster.includes("Youssef Adel") || roster.includes("Desert Hawk"));
-  note("it warns that results cannot be submitted until a coach is designated", /not designated yet/i.test(roster));
+  note("no coach is approved for a new competition", sql(`select count(*) from challenge_coaches where challenge_id = '${challengeId}'`) === "0");
 
-  await page.getByLabel("Designate coach").first().selectOption({ label: "Karim Hassan" });
-  await page.getByLabel("Reason (required)").first().fill("Branch coach for the Nasr City cohort.");
-  await page.getByRole("button", { name: "Save" }).first().click();
+  await page.getByRole("button", { name: "Approve Karim Hassan" }).click();
   await page.waitForTimeout(4000);
-  await shot(page, "j07-manager-coach-designated");
-  note("coach designation works from the UI",
-    sql(`select designated_coach_id from challenge_participants where challenge_id = '${challengeId}' and participant_profile_id = '${ACCOUNTS.member01.id}'`) === ACCOUNTS.coach1.id);
+  await shot(page, "j07-manager-coach-approved");
+  note("the manager approves a coach for the competition", sql(`select count(*) from challenge_coaches where challenge_id = '${challengeId}' and coach_id = '${ACCOUNTS.coach1.id}'`) === "1");
 
-  // ---- start: a two-step confirm, because it closes registration
+  // ---- start: a two-step confirm
   await page.getByRole("button", { name: "Start competition" }).click();
   await page.waitForTimeout(800);
   await shot(page, "j08-manager-start-confirm");
@@ -151,7 +148,7 @@ let challengeId = null;
   await shot(page, "j09-coach-roster");
   const coachView = await text(page);
   note("the coach sees NO lifecycle controls", !/Lifecycle/.test(coachView) && !/Start competition|Complete competition/.test(coachView));
-  note("the coach sees NO designate-coach control", (await page.getByLabel("Designate coach").count()) === 0);
+  note("the coach sees NO coach list to manage", (await page.getByTestId("coaches-card").count()) === 0);
 
   await page.getByLabel(/^Result \(/).first().fill("58");
   await page.getByRole("button", { name: "Submit result" }).first().click();

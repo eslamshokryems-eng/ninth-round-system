@@ -39,8 +39,8 @@ import {
  * review.
  *
  * Results are deliberately read-only here. A result is entered by the
- * athlete's designated coach — submit_challenge_result() checks that the
- * caller IS that coach — so there is no submission form on this page, and
+ * coach approved for the competition — submit_challenge_result() checks
+ * that — so there is no submission form on this page, and
  * adding one would only produce a button the database always refuses.
  */
 export default function MyChallengesPage() {
@@ -165,7 +165,7 @@ export default function MyChallengesPage() {
     }
     setJoinNotice(
       result.value.status === "approved"
-        ? `You are in "${challenge.title}". A coach will be assigned to record your result.`
+        ? `You are in "${challenge.title}". Go to any competition coach to record your result.`
         : `Your request for "${challenge.title}" was not accepted: ${result.value.eligibilityReason ?? "you are not eligible."}`,
     );
     await load();
@@ -325,9 +325,7 @@ export default function MyChallengesPage() {
                       <p className="mt-1 text-xs text-muted">{participation.eligibilityReason}</p>
                     ) : null}
                     <p className="mt-1 text-xs text-muted">
-                      {participation.designatedCoachId
-                        ? "A coach has been assigned to record your result."
-                        : "Waiting for a coach to be assigned — your result is recorded by your coach, not by you."}
+                      Any competition coach on shift can record your result. Give them your athlete name.
                     </p>
                   </li>
                 );

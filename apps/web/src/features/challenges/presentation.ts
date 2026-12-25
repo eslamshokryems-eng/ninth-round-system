@@ -112,8 +112,9 @@ export function toDateTimeLocalValue(date: Date): string {
  * re-tests the window and the status server-side; this just stops the UI
  * from offering a button that is certain to be refused.
  */
-export function isRegistrationOpen(challenge: ChallengeListItem, now: Date = new Date()): boolean {
-  if (challenge.status !== "registration_open") return false;
+export function isRegistrationOpen(challenge: Pick<ChallengeListItem, "status" | "registrationStartAt" | "registrationEndAt">, now: Date = new Date()): boolean {
+  // A running competition keeps taking entries until its closing date.
+  if (challenge.status !== "registration_open" && challenge.status !== "active") return false;
   return now >= new Date(challenge.registrationStartAt) && now <= new Date(challenge.registrationEndAt);
 }
 
@@ -181,9 +182,4 @@ export function canReviewResults(role: string | null, scope: ChallengeScope): bo
   if (role === "branch_manager" || role === "super_admin") return true;
   if (role === "coach") return scope !== "GLOBAL";
   return false;
-}
-
-/** Only a branch manager or super admin may designate a participant's coach. */
-export function canDesignateCoach(role: string | null): boolean {
-  return role === "branch_manager" || role === "super_admin";
 }

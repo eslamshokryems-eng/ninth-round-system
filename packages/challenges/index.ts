@@ -6,6 +6,8 @@ import { AddChallengeEligibilityRuleUseCase, RemoveChallengeEligibilityRuleUseCa
 import { SetChallengeWeightRangeUseCase } from "./application/set-challenge-weight-range";
 import { RequestChallengeParticipationUseCase } from "./application/request-challenge-participation";
 import { DesignateChallengeCoachUseCase } from "./application/designate-challenge-coach";
+import { ListChallengeCoachesUseCase, SetChallengeCoachUseCase } from "./application/manage-challenge-coaches";
+import { SupabaseChallengeCoachRepository } from "./infrastructure/supabase-challenge-coach-repository";
 import { SubmitChallengeResultUseCase } from "./application/submit-challenge-result";
 import { ApproveChallengeResultUseCase, RejectChallengeResultUseCase } from "./application/review-challenge-result";
 import { RequestChallengeResultCorrectionUseCase } from "./application/request-challenge-result-correction";
@@ -118,6 +120,7 @@ export {
 export { SetChallengeWeightRangeUseCase, type SetChallengeWeightRangeInput } from "./application/set-challenge-weight-range";
 export { RequestChallengeParticipationUseCase, type RequestChallengeParticipationInput } from "./application/request-challenge-participation";
 export { DesignateChallengeCoachUseCase, type DesignateChallengeCoachInput } from "./application/designate-challenge-coach";
+export { ListChallengeCoachesUseCase, SetChallengeCoachUseCase, type SetChallengeCoachInput } from "./application/manage-challenge-coaches";
 export { SubmitChallengeResultUseCase, type SubmitChallengeResultUseCaseInput } from "./application/submit-challenge-result";
 export { ApproveChallengeResultUseCase, RejectChallengeResultUseCase, type ReviewChallengeResultUseCaseInput } from "./application/review-challenge-result";
 export {
@@ -139,6 +142,7 @@ export { SupabaseChallengeSeasonRepository } from "./infrastructure/supabase-cha
 export { SupabaseChallengeSettingsRepository } from "./infrastructure/supabase-challenge-settings-repository";
 export { SupabaseChallengeRepository } from "./infrastructure/supabase-challenge-repository";
 export { SupabaseChallengeParticipantRepository } from "./infrastructure/supabase-challenge-participant-repository";
+export { SupabaseChallengeCoachRepository } from "./infrastructure/supabase-challenge-coach-repository";
 export { SupabaseChallengeResultRepository } from "./infrastructure/supabase-challenge-result-repository";
 export { SupabaseChallengeDisplayNameRepository } from "./infrastructure/supabase-challenge-display-name-repository";
 export { SupabaseChallengeLeaderboardRepository } from "./infrastructure/supabase-challenge-leaderboard-repository";
@@ -166,6 +170,7 @@ export function createChallengesModule(client: TypedSupabaseClient) {
   const participantRepository = new SupabaseChallengeParticipantRepository(client);
   const resultRepository = new SupabaseChallengeResultRepository(client);
   const displayNameRepository = new SupabaseChallengeDisplayNameRepository(client);
+  const coachRepository = new SupabaseChallengeCoachRepository(client);
   const leaderboardRepository = new SupabaseChallengeLeaderboardRepository(client);
 
   return {
@@ -177,6 +182,8 @@ export function createChallengesModule(client: TypedSupabaseClient) {
     removeChallengeEligibilityRule: new RemoveChallengeEligibilityRuleUseCase(challengeRepository),
     requestChallengeParticipation: new RequestChallengeParticipationUseCase(participantRepository),
     designateChallengeCoach: new DesignateChallengeCoachUseCase(participantRepository),
+    listChallengeCoaches: new ListChallengeCoachesUseCase(coachRepository),
+    setChallengeCoach: new SetChallengeCoachUseCase(coachRepository),
     submitChallengeResult: new SubmitChallengeResultUseCase(resultRepository),
     approveChallengeResult: new ApproveChallengeResultUseCase(resultRepository),
     rejectChallengeResult: new RejectChallengeResultUseCase(resultRepository),

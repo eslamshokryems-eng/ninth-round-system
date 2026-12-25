@@ -144,7 +144,7 @@ export default function MemberChallengeDetailPage() {
         </dl>
         {detail.description ? <p className="mt-4 text-sm text-muted">{detail.description}</p> : null}
         <p className="mt-4 text-xs text-muted">
-          Your result is recorded by your assigned coach and then reviewed before it counts.
+          Your result is recorded by a competition coach and then reviewed before it counts.
         </p>
       </Card>
 

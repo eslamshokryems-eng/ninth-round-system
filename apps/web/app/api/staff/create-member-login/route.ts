@@ -1,15 +1,15 @@
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@9thround/database-types";
 import { MEMBER_PASSWORD_MIN_LENGTH, memberLoginEmailFromPhone, normalizeEgyptianMobile } from "@9thround/identity";
+import { createMemberAccount, isValidDateOfBirth } from "../../../../src/lib/create-member-account";
 import { env } from "../../../../src/lib/env";
 import { errorResponse, verifyStaffAdmin } from "../../../../src/lib/verify-staff-admin";
 
 /**
  * "Member login" for the Challenges pilot.
  *
- * Members have no way to create a login yet (there is no web sign-up, and
- * the gym's `members` records are not linked to any auth account). This
- * route lets a branch_manager or super_admin create one in a single step:
+ * Members normally create their own login on a competition's join page
+ * (/api/join/<id>). For someone who cannot, this route lets a branch_manager or super_admin create one in a single step:
  * name + mobile number + a password the manager types and hands to the
  * member. The member then signs in on /login with their mobile number and
  * that password, and lands on /my-challenges.
@@ -81,51 +81,16 @@ export async function POST(request: Request) {
     return errorResponse("BRANCH_REQUIRED", "Choose the member's branch.", 400);
   }
 
-  const { data: created, error: createError } = await adminClient.auth.admin.createUser({
-    email: loginEmail,
-    password,
-    email_confirm: true,
-    user_metadata: { full_name: fullName },
-  });
-  if (createError || !created.user) {
-    const message = createError?.message ?? "";
-    if (/already\s+(been\s+)?registered|already exists|email_exists/i.test(message) || createError?.status === 422) {
-      return errorResponse("MEMBER_LOGIN_EXISTS", "A member login already exists for this mobile number.", 409);
-    }
-    return errorResponse("ACCOUNT_CREATE_FAILED", message || "Could not create the account.", 500);
-  }
-
-  // handle_new_user() inserted the `member` profile; add the phone and the
-  // branch here, in the same trusted server-side context. Role is left untouched.
-  const { error: updateError } = await adminClient
-    .from("profiles")
-    .update({ phone, branch_id: branchId, ...(dateOfBirth ? { date_of_birth: dateOfBirth } : {}) })
-    .eq("id", created.user.id);
-  if (updateError) {
-    // Don't leave a half-made login behind: remove it so the manager can retry.
-    await adminClient.auth.admin.deleteUser(created.user.id);
-    return errorResponse("ACCOUNT_CREATE_FAILED", updateError.message, 500);
-  }
+  const account = await createMemberAccount(adminClient, { fullName, phone, loginEmail, password, branchId, dateOfBirth });
+  if (account instanceof Response) return account;
 
   await adminClient.rpc("log_audit_event_as", {
     p_actor_id: callerId,
     p_action: "create_member_login",
     p_entity_type: "member_login",
-    p_entity_id: created.user.id,
+    p_entity_id: account.profileId,
     p_new_value: { full_name: fullName, phone, branch_id: branchId },
   });
 
-  return Response.json({ profileId: created.user.id, phone });
-}
-
-/** A real calendar date (YYYY-MM-DD), after 1900 and before today. */
-function isValidDateOfBirth(value: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const parsed = new Date(`${value}T00:00:00Z`);
-  return (
-    !Number.isNaN(parsed.getTime()) &&
-    parsed.toISOString().slice(0, 10) === value &&
-    value > "1900-01-01" &&
-    parsed.getTime() < Date.now()
-  );
+  return Response.json({ profileId: account.profileId, phone });
 }

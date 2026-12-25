@@ -6,6 +6,8 @@ export interface SubmitChallengeResultUseCaseInput extends SubmitChallengeResult
   enteredByProfileId: string;
   /** The participant's currently designated coach (challenge_participants.designatedCoachId) — the caller already has the participant loaded, so this is supplied directly rather than requiring a second lookup here. Null if no coach has been designated yet. */
   designatedCoachId: string | null;
+  /** True when the caller is on the competition's approved coach list; then no per-athlete designation is needed. */
+  isApprovedCoach?: boolean;
 }
 
 /**
@@ -20,8 +22,10 @@ export class SubmitChallengeResultUseCase implements UseCase<SubmitChallengeResu
   constructor(private readonly results: ChallengeResultRepository) {}
 
   async execute(input: SubmitChallengeResultUseCaseInput): Promise<Result<{ resultId: string }>> {
-    const coachResult = validateIsDesignatedCoach(input.designatedCoachId, input.enteredByProfileId);
-    if (coachResult.isErr) return coachResult;
+    if (!input.isApprovedCoach) {
+      const coachResult = validateIsDesignatedCoach(input.designatedCoachId, input.enteredByProfileId);
+      if (coachResult.isErr) return coachResult;
+    }
 
     return this.results.submit(input);
   }

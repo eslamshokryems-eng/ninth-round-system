@@ -102,12 +102,9 @@ await stage("4 join", async () => {
 await stage("5-6 assign and start", async () => {
   const p = mgr.page;
   await open(p, cid);
-  const row = resultRow(p, "Desert Hawk");
-  await row.getByLabel("Designate coach").selectOption({ label: "Karim Hassan" });
-  await row.getByLabel("Reason (required)").fill("Nasr City cohort coach.");
-  await shot(p, "mv-08-manager-assign-coach");
-  await row.getByRole("button", { name: "Save" }).click(); await p.waitForTimeout(4000);
-  note("5  the coach was assigned", val(`select designated_coach_id from challenge_participants where challenge_id='${cid}' and participant_profile_id='${ACCOUNTS.member01.id}'`) === ACCOUNTS.coach1.id);
+  await p.getByRole("button", { name: "Approve Karim Hassan" }).click(); await p.waitForTimeout(4000);
+  await shot(p, "mv-08-manager-approve-coach");
+  note("5  the coach was approved", val(`select count(*) from challenge_coaches where challenge_id='${cid}' and coach_id='${ACCOUNTS.coach1.id}'`) === "1");
   await click(p, "Start competition", 900);
   await shot(p, "mv-09-manager-start-confirm");
   note("6  starting asks for confirmation first", val(`select status from challenges where id='${cid}'`) === "registration_open");

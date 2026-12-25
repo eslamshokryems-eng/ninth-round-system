@@ -6,6 +6,8 @@ export interface RequestChallengeResultCorrectionUseCaseInput extends RequestCha
   requestedByProfileId: string;
   /** The original result's participant's currently designated coach — the caller already has the participant loaded (it's offering a "request correction" action on their result), so it's supplied directly rather than requiring a second lookup here. */
   designatedCoachId: string | null;
+  /** True when the caller is on the competition's approved coach list; then no per-athlete designation is needed. */
+  isApprovedCoach?: boolean;
 }
 
 /**
@@ -21,8 +23,10 @@ export class RequestChallengeResultCorrectionUseCase
   constructor(private readonly results: ChallengeResultRepository) {}
 
   async execute(input: RequestChallengeResultCorrectionUseCaseInput): Promise<Result<{ resultId: string }>> {
-    const coachResult = validateIsDesignatedCoach(input.designatedCoachId, input.requestedByProfileId);
-    if (coachResult.isErr) return coachResult;
+    if (!input.isApprovedCoach) {
+      const coachResult = validateIsDesignatedCoach(input.designatedCoachId, input.requestedByProfileId);
+      if (coachResult.isErr) return coachResult;
+    }
 
     return this.results.requestCorrection(input);
   }

@@ -251,16 +251,9 @@ await section("branch competition set-up", async () => {
   }
   note("two members joined through the member screen", val(`select count(*) from challenge_participants where challenge_id='${nid}' and status='approved'`) === "2");
   await open(page, nid);
-  for (let guard = 0; guard < 4; guard++) {
-    const row = page.locator("ul li").filter({ hasText: "not designated yet" }).first();
-    if (!(await row.count())) break;
-    await row.getByLabel("Designate coach").selectOption({ label: "Karim Hassan" });
-    await row.getByLabel("Reason (required)").fill("Nasr City cohort coach.");
-    await row.getByRole("button", { name: "Save" }).click();
-    await page.waitForLoadState("networkidle");
-    await page.waitForTimeout(4500);
-  }
-  note("both athletes were assigned to the coach", val(`select count(*) from challenge_participants where challenge_id='${nid}' and designated_coach_id='${ACCOUNTS.coach1.id}'`) === "2");
+  await page.getByRole("button", { name: "Approve Karim Hassan" }).click();
+  await page.waitForTimeout(4500);
+  note("one approval covers both athletes", val(`select count(*) from challenge_coaches where challenge_id='${nid}' and coach_id='${ACCOUNTS.coach1.id}'`) === "1");
   await click(page, "Start competition");
   await click(page, /Confirm: Start competition/, 4000);
   note("the competition is active", val(`select status from challenges where id='${nid}'`) === "active");

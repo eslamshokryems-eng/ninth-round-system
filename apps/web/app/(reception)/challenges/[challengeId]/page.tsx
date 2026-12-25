@@ -16,12 +16,12 @@ import { Button } from "../../../../src/components/ui/button";
 import { TextField } from "../../../../src/components/ui/text-field";
 import { SelectField } from "../../../../src/components/ui/select-field";
 import { PageHeader } from "../../../../src/components/ui/page-header";
+import { QrCodeImage } from "../../../../src/components/ui/qr-code";
 import { SectionHeader } from "../../../../src/components/ui/section-header";
 import { EmptyState } from "../../../../src/components/ui/empty-state";
 import { StatusBadge } from "../../../../src/components/ui/status-badge";
 import { SkeletonTable } from "../../../../src/components/ui/loading-skeleton";
 import {
-  canDesignateCoach,
   canManageChallengeLifecycle,
   challengeStatusActionLabel,
   challengeStatusNeedsConfirmation,
@@ -31,11 +31,15 @@ import {
   formatDate,
   formatDateTime,
   humanize,
+  isRegistrationOpen,
   participantStatusTone,
   resultStatusTone,
   scopeLabel,
   toDateTimeLocalValue,
 } from "../../../../src/features/challenges/presentation";
+
+/** How often an open page picks up new athletes and results. */
+const REFRESH_MS = 15_000;
 
 /**
  * One competition: its rules, its roster, the review desk and the
@@ -68,23 +72,31 @@ export default function ChallengeDetailPage() {
   const [busyKey, setBusyKey] = useState<string | null>(null);
 
   const mayReview = canReviewResults(role, detail?.scope ?? "BRANCH");
-  const mayDesignate = canDesignateCoach(role);
+  const [approvedCoachIds, setApprovedCoachIds] = useState<string[]>([]);
+  const [rosterSearch, setRosterSearch] = useState("");
+  const isCompetitionCoach = role === "coach" && !!profileId && approvedCoachIds.includes(profileId);
   const [confirmingStatus, setConfirmingStatus] = useState(false);
   const [statusReason, setStatusReason] = useState("");
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (options?: { quiet: boolean }) => {
     if (!challengeId) return;
-    setIsLoading(true);
-    setLoadError(null);
+    const quiet = options?.quiet ?? false;
+    if (!quiet) {
+      setIsLoading(true);
+      setLoadError(null);
+    }
     const challengesModule = getChallengesModule();
-    const [detailResult, participantsResult, resultsResult, leaderboardResult, reviewsResult] = await Promise.all([
+    const [detailResult, participantsResult, resultsResult, leaderboardResult, reviewsResult, coachesResult] = await Promise.all([
       challengesModule.getChallengeDetail.execute(challengeId),
       challengesModule.listChallengeParticipants.execute(challengeId),
       challengesModule.listChallengeResults.execute(challengeId),
       challengesModule.getChallengeLeaderboard.execute(challengeId),
       challengesModule.listChallengeResultReviews.execute(challengeId),
+      challengesModule.listChallengeCoaches.execute(challengeId),
     ]);
 
+    // A failed background refresh keeps what is on the screen.
+    if (quiet && [detailResult, participantsResult, resultsResult, leaderboardResult, reviewsResult, coachesResult].some((r) => r.isErr)) return;
     if (detailResult.isErr) {
       setLoadError(detailResult.error.message);
       setIsLoading(false);
@@ -95,6 +107,7 @@ export default function ChallengeDetailPage() {
     setResults(resultsResult.isOk ? resultsResult.value : []);
     setReviews(reviewsResult.isOk ? reviewsResult.value : []);
     setLeaderboard(leaderboardResult.isOk ? leaderboardResult.value : []);
+    setApprovedCoachIds(coachesResult.isOk ? coachesResult.value : []);
     setIsLoading(false);
   }, [challengeId]);
 
@@ -102,52 +115,44 @@ export default function ChallengeDetailPage() {
     void load();
   }, [load]);
 
-  // Coach options for designation come from the existing Reception trainers
-  // read (coaches at a branch) — no second source of coach data.
-  //
-  // The database rule is per PARTICIPANT, not per competition: a participant
-  // with a branch may only be given a coach from that same branch, and a
-  // participant with no branch (joined a GLOBAL competition without choosing
-  // one) may be given any active coach — by a super admin only. So coaches are
-  // loaded per participant branch; a super admin also gets every branch's
-  // coaches for branch-less participants. (Loading only the viewer's / the
-  // competition's branch left a super admin on a GLOBAL competition with an
-  // empty "Select a coach" list.)
-  const [coachesByBranch, setCoachesByBranch] = useState<Record<string, TrainerSummary[]>>({});
+  // Athletes enter from their own phones and coaches record results at the
+  // same time, so the page keeps itself up to date.
+  const isIdle = busyKey === null && !isLoading;
   useEffect(() => {
-    if (!mayDesignate) return;
-    const wanted = new Set<string>();
-    let needsEveryBranch = false;
-    for (const participant of participants) {
-      if (participant.branchId) wanted.add(participant.branchId);
-      else needsEveryBranch = true;
-    }
-    if (detail?.branchId) wanted.add(detail.branchId);
-    if (branchId && !needsEveryBranch) wanted.add(branchId);
-    void (async () => {
-      if (needsEveryBranch && role === "super_admin") {
-        const branchesResult = await getChallengesModule().listChallengeBranches.execute();
-        if (branchesResult.isOk) for (const branch of branchesResult.value) wanted.add(branch.id);
-      }
-      const entries = await Promise.all(
-        [...wanted].map(async (id) => {
-          const result = await getReceptionModule().listTrainers.execute(id);
-          return [id, result.isOk ? result.value : []] as const;
-        }),
-      );
-      setCoachesByBranch(Object.fromEntries(entries));
-    })();
-  }, [mayDesignate, participants, detail?.branchId, branchId, role]);
+    if (!isIdle) return;
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") void load({ quiet: true });
+    }, REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [isIdle, load]);
 
-  function coachesFor(participantBranchId: string | null): TrainerSummary[] {
-    if (participantBranchId) return coachesByBranch[participantBranchId] ?? [];
-    // No branch: every active coach, de-duplicated, by name.
-    const seen = new Set<string>();
-    return Object.values(coachesByBranch)
-      .flat()
-      .filter((coach) => (seen.has(coach.trainerId) ? false : (seen.add(coach.trainerId), true)))
-      .sort((a, b) => a.fullName.localeCompare(b.fullName));
-  }
+  // The coaches who may be put on this competition's list: those of its own
+  // branch(es), or every branch when it is open to all.
+  const [coachOptions, setCoachOptions] = useState<TrainerSummary[]>([]);
+  const mayManage = detail !== null && canManageChallengeLifecycle(role, detail, branchId);
+  const coachBranchKey = detail === null ? "" : detail.scope === "GLOBAL" ? "all" : [detail.branchId, ...detail.openBranchIds].filter(Boolean).join(",");
+  useEffect(() => {
+    if (!mayManage || coachBranchKey === "") return;
+    let isStale = false;
+    void (async () => {
+      let ids = coachBranchKey.split(",");
+      if (coachBranchKey === "all") {
+        const branches = await getChallengesModule().listChallengeBranches.execute();
+        ids = branches.isOk ? branches.value.map((branch) => branch.id) : [];
+      }
+      const lists = await Promise.all(ids.map((id) => getReceptionModule().listTrainers.execute(id)));
+      const byId = new Map(lists.flatMap((list) => (list.isOk ? list.value : [])).map((coach) => [coach.trainerId, coach]));
+      if (!isStale) setCoachOptions([...byId.values()].sort((a, b) => a.fullName.localeCompare(b.fullName)));
+    })();
+    return () => {
+      isStale = true;
+    };
+  }, [mayManage, coachBranchKey]);
+
+  const visibleParticipants = useMemo(() => {
+    const wanted = rosterSearch.trim().toLowerCase();
+    return wanted === "" ? participants : participants.filter((p) => (p.displayName ?? "").toLowerCase().includes(wanted));
+  }, [participants, rosterSearch]);
 
   const pendingResults = useMemo(() => results.filter((r) => r.status === "pending"), [results]);
   const pendingCorrections = useMemo(() => results.filter((r) => r.status === "correction_pending"), [results]);
@@ -164,6 +169,11 @@ export default function ChallengeDetailPage() {
     }
     setActionNotice(successText);
     await load();
+  }
+
+  /** Mirrors may_record_challenge_result(); the database decides. */
+  function mayRecordFor(participant: ChallengeParticipantRow): boolean {
+    return role === "coach" && (isCompetitionCoach || participant.designatedCoachId === profileId);
   }
 
   async function openToMembers(challenge: ChallengeDetail) {
@@ -343,7 +353,7 @@ export default function ChallengeDetailPage() {
               </div>
               {needsConfirm ? (
                 <p className="mt-3 text-xs text-muted">
-                  {next === "active" && "Starting the competition closes registration and lets coaches record results."}
+                  {next === "active" && "Starting lets coaches record results. New athletes can still join until the registration closing date."}
                   {next === "completed" && "Completing the competition finalises the standings and recomputes every athlete's points. It cannot be reopened."}
                   {next === "archived" && "Archiving is final and removes the competition from the active lists."}
                 </p>
@@ -415,6 +425,53 @@ export default function ChallengeDetailPage() {
         </dl>
         {detail.description ? <p className="mt-4 text-sm text-muted">{detail.description}</p> : null}
       </Card>
+
+      {/* ---------------- Join link + coaches ---------------- */}
+      {isRegistrationOpen(detail) ? <JoinLinkCard challengeId={detail.id} title={detail.title} /> : null}
+      {mayManage && detail.status !== "archived" ? (
+        <Card className="p-5" data-testid="coaches-card">
+          <SectionHeader
+            title="Competition coaches"
+            subtitle="Only these coaches can record results. Any of them can record any athlete."
+          />
+          {coachOptions.length === 0 ? (
+            <EmptyState message="No active coaches in this branch." />
+          ) : (
+            <ul className="divide-y divide-line">
+              {coachOptions.map((coach) => {
+                const isApproved = approvedCoachIds.includes(coach.trainerId);
+                return (
+                  <li key={coach.trainerId} className="flex items-center justify-between gap-3 py-2">
+                    <span className="text-sm text-ink">
+                      {coach.fullName}
+                      {isApproved ? <span className="ml-2 text-xs font-semibold text-success">Approved</span> : null}
+                    </span>
+                    <Button
+                      variant={isApproved ? "ghost" : "secondary"}
+                      isLoading={busyKey === `coach-${coach.trainerId}`}
+                      aria-label={`${isApproved ? "Remove" : "Approve"} ${coach.fullName}`}
+                      onClick={() =>
+                        void run(
+                          `coach-${coach.trainerId}`,
+                          () =>
+                            getChallengesModule().setChallengeCoach.execute({
+                              challengeId: detail.id,
+                              coachId: coach.trainerId,
+                              approved: !isApproved,
+                            }),
+                          isApproved ? `${coach.fullName} can no longer record results here.` : `${coach.fullName} can now record results here.`,
+                        )
+                      }
+                    >
+                      {isApproved ? "Remove" : "Approve"}
+                    </Button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Card>
+      ) : null}
 
       {/* ---------------- Results to approve ---------------- */}
       <Card className="p-5">
@@ -512,12 +569,20 @@ export default function ChallengeDetailPage() {
       {/* ---------------- Roster ---------------- */}
       <Card className="p-5">
         <SectionHeader title="Participants" subtitle={`${participants.length} on the roster`} />
+        {role === "coach" && !isCompetitionCoach && !participants.some((p) => p.designatedCoachId === profileId) ? (
+          <p className="text-sm text-warning" data-testid="not-a-competition-coach">
+            You are not on this competition&apos;s coach list, so you cannot record results. Ask your manager to add you.
+          </p>
+        ) : null}
+        {participants.length > 5 ? (
+          <TextField label="Find an athlete" value={rosterSearch} onChange={(e) => setRosterSearch(e.target.value)} placeholder="Athlete name" />
+        ) : null}
         <div className="mt-4">
           {participants.length === 0 ? (
             <EmptyState message="Nobody has joined yet." />
           ) : (
             <ul className="divide-y divide-white/10">
-              {participants.map((participant) => (
+              {visibleParticipants.map((participant) => (
                 <li key={participant.id} className="py-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="min-w-0">
@@ -531,26 +596,15 @@ export default function ChallengeDetailPage() {
                   </div>
 
                   {participant.status === "approved" ? (
-                    <ParticipantCoachRow
-                      designatedToViewer={participant.designatedCoachId === profileId}
+                    <ResultForm
                       resultState={resultStateFor(participant.participantProfileId, results, reviews)}
                       participant={participant}
-                      coaches={coachesFor(participant.branchId)}
-                      mayDesignate={mayDesignate}
                       busyKey={busyKey}
-                      onDesignate={(coachId, reason) =>
-                        run(
-                          `designate-${participant.id}`,
-                          () =>
-                            getChallengesModule().designateChallengeCoach.execute({
-                              participantId: participant.id,
-                              coachId,
-                              reason,
-                            }),
-                          "Coach designated. The reason was recorded in the audit log.",
-                        )
+                      canSubmitForThem={
+                        (detail.status === "active" || detail.status === "completed") &&
+                        mayRecordFor(participant) &&
+                        resultStateFor(participant.participantProfileId, results, reviews).kind !== "live"
                       }
-                      canSubmitForThem={role === "coach" && participant.designatedCoachId === profileId && resultStateFor(participant.participantProfileId, results, reviews).kind !== "live"}
                       onSubmitResult={(value, unit, performedAt) =>
                         run(
                           `submit-${participant.id}`,
@@ -563,6 +617,7 @@ export default function ChallengeDetailPage() {
                               performedAt,
                               enteredByProfileId: profileId ?? "",
                               designatedCoachId: participant.designatedCoachId,
+                              isApprovedCoach: isCompetitionCoach,
                             }),
                           "Result submitted. It is now awaiting review.",
                         )
@@ -571,7 +626,7 @@ export default function ChallengeDetailPage() {
                     />
                   ) : null}
 
-                  {role === "coach" && participant.designatedCoachId === profileId
+                  {mayRecordFor(participant)
                     ? (() => {
                         const current = results.find(
                           (r) => r.participantProfileId === participant.participantProfileId && r.status === "approved" && r.supersededByResultId === null,
@@ -585,7 +640,7 @@ export default function ChallengeDetailPage() {
                         if (pendingOriginal) {
                           return (
                             <p className="mt-2 text-xs text-warning" data-testid="result-pending-note">
-                              Your result of {pendingOriginal.resultValue} {pendingOriginal.measurementUnit} is awaiting review.
+                              The result of {pendingOriginal.resultValue} {pendingOriginal.measurementUnit} is awaiting review.
                             </p>
                           );
                         }
@@ -612,6 +667,7 @@ export default function ChallengeDetailPage() {
                                     performedAt,
                                     requestedByProfileId: profileId ?? "",
                                     designatedCoachId: participant.designatedCoachId,
+                                    isApprovedCoach: isCompetitionCoach,
                                   }),
                                 "Correction requested. It replaces the current result only if someone else approves it.",
                               )
@@ -708,116 +764,64 @@ function ReviewControls({
   );
 }
 
-/** Coach designation plus, for that coach only, the result-submission form. */
-function ParticipantCoachRow({
-  designatedToViewer,
+/** The result form a competition coach gets for one athlete. */
+function ResultForm({
   resultState,
   participant,
-  coaches,
-  mayDesignate,
   busyKey,
-  onDesignate,
   canSubmitForThem,
   onSubmitResult,
   measurementUnit,
 }: {
-  /** True when the signed-in user is this athlete's designated coach (so we can say "you" instead of showing an id). */
-  designatedToViewer: boolean;
   resultState: ResultState;
   participant: ChallengeParticipantRow;
-  coaches: TrainerSummary[];
-  mayDesignate: boolean;
   busyKey: string | null;
-  onDesignate: (coachId: string, reason: string) => void;
   canSubmitForThem: boolean;
   onSubmitResult: (value: number, unit: string, performedAt: string) => void;
   measurementUnit: string;
 }) {
-  const [coachId, setCoachId] = useState(participant.designatedCoachId ?? "");
-  const [reason, setReason] = useState("");
   const [value, setValue] = useState("");
   const [performedAt, setPerformedAt] = useState(() => toDateTimeLocalValue(new Date()));
-
-  const designateBusy = busyKey === `designate-${participant.id}`;
   const submitBusy = busyKey === `submit-${participant.id}`;
-  const coachName = coaches.find((coach) => coach.trainerId === participant.designatedCoachId)?.fullName;
+  if (!canSubmitForThem) return null;
 
   return (
-    <div className="mt-3 space-y-3 rounded-lg bg-white/[0.02] p-3">
-      <p className="text-xs text-muted">
-        Coach:{" "}
-        {participant.designatedCoachId ? (
-          <span className="text-fg">{coachName ?? (designatedToViewer ? "you" : "an assigned coach")}</span>
-        ) : (
-          <span className="text-warning">not designated yet — results cannot be submitted until one is</span>
-        )}
-      </p>
-
-      {mayDesignate ? (
-        <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-          <SelectField id={`designate-${participant.id}`} label="Designate coach" value={coachId} onChange={(e) => setCoachId(e.target.value)}>
-            <option value="">Select a coach…</option>
-            {coaches.map((coach) => (
-              <option key={coach.trainerId} value={coach.trainerId}>
-                {coach.fullName}
-              </option>
-            ))}
-          </SelectField>
-          <TextField
-            id={`designate-reason-${participant.id}`}
-            label="Reason (required)"
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            placeholder="Assigning this athlete's coach."
-          />
-          <Button
-            type="button"
-            isLoading={designateBusy}
-            disabled={coachId === "" || reason.trim() === ""}
-            onClick={() => onDesignate(coachId, reason.trim())}
-          >
-            Save
-          </Button>
-        </div>
-      ) : null}
-
-      {canSubmitForThem && resultState.kind === "rejected" ? (
+    <div className="mt-3 space-y-3 rounded-lg bg-subtle p-3">
+      {resultState.kind === "rejected" ? (
         <div className="rounded-lg border border-danger/40 bg-danger/5 p-3 text-sm" data-testid="rejection-note">
           <p className="text-danger">
-            Your result of {resultState.value} {measurementUnit} was rejected
+            The result of {resultState.value} {measurementUnit} was rejected
             {resultState.notes ? <>: <span className="text-fg">“{resultState.notes}”</span></> : "."}
           </p>
           <p className="mt-1 text-xs text-muted">Submit a corrected result below. The rejected one stays on record.</p>
         </div>
       ) : null}
 
-      {canSubmitForThem ? (
-        <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-          <TextField
-            id={`result-value-${participant.id}`}
-            label={`Result (${measurementUnit})`}
-            type="number"
-            step="any"
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-          />
-          <TextField
-            id={`result-performed-${participant.id}`}
-            label="Performed at"
-            type="datetime-local"
-            value={performedAt}
-            onChange={(e) => setPerformedAt(e.target.value)}
-          />
-          <Button
-            type="button"
-            isLoading={submitBusy}
-            disabled={value.trim() === "" || !Number.isFinite(Number(value))}
-            onClick={() => onSubmitResult(Number(value), measurementUnit, new Date(performedAt).toISOString())}
-          >
-            {resultState.kind === "rejected" ? "Resubmit result" : "Submit result"}
-          </Button>
-        </div>
-      ) : null}
+      <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+        <TextField
+          id={`result-value-${participant.id}`}
+          label={`Result (${measurementUnit})`}
+          type="number"
+          step="any"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+        />
+        <TextField
+          id={`result-performed-${participant.id}`}
+          label="Performed at"
+          type="datetime-local"
+          value={performedAt}
+          onChange={(e) => setPerformedAt(e.target.value)}
+        />
+        <Button
+          type="button"
+          isLoading={submitBusy}
+          disabled={value.trim() === "" || !Number.isFinite(Number(value))}
+          onClick={() => onSubmitResult(Number(value), measurementUnit, new Date(performedAt).toISOString())}
+        >
+          {resultState.kind === "rejected" ? "Resubmit result" : "Submit result"}
+        </Button>
+      </div>
     </div>
   );
 }
@@ -942,4 +946,42 @@ function resultStateFor(participantProfileId: string, results: ChallengeResultRo
   if (!rejected) return { kind: "none" };
   const review = reviews.filter((v) => v.resultId === rejected.id && v.decision === "rejected").at(-1);
   return { kind: "rejected", value: rejected.resultValue, notes: review?.notes ?? null };
+}
+
+/** The link an athlete opens to create their account and enter, with its QR code. */
+function JoinLinkCard({ challengeId, title }: { challengeId: string; title: string }) {
+  const [copied, setCopied] = useState(false);
+  const link = `${window.location.origin}/join/${challengeId}`;
+  return (
+    <Card className="p-5" data-testid="join-link-card">
+      <SectionHeader title="Join link" subtitle="Athletes scan it or open it, create their own account and enter straight away." />
+      <div className="flex flex-wrap items-center gap-5">
+        <QrCodeImage value={link} size={160} alt={`QR code to join ${title}`} />
+        <div className="min-w-0 flex-1 space-y-3">
+          <p className="break-all text-sm text-ink">{link}</p>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="secondary"
+              onClick={() =>
+                void navigator.clipboard.writeText(link).then(
+                  () => setCopied(true),
+                  () => window.prompt("Copy this link", link),
+                )
+              }
+            >
+              {copied ? "Copied" : "Copy link"}
+            </Button>
+            <a
+              href={`https://wa.me/?text=${encodeURIComponent(`${title}\n${link}`)}`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center rounded-control px-3 py-2 text-sm font-semibold text-brand underline"
+            >
+              Share on WhatsApp
+            </a>
+          </div>
+        </div>
+      </div>
+    </Card>
+  );
 }
