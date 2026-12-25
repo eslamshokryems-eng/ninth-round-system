@@ -252,6 +252,10 @@ echo "=== Applying the REAL result audit-trail migration (unmodified, by relativ
 run_psql "$SCRATCH_DB" "$MIGRATIONS_DIR/20261222000015_challenge_result_audit_trail.sql" "$LOG_DIR/09b_audittrail.log"
 has_sql_error "$LOG_DIR/09b_audittrail.log" && { echo "  FAIL: audit-trail migration did not apply cleanly — see $LOG_DIR/09b_audittrail.log"; FAIL=$((FAIL+1)); } || { echo "  PASS: audit-trail migration applied cleanly (its triggers now fire during every test below)"; PASS=$((PASS+1)); }
 
+echo "=== Applying the REAL season-points privacy migration (unmodified, by relative path) ==="
+run_psql "$SCRATCH_DB" "$MIGRATIONS_DIR/20261222000022_season_points_private.sql" "$LOG_DIR/09c_seasonpoints.log"
+has_sql_error "$LOG_DIR/09c_seasonpoints.log" && { echo "  FAIL: season-points privacy migration did not apply cleanly — see $LOG_DIR/09c_seasonpoints.log"; FAIL=$((FAIL+1)); } || { echo "  PASS: season-points privacy migration applied cleanly"; PASS=$((PASS+1)); }
+
 echo "=== Seeding test data ==="
 run_psql "$SCRATCH_DB" "$HARNESS_DIR/10_seed.sql" "$LOG_DIR/10_seed.log"
 has_sql_error "$LOG_DIR/10_seed.log" && { echo "  FAIL: seed did not apply cleanly — see $LOG_DIR/10_seed.log"; FAIL=$((FAIL+1)); } || { echo "  PASS: seed applied cleanly"; PASS=$((PASS+1)); }
@@ -387,6 +391,7 @@ check "FINDING 2: staff OUT OF SCOPE cannot read raw ledger entries" "$LOG_DIR/9
 check "FINDING 2: challenge_leaderboard still serves OTHER participants to a customer" "$LOG_DIR/95.log" "CONFIRM: leaderboard_breadth= MULTI"
 check "FINDING 2: season overall leaderboard still serves OTHER participants" "$LOG_DIR/95.log" "CONFIRM: season_overall_breadth= MULTI"
 check "FINDING 2: season by-branch leaderboard still serves OTHER participants" "$LOG_DIR/95.log" "CONFIRM: season_branch_breadth= MULTI"
+check "season leaderboards never show a customer OTHER participants' point totals" "$LOG_DIR/95.log" "CONFIRM: others_season_totals_to_casey= HIDDEN"
 check "FINDING 2: the probing customer genuinely has no leaderboard row of her own" "$LOG_DIR/95.log" "CONFIRM: casey_own_leaderboard_row= NONE_OF_HER_OWN"
 check "an unrelated customer can read others' display names" "$LOG_DIR/95.log" "CONFIRM: alex_name_visible_to_casey= Iron Fist"
 check "an unrelated customer can read a multi-branch challenge's branch list" "$LOG_DIR/95.log" "CONFIRM: branches_visible_to_casey= VISIBLE"

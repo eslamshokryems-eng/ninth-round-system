@@ -80,8 +80,11 @@ select 'CONFIRM: (6c) payments visible= ' || count(*) from membership_payments;
 -- The leaderboard itself: who is on it and what it shows.
 select 'CONFIRM: (7) leaderboard rows (approved only)= ' || count(*) || ' names=' || string_agg(display_name, ',' order by overall_rank)
 from challenge_leaderboard where challenge_id = 'cccc0002-0000-4000-8000-000000000002';
-select 'CONFIRM: (7b) season leaderboard= ' || string_agg(display_name || ':' || total_points::int, ',' order by rank)
+-- Everybody's rank, but only my own points (20261222000022).
+select 'CONFIRM: (7b) season leaderboard= ' || string_agg(display_name || ':' || rank || ':' || coalesce(total_points::int::text, 'hidden'), ',' order by rank)
 from challenge_season_leaderboard_overall where season_id = 'cccc0001-0000-4000-8000-000000000001';
+select 'CONFIRM: (7c) season leaderboard by branch= ' || string_agg(display_name || ':' || coalesce(total_points::int::text, 'hidden'), ',' order by display_name)
+from challenge_season_leaderboard_by_branch where season_id = 'cccc0001-0000-4000-8000-000000000001';
 reset role;
 
 -- Column audit of every leaderboard view: nothing that identifies or reaches a person outside the leaderboard.

@@ -64,6 +64,11 @@ select 'CONFIRM: member A, rows found by filtering on points= ' || count(*) from
   where season_id = 'dddd0001-0000-4000-8000-000000000001' and total_points >= 0;
 select 'CONFIRM: member A, by branch, rows found by filtering on points= ' || count(*) from challenge_season_leaderboard_by_branch
   where season_id = 'dddd0001-0000-4000-8000-000000000001' and total_points >= 0;
+-- Nor by adding up or sorting.
+select 'CONFIRM: member A, highest total and sum of totals= ' || max(total_points)::int || ' ' || sum(total_points)::int from challenge_season_leaderboard_overall
+  where season_id = 'dddd0001-0000-4000-8000-000000000001';
+select 'CONFIRM: member A, by branch, highest total and sum of totals= ' || max(total_points)::int || ' ' || sum(total_points)::int from challenge_season_leaderboard_by_branch
+  where season_id = 'dddd0001-0000-4000-8000-000000000001';
 select 'CONFIRM: member A, points rows of others= ' || count(*) from challenge_points_ledger where participant_profile_id <> :A;
 select pg_temp.as_user(:B) \gset ignored_
 select 'CONFIRM: member B, overall= ' || pg_temp.board(:OVERALL);

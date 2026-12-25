@@ -187,6 +187,15 @@ reset role;
 \echo 'CONFIRM: leaderboard_breadth=' :confirm_leaderboard_breadth
 \echo 'CONFIRM: season_overall_breadth=' :confirm_season_overall_breadth
 \echo 'CONFIRM: season_branch_breadth=' :confirm_season_branch_breadth
+-- 20261222000022: she sees who is where, never how many points they have.
+set role authenticated;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000a3';
+select case when count(total_points) = 0 then 'HIDDEN' else 'VISIBLE' end as confirm_others_totals
+  from (select participant_profile_id, total_points from challenge_season_leaderboard_overall
+        union all select participant_profile_id, total_points from challenge_season_leaderboard_by_branch) t
+  where participant_profile_id <> '00000000-0000-0000-0000-0000000000a3' \gset
+reset role;
+\echo 'CONFIRM: others_season_totals_to_casey=' :confirm_others_totals
 \echo 'CONFIRM: casey_own_leaderboard_row=' :confirm_casey_has_no_own_leaderboard_row
 
 -- ---------------------------------------------------------------------------

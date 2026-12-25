@@ -1,7 +1,3 @@
--- DRAFT. Not applied to any remote project. It lives outside supabase/migrations/ on purpose, so that
--- `supabase db push` cannot pick it up. Once approved: move it into supabase/migrations/, and change check (7b)
--- of supabase/tests/member_privacy/run.sh, which expects the old behaviour.
---
 -- Season points are private to the member who earned them. Until now both season views gave every signed-in
 -- member everybody's total_points, and only the app hid them.
 --
@@ -9,6 +5,7 @@
 -- the rows, fight names and ranks; the columns, their order and types; the grants (create or replace keeps
 -- them); and the gate that shows nothing to anonymous or deactivated accounts. Staff still see every total.
 -- The staff roles are listed, so a role added later sees nothing extra until somebody decides it should.
+-- Undo: supabase/rollback/season_points_private_rollback.sql
 
 create or replace view challenge_season_leaderboard_overall with (security_invoker = false) as
 select
