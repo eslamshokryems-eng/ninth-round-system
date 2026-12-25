@@ -105,7 +105,8 @@ export interface SeasonLeaderboardEntry {
   seasonId: string;
   participantProfileId: string;
   displayName: string;
-  totalPoints: number;
+  /** Null when the reader may not see them: staff see everyone's, a member only their own. */
+  totalPoints: number | null;
   rank: number;
   /** Only present on the by-branch board. */
   branchId?: string | null;

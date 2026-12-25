@@ -11,7 +11,7 @@ const TONE_CLASS: Record<StatusTone, string> = {
   danger: "bg-danger-soft text-danger",
   info: "bg-info-soft text-info",
   neutral: "bg-subtle text-ink-2",
-  brand: "bg-brand-soft text-brand",
+  brand: "bg-brand-soft text-brand-bright",
 };
 
 /**

@@ -33,7 +33,7 @@ export function AnnouncementCard({ item, isNew = false }: { item: CardContent; i
       <div className="space-y-3 p-4">
         <div className="flex flex-wrap items-center gap-2">
           <StatusBadge label={kind.label} tone={kind.tone} />
-          {isNew ? <span className="text-xs font-semibold text-brand">New</span> : null}
+          {isNew ? <span className="text-xs font-semibold text-brand-bright">New</span> : null}
           {item.partnerName ? <span dir="auto" className="text-13 text-muted">{item.partnerName}</span> : null}
         </div>
         <div>

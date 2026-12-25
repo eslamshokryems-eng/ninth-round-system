@@ -88,6 +88,7 @@ let challengeId = null;
   const { page } = m;
   const landed = await login(page, ACCOUNTS.member01);
   note("member signs in", landed.includes("/my-challenges"), landed);
+  await page.goto(`${BASE}/compete`, { waitUntil: "networkidle" });
   await page.waitForTimeout(3000);
   const body = await text(page);
   note("the member sees the new competition open for registration", body.includes(TITLE));

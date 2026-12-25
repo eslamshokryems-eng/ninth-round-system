@@ -71,7 +71,8 @@ await section("season creation", async () => {
   await page.goto(`${BASE}/challenges`, { waitUntil: "networkidle" });
   await page.waitForTimeout(2500);
   await page.getByRole("link", { name: /Seasons & points multiplier/ }).click();
-  await page.waitForTimeout(3500);
+  await page.getByLabel("Season name").waitFor({ timeout: 30000 });
+  await page.waitForTimeout(1000);
   await shot(page, "m2-01-settings");
   note("the super admin reaches Seasons & points multiplier from the list page", /Competition settings/.test(await text(page)));
 
@@ -243,6 +244,7 @@ await section("branch competition set-up", async () => {
   for (const a of [ACCOUNTS.member01, ACCOUNTS.member02]) {
     const m = await newSession(browser, a.email);
     await login(m.page, a);
+    await m.page.goto(`${BASE}/compete`, { waitUntil: "networkidle" });
     await m.page.waitForTimeout(2500);
     const card = m.page.locator("li, div").filter({ has: m.page.locator(`a:has-text("${T.nasr}")`) }).filter({ has: m.page.getByRole("button", { name: "Join" }) }).last();
     await card.getByRole("button", { name: "Join" }).click();
@@ -355,12 +357,16 @@ await section("result rejection and corrections", async () => {
 await section("members only view results", async () => {
   const m = await newSession(browser, "member02");
   await login(m.page, ACCOUNTS.member02);
-  await m.page.waitForTimeout(3000);
+  await m.page.goto(`${BASE}/my-challenges/${nid}`, { waitUntil: "networkidle" });
+  await m.page.waitForTimeout(2000);
+  const rules = await text(m.page);
+  await m.page.goto(`${BASE}/me`, { waitUntil: "networkidle" });
+  await m.page.waitForTimeout(2000);
   const t = await text(m.page);
   await shot(m.page, "m2-17-member-view-only");
   note("a member sees their results", /Nasr Cup|UI Nasr Cup/.test(t) && /Approved/.test(t));
   note("…with no control to submit a result or request a correction", (await m.page.getByRole("button", { name: /Submit result|Request correction|Approve|Reject/ }).count()) === 0);
-  note("…and is told the coach records results", /coach records|recorded by|Entered by your coach/i.test(t));
+  note("…and is told the coach records results", /coach records/i.test(rules));
   const asMember = await rpcAs(ACCOUNTS.member02, "submit_challenge_result", { p_challenge_id: nid, p_participant_profile_id: ACCOUNTS.member02.id, p_result_value: 999, p_measurement_unit: "reps", p_performed_at: new Date().toISOString() });
   note("the server also refuses a member submitting their own result", !asMember.ok, JSON.stringify(asMember.body)?.slice(0, 110));
   const memberCorr = await rpcAs(ACCOUNTS.member02, "request_challenge_result_correction", { p_corrects_result_id: val(`select id from challenge_results where challenge_id='${nid}' and participant_profile_id='${ACCOUNTS.member02.id}' and status='approved' and superseded_by_result_id is null`), p_result_value: 999, p_measurement_unit: "reps", p_performed_at: new Date().toISOString() });

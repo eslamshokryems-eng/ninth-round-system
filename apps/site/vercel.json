@@ -5,7 +5,8 @@
   "git": {
     "deploymentEnabled": {
       "claude/challenges-on-live": false,
-      "claude/challenges-on-live-v2": false
+      "claude/challenges-on-live-v2": false,
+      "claude/athlete-mode": false
     }
   }
 }

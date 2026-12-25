@@ -74,7 +74,7 @@ try {
   await mem.page.goto(`${BASE}/my-challenges/${cid}`, { waitUntil: "networkidle" });
   await mem.page.waitForTimeout(2000);
   const mine = await text(mem.page);
-  note("10 a member sees everyone's place but only their own points", mine.includes("Knockout") && (mine.match(/\d+ pts/g) ?? []).join() === "240 pts");
+  note("10 a member sees everyone's place but only their own points", mine.includes("Knockout") && (mine.match(/\d+ (?:points?|pts)/g) ?? []).join() === "240 points");
   await mem.page.goto(`${BASE}/challenges/${cid}/screen`, { waitUntil: "networkidle" });
   await mem.page.waitForTimeout(2000);
   note("11 a member cannot open the TV screen", (await mem.page.locator('[data-testid="tv-screen"]').count()) === 0);

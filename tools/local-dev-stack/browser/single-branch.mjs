@@ -104,14 +104,15 @@ try {
   await p.waitForTimeout(3500);
   note("B10 one click opens it", status() === "registration_open", status());
 
-  await go(mem.page, "/my-challenges");
-  await mem.page.getByLabel("Display name").fill("Ring King");
-  await mem.page.getByRole("button", { name: "Save name" }).click();
+  await go(mem.page, "/me");
+  await mem.page.getByLabel("Fight name").fill("Ring King");
+  await mem.page.getByRole("button", { name: "Save my name" }).click();
   await mem.page.waitForTimeout(3000);
+  await go(mem.page, "/compete");
   const open = await text(mem.page);
-  note("B11 the member sees it, with no branch field", open.includes(TITLE) && (await mem.page.getByLabel("Competing for").count()) === 0);
+  note("B11 the member sees it, with no branch field", open.includes(TITLE) && !/Competing for/.test(open) && (await mem.page.getByRole("combobox").count()) === 0);
   await shot(mem.page, "sb-03-member-join");
-  await mem.page.getByRole("button", { name: "Join", exact: true }).click();
+  await mem.page.getByRole("button", { name: "Join this competition" }).click();
   await mem.page.waitForTimeout(3500);
   note("B12 joining passes the age limit",
     sql(`select cp.status from challenge_participants cp join challenges c on c.id=cp.challenge_id where c.title='${TITLE}'`) === "approved");

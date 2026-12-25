@@ -2,7 +2,7 @@ import { createRequire } from "node:module";
 const pw = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE ?? "/opt/node-tools/node_modules/playwright/index.js");
 const { chromium } = pw;
 
-const BASE = "http://127.0.0.1:3000";
+const BASE = process.env.WEB_BASE ?? "http://127.0.0.1:3000";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 const SHOTS = join(dirname(fileURLToPath(import.meta.url)), "screenshots");
@@ -124,13 +124,17 @@ async function login(page, email) {
   await s.page.waitForTimeout(3500);
   await s.page.screenshot({ path: `${SHOTS}/08-member-my-challenges.png`, fullPage: true });
   const body = await s.page.textContent("body");
-  const shownName = await s.page.getByLabel("Display name").inputValue().catch(() => "");
-  note("the athlete's display name is shown", shownName === "Desert Hawk", `input value: "${shownName}"`);
-  note("an open competition is offered to join", body.includes("Winter Kickboxing Round Sprint"), "");
-  note("the athlete's own results are listed", /result/i.test(body), "");
+  note("the athlete's fight name is shown", body.includes("Fighting as Desert Hawk"), "");
   const memberLinks = await s.page.$$eval("a", (as) => as.map((a) => a.getAttribute("href") ?? ""));
   const staffLinks = memberLinks.filter((h) => /^\/(dashboard|members|receipts|expenses|leads|trainers|staff|challenges)(\/|$)/.test(h));
   note("the athlete sees no staff navigation", staffLinks.length === 0, staffLinks.join(", "));
+
+  await s.page.goto(`${BASE}/me`, { waitUntil: "networkidle" });
+  await s.page.waitForTimeout(1500);
+  note("the athlete's own results are listed", (await s.page.locator("#record li").count()) > 0, "");
+  await s.page.goto(`${BASE}/compete`, { waitUntil: "networkidle" });
+  await s.page.waitForTimeout(1500);
+  note("an open competition is offered to join", ((await s.page.textContent("body")) ?? "").includes("Winter Kickboxing Round Sprint"), "");
 
   // join the open competition
   const joinBtn = s.page.locator('button:has-text("Join")').first();
@@ -140,13 +144,13 @@ async function login(page, email) {
     await s.page.screenshot({ path: `${SHOTS}/09-member-after-join.png`, fullPage: true });
     const after = await s.page.textContent("body");
     note("joining an open competition works from the UI",
-      /you're in|joined|entered|approved|Your competitions/i.test(after), "");
+      /You are in "/.test(after), "");
   } else {
     note("joining an open competition works from the UI", false, "no Join control rendered");
   }
 
   // the standings page for a competition the athlete is in
-  await s.page.goto(`${BASE}/my-challenges`, { waitUntil: "networkidle" });
+  await s.page.goto(`${BASE}/compete?view=mine`, { waitUntil: "networkidle" });
   await s.page.waitForTimeout(3000);
   const detailLink = s.page.locator('a[href^="/my-challenges/"]').first();
   if (await detailLink.count()) {
