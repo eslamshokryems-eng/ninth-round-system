@@ -20,8 +20,8 @@ export async function GET(request: Request) {
   if (verified instanceof Response) return verified;
   const { callerId, serviceRoleKey } = verified;
 
-  // TEST-project preview only; never true for production or its database.
-  if (isTestPreviewWithoutDeviceCheck(process.env.VERCEL_ENV, env.supabaseUrl)) {
+  // Trial site on the TEST database only; never true for the production database.
+  if (isTestPreviewWithoutDeviceCheck(process.env.VERCEL_ENV, env.supabaseUrl, process.env.CHALLENGES_TRIAL_PROJECT)) {
     return Response.json({ trusted: true });
   }
 
