@@ -78,6 +78,10 @@
 
   color-scheme: dark;
 }
+/* A control reached by keyboard stops above the fixed tab bar, not under it. */
+html[data-theme="athlete"] {
+  scroll-padding-bottom: calc(80px + env(safe-area-inset-bottom));
+}
 
 @layer base {
   html,

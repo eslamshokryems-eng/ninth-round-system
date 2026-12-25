@@ -8,7 +8,7 @@ import { copy, day } from "../../../src/features/athlete/copy";
 import { Hero } from "../../../src/features/athlete/hero";
 import { useJoin, useMemberData, useReviewNote, useStandings } from "../../../src/features/athlete/member-data";
 import { resolveNextMove, type NextMove } from "../../../src/features/athlete/next-move";
-import { ActionButton, ActionLink, Failed, LINK_CLASS, Loaded, Loading, Notice, Panel, PanelTitle, RoundBar, Section, Skeleton, StandingsList } from "../../../src/features/athlete/parts";
+import { ActionButton, ActionLink, Failed, LastUpdated, LINK_CLASS, Loaded, Loading, Notice, Panel, PanelTitle, RoundBar, Section, Skeleton, StandingsList } from "../../../src/features/athlete/parts";
 import { competitionRows } from "../../../src/features/athlete/standings-view";
 import { aroundMember, formatResult, gapSentence } from "../../../src/features/athlete/standings";
 
@@ -174,6 +174,7 @@ function AroundYou({ challenge }: { challenge: ChallengeListItem }) {
   if (standings.data && near.length === 0) return null;
   return (
     <Section title={copy.home.around}>
+      <LastUpdated query={standings} />
       <Loaded query={standings} what={copy.rank.what} skeleton={<Skeleton className="h-[180px]" />}>
         {() => <StandingsList rows={competitionRows(near, challenge).map((row) => ({ ...row, note: null }))} profileId={profileId} photo={photo.data ?? null} />}
       </Loaded>

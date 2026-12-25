@@ -99,6 +99,11 @@ export default function ReceptionLayout({ children }: { children: ReactNode }) {
     return null;
   }
 
+  // The installed app opens on /sales (manifest start_url), also for a member.
+  if (role === "member" && pathname === "/sales") {
+    return <RedirectTo href="/my-challenges" />;
+  }
+
   if (!role || !STAFF_ROLES.has(role)) {
     return (
       <div className="flex h-screen items-center justify-center bg-bg px-4 text-center">
@@ -138,7 +143,7 @@ export default function ReceptionLayout({ children }: { children: ReactNode }) {
   // else), so a coach must reach /challenges. Any other URL is replaced by /smart-coach before it renders, so a coach
   // never sees a page meant for reception or sales. The database is still the real boundary.
   if (role === "coach" && !isCoachRoute(pathname)) {
-    return <CoachRedirect />;
+    return <RedirectTo href="/smart-coach" />;
   }
 
   return (
@@ -189,11 +194,11 @@ function isCoachRoute(pathname: string | null): boolean {
   return !!pathname && COACH_ROUTES.some((r) => pathname === r || pathname.startsWith(`${r}/`));
 }
 
-function CoachRedirect() {
+function RedirectTo({ href }: { href: string }) {
   const router = useRouter();
   useEffect(() => {
-    router.replace("/smart-coach");
-  }, [router]);
+    router.replace(href);
+  }, [router, href]);
   return (
     <div className="flex h-screen items-center justify-center bg-bg">
       <div className="h-8 w-8 animate-spin rounded-full border-2 border-brand border-t-transparent" />

@@ -12,6 +12,7 @@ import { copy } from "./copy";
 import { Hero } from "./hero";
 import { MemberDataProvider, useMemberData } from "./member-data";
 import { LINK_CLASS, Loading, Skeleton } from "./parts";
+import { hasOldData, useGroupValue } from "./use-query";
 
 const TABS = [
   { href: "/my-challenges", label: copy.tabs.home, Icon: Home },
@@ -138,7 +139,8 @@ function TabBar() {
 
 /** Old data stays on screen when a refresh fails; this says that it is old. */
 function StaleNotice() {
-  const { fightName, challenges, participations, results, season, refresh } = useMemberData();
+  const { group, refresh } = useMemberData();
+  const { items, hasFailed, reload } = useMemberAnnouncements();
   const [isOffline, setIsOffline] = useState(false);
   useEffect(() => {
     const update = () => setIsOffline(!navigator.onLine);
@@ -150,13 +152,13 @@ function StaleNotice() {
       window.removeEventListener("offline", update);
     };
   }, []);
-  const isStale = [fightName, challenges, participations, results, season].some((query) => query.failed && query.data !== undefined);
+  const isStale = useGroupValue(group, () => hasOldData(group)) || (hasFailed && items !== null);
   if (!isOffline && !isStale) return null;
   return (
     <div role="status" className="relative z-10 mb-4 flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-line-strong bg-subtle px-4 py-1.5">
       <span className="py-2">{isOffline ? copy.offline : copy.stale}</span>
       {isOffline ? null : (
-        <Button variant="secondary" size="lg" onClick={() => void refresh()}>
+        <Button variant="secondary" size="lg" onClick={() => void Promise.all([refresh(), items === null ? null : reload()])}>
           {copy.retry}
         </Button>
       )}

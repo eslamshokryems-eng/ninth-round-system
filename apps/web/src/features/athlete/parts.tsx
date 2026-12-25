@@ -4,11 +4,11 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { Avatar } from "../../components/ui/avatar";
 import { Button } from "../../components/ui/button";
-import { copy } from "./copy";
+import { copy, moment } from "./copy";
 import type { JoinOutcome } from "./member-data";
 import { podium } from "./standings";
 import { roundState, segmentFills } from "./rounds";
-import type { Query } from "./use-query";
+import { isOld, type Query } from "./use-query";
 
 /** Small pieces the member screens are built from. */
 
@@ -94,6 +94,16 @@ export function Loaded<T>({ query, what, skeleton, children }: { query: Query<T>
   if (query.data !== undefined) return <>{children(query.data)}</>;
   if (query.failed) return <Failed what={what} onRetry={query.reload} />;
   return <Loading>{skeleton}</Loading>;
+}
+
+/** Above standings that could not be refreshed: how old they are. Nothing when they are up to date. */
+export function LastUpdated({ query }: { query: Query<unknown> }) {
+  if (!isOld(query) || !query.updatedAt) return null;
+  return (
+    <p role="status" data-testid="last-updated" className="mb-3 rounded-[10px] border border-warning/50 bg-warning-soft px-4 py-2.5 text-ink">
+      {copy.notRefreshed(moment(query.updatedAt))}
+    </p>
+  );
 }
 
 export function Notice({ outcome }: { outcome: JoinOutcome | null }) {

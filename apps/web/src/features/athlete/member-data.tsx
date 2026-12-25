@@ -14,7 +14,7 @@ import { getChallengesModule } from "../../lib/composition-root";
 import { useAuthStore } from "../auth/store";
 import { isRegistrationOpen } from "../challenges/presentation";
 import { copy } from "./copy";
-import { useQuery, type Query, type QueryGroup } from "./use-query";
+import { createQueryGroup, useQuery, type Query, type QueryGroup } from "./use-query";
 
 interface MemberData {
   profileId: string;
@@ -48,7 +48,7 @@ export function MemberDataProvider({ children }: { children: ReactNode }) {
   const isMember = useAuthStore((state) => state.role) === "member";
   const fullName = useAuthStore((state) => state.fullName);
   const ownBranchId = useAuthStore((state) => state.branchId);
-  const [group] = useState<QueryGroup>(() => ({ reloads: new Set(), cache: new Map() }));
+  const [group] = useState(createQueryGroup);
 
   const fightName = useQuery(group, "name", async () => map(await getChallengesModule().getOwnChallengeDisplayName.execute(), (row) => row?.displayName ?? null));
   const challenges = useQuery(group, "challenges", () => getChallengesModule().listChallenges.execute());
@@ -83,7 +83,7 @@ export function MemberDataProvider({ children }: { children: ReactNode }) {
   const season = useQuery(group, seasonId ? `season:${seasonId}` : null, () => getChallengesModule().getSeasonLeaderboard.execute(seasonId ?? ""));
 
   const refresh = useCallback(async () => {
-    await Promise.all([...group.reloads].map((reload) => reload()));
+    await Promise.all([...group.mounted.keys()].map((reload) => reload()));
   }, [group]);
 
   // Coming back to the app, or back online: a coach may have recorded a result meanwhile.

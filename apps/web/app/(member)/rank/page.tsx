@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { SelectField } from "../../../src/components/ui/select-field";
 import { copy } from "../../../src/features/athlete/copy";
 import { useMemberData, useStandings } from "../../../src/features/athlete/member-data";
-import { Empty, Failed, Loaded, Loading, PageTitle, Skeleton } from "../../../src/features/athlete/parts";
+import { Empty, Failed, LastUpdated, Loaded, Loading, PageTitle, Skeleton } from "../../../src/features/athlete/parts";
 import { Segmented } from "../../../src/features/athlete/segmented";
 import { competitionRows, seasonRows, StandingsView } from "../../../src/features/athlete/standings-view";
 
@@ -63,6 +63,7 @@ function Competition() {
           <h2 dir="auto" className="break-words font-display text-[26px] uppercase leading-tight">{selected.title}</h2>
         )}
       </div>
+      <LastUpdated query={standings} />
       <Loaded query={standings} what={copy.rank.what} skeleton={BOARD}>
         {(entries) => (entries.length === 0 ? <Empty {...copy.rank.empty} /> : <StandingsView key={selected.id} rows={competitionRows(entries, selected)} foot={copy.rank.foot} />)}
       </Loaded>
@@ -75,8 +76,11 @@ function Season() {
   if (seasonId === undefined && (challenges.failed || participations.failed)) return <Failed what={copy.rank.what} onRetry={refresh} />;
   if (seasonId === null) return <Empty {...copy.rank.none} />;
   return (
-    <Loaded query={season} what={copy.rank.what} skeleton={BOARD}>
-      {(entries) => (entries.length === 0 ? <Empty {...copy.rank.emptySeason} /> : <StandingsView rows={seasonRows(entries, profileId)} foot={copy.rank.seasonFoot} />)}
-    </Loaded>
+    <>
+      <LastUpdated query={season} />
+      <Loaded query={season} what={copy.rank.what} skeleton={BOARD}>
+        {(entries) => (entries.length === 0 ? <Empty {...copy.rank.emptySeason} /> : <StandingsView rows={seasonRows(entries, profileId)} foot={copy.rank.seasonFoot} />)}
+      </Loaded>
+    </>
   );
 }

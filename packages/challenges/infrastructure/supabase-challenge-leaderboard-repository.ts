@@ -96,7 +96,7 @@ export class SupabaseChallengeLeaderboardRepository implements ChallengeLeaderbo
       season_id: string;
       participant_profile_id: string;
       display_name: string;
-      total_points: number;
+      total_points: number | null;
       rank: number;
     }[];
 
@@ -105,7 +105,7 @@ export class SupabaseChallengeLeaderboardRepository implements ChallengeLeaderbo
         seasonId: row.season_id,
         participantProfileId: row.participant_profile_id,
         displayName: row.display_name,
-        totalPoints: Number(row.total_points),
+        totalPoints: row.total_points === null ? null : Number(row.total_points),
         rank: Number(row.rank),
       })),
     );
@@ -127,7 +127,7 @@ export class SupabaseChallengeLeaderboardRepository implements ChallengeLeaderbo
       branch_id: string | null;
       participant_profile_id: string;
       display_name: string;
-      total_points: number;
+      total_points: number | null;
       rank: number;
     }[];
 
@@ -137,7 +137,7 @@ export class SupabaseChallengeLeaderboardRepository implements ChallengeLeaderbo
         branchId: row.branch_id,
         participantProfileId: row.participant_profile_id,
         displayName: row.display_name,
-        totalPoints: Number(row.total_points),
+        totalPoints: row.total_points === null ? null : Number(row.total_points),
         rank: Number(row.rank),
       })),
     );

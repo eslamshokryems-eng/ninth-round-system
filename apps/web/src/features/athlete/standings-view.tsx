@@ -19,13 +19,13 @@ export function competitionRows(entries: readonly ChallengeLeaderboardEntry[], m
   }));
 }
 
-/** Season points are sent for everybody, but a member is shown only their own. */
+/** A member is shown only their own season points, whatever the database sends. */
 export function seasonRows(entries: readonly SeasonLeaderboardEntry[], profileId: string): StandingRow[] {
   return entries.map((e) => ({
     participantProfileId: e.participantProfileId,
     displayName: e.displayName,
     rank: e.rank,
-    value: e.participantProfileId === profileId ? copy.rank.points(e.totalPoints) : null,
+    value: e.participantProfileId === profileId && e.totalPoints !== null ? copy.rank.points(e.totalPoints) : null,
   }));
 }
 

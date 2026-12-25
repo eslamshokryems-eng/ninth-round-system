@@ -28,6 +28,12 @@ export function day(iso: string, now: Date = new Date()): string {
   });
 }
 
+/** "14:05" for today, "5 January, 14:05" for any other day. */
+export function moment(date: Date, now: Date = new Date()): string {
+  const time = date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  return date.toDateString() === now.toDateString() ? time : `${day(date.toISOString(), now)}, ${time}`;
+}
+
 export const copy = {
   appName: "9th Round",
   tabs: { home: "Home", compete: "Compete", rank: "Rank", me: "Me" },
@@ -39,7 +45,8 @@ export const copy = {
   you: "you",
   unknown: "–",
 
-  stale: "Showing your last update.",
+  stale: "We could not refresh this page. Showing your last update.",
+  notRefreshed: (when: string) => `Not refreshed. Last updated ${when}.`,
   offline: "You are offline. Showing your last update.",
   failed: (what: string) => `We could not load ${what}.`,
 
@@ -132,6 +139,8 @@ export const copy = {
     standings: "Standings",
     fullStandings: "See the full standings",
     you: "Your result",
+    whatResult: "your result",
+    whatEntry: "whether you can join",
     range: (from: string, to: string) => `${from} to ${to}`,
   },
 

@@ -223,7 +223,76 @@ try {
   await s.ctx.setOffline(false);
   await p.waitForTimeout(2500);
   note("31 back online the notice goes", !/You are offline|last update/.test(await main()));
+
+  // Old standings must say that they are old. Coming back to the app is what refreshes them.
+  const comeBack = () => p.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  const down = (url) => p.route(url, (route) => route.fulfill({ status: 503, contentType: "application/json", body: '{"message":"down"}' }));
+  const lastUpdated = p.getByTestId("last-updated");
+  const LEADERBOARD = "**/rest/v1/challenge_leaderboard*";
+  await open(`/rank?c=${cid(2)}`);
+  note("40 fresh standings carry no warning", (await lastUpdated.count()) === 0 && !/last update/i.test(await main()));
+  await down(LEADERBOARD);
+  await comeBack();
+  await lastUpdated.waitFor({ timeout: 10000 }).catch(() => {});
+  note("41 standings that could not be refreshed stay, and say when they are from", /We could not refresh this page/.test(await main()) && /Not refreshed\. Last updated \d\d:\d\d\./.test(await main()) && /Thunder/.test(await main()));
+  await look("rank-stale");
+  await p.getByRole("link", { name: "Me", exact: true }).click();
+  await p.waitForURL(/\/me/);
+  await p.waitForTimeout(1500);
+  note("42 the warning is gone where nothing is old", !/last update/i.test(await main()));
+  await p.unroute(LEADERBOARD);
+  await p.route(LEADERBOARD, async (route) => { await new Promise((r) => setTimeout(r, 3000)); await route.fulfill({ status: 503, contentType: "application/json", body: "{}" }).catch(() => {}); });
+  await p.getByRole("link", { name: "Rank", exact: true }).click();
+  await p.getByText("Thunder").waitFor({ timeout: 10000 });
+  note("43 leaving and coming back does not make them look new, even while a new read is running", (await lastUpdated.count()) === 1);
+  await p.waitForTimeout(3500); // that read fails too
+  await p.unroute(LEADERBOARD);
+  await p.getByRole("button", { name: "Try again" }).click();
+  await lastUpdated.waitFor({ state: "detached", timeout: 10000 }).catch(() => {});
+  note("44 'Try again' refreshes them and the warning goes", (await lastUpdated.count()) === 0 && !/last update/i.test(await main()) && /Thunder/.test(await main()));
+  let release = () => {};
+  const held = new Promise((r) => { release = r; });
+  await p.route(LEADERBOARD, async (route) => { await held; await route.continue().catch(() => {}); });
+  await comeBack();
+  await lastUpdated.waitFor({ timeout: 12000 }).catch(() => {});
+  const hanging = await lastUpdated.count();
+  release();
+  await lastUpdated.waitFor({ state: "detached", timeout: 10000 }).catch(() => {});
+  note("45 a refresh that hangs is reported too, until its answer arrives", hanging === 1 && (await lastUpdated.count()) === 0);
+  await p.unroute(LEADERBOARD);
+  await p.getByRole("button", { name: "This season" }).click();
+  await p.getByText("Season points are private").waitFor({ timeout: 10000 });
+  await down("**/rest/v1/challenge_season_leaderboard_overall*");
+  await comeBack();
+  await lastUpdated.waitFor({ timeout: 10000 }).catch(() => {});
+  note("46 old season standings say so as well", (await lastUpdated.count()) === 1 && /Thunder/.test(await main()));
+  await p.unroute("**/rest/v1/challenge_season_leaderboard_overall*");
+  await open("/my-challenges");
+  await down(LEADERBOARD);
+  await comeBack();
+  await lastUpdated.waitFor({ timeout: 10000 }).catch(() => {});
+  note("47 and so does Home, where my rank is", /We could not refresh this page/.test(await main()) && (await lastUpdated.count()) === 1 && /You are 4th/.test(await main()));
+  await p.unroute(LEADERBOARD);
+
+  await down("**/rest/v1/challenge_results*");
+  await open(`/my-challenges/${cid(2)}`);
+  note("48 a competition's page says when my result cannot load, and keeps the rest", /your result/i.test(await main()) && /We could not load your result\./.test(await main()) && /Most reps wins/.test(await main()) && /Thunder/.test(await main()));
+  await look("detail-result-failed");
+  await p.unroute("**/rest/v1/challenge_results*");
+  await p.getByRole("button", { name: "Try again" }).click();
+  await p.getByText("We could not load your result.").waitFor({ state: "detached", timeout: 10000 }).catch(() => {});
+  note("49 'Try again' there brings the result", !/could not load/.test(await main()) && /your result\s*41 reps/i.test(await main()));
+  await down("**/rest/v1/challenge_participants*");
+  await open(`/my-challenges/${cid(2)}`);
+  note("50 not knowing whether I am in is said, not left blank", /We could not load whether you can join\./.test(await main()));
+  await p.unroute("**/rest/v1/challenge_participants*");
   s.errors.splice(loadErrors);
+
+  // The installed app opens on /sales, the staff start page.
+  await p.goto(`${BASE}/sales`);
+  await p.waitForURL(/\/my-challenges$/, { timeout: 15000 }).catch(() => {});
+  await p.getByText("You are 4th").waitFor({ timeout: 15000 }).catch(() => {});
+  note("51 a member who opens the installed app lands on Home, in the member theme", new URL(p.url()).pathname === "/my-challenges" && /You are 4th/.test(await main()) && (await p.evaluate(() => document.documentElement.dataset.theme)) === "athlete");
 
   await p.route("**/rest/v1/challenges*", async (route) => { await new Promise((r) => setTimeout(r, 4000)); await route.continue().catch(() => {}); });
   await p.goto(`${BASE}/my-challenges`);
@@ -274,6 +343,19 @@ try {
     rings.push(await p.evaluate(() => { const c = getComputedStyle(document.activeElement); return document.activeElement === document.body || c.outlineStyle === "solid"; }));
   }
   note("34 keyboard focus is always visible", rings.every(Boolean), rings.join(","));
+  await open(`/rank?c=${cid(2)}`);
+  const covered = [];
+  for (const height of [844, 640]) {
+    await p.setViewportSize({ width: 360, height });
+    await p.evaluate(() => { document.activeElement?.blur(); window.scrollTo(0, 0); });
+    const everyone = p.getByRole("button", { name: "Show everyone" });
+    await everyone.evaluate((el) => { const all = [...document.querySelectorAll("main a, main button, main select")]; all[all.indexOf(el) - 1].focus({ preventScroll: true }); window.scrollTo(0, 0); });
+    await p.keyboard.press("Tab");
+    await p.waitForTimeout(300);
+    covered.push(await everyone.evaluate((el) => document.activeElement === el && el.getBoundingClientRect().bottom + 4 <= document.querySelector("nav").getBoundingClientRect().top));
+  }
+  await p.setViewportSize({ width: 390, height: 844 });
+  note("52 'Show everyone' is above the tab bar when the keyboard reaches it", covered.every(Boolean), covered.join(","));
   note("35 layout: nothing overflows, no tiny text or tap target, at any width", problems.length === 0, [...new Set(problems)].slice(0, 8).join("; "));
   await p.setViewportSize({ width: 195, height: 422 }); // 390px at 200% zoom
   await p.waitForTimeout(300);
