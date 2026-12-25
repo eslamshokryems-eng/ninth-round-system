@@ -58,6 +58,7 @@ const admin = await tokenFor(ACCOUNTS.admin);
 const coach = await tokenFor(ACCOUNTS.coach1);
 const seededMember = await tokenFor(ACCOUNTS.member01);
 
+const managerBranch = sql(`select branch_id from profiles where id = '${ACCOUNTS.manager.id}'`);
 let r = await post(CREATE, { fullName: "Api Member", phone: "01012345678", password: "pilot123" });
 note("A1 no session is refused", r.status === 401, `status ${r.status}`);
 r = await post(CREATE, { fullName: "Api Member", phone: "01012345678", password: "pilot123" }, coach);
@@ -74,11 +75,11 @@ note("A6 short password is refused", r.status === 400 && r.body?.error?.code ===
 r = await post(CREATE, { fullName: "Api Member", phone: "+20 101 234 5678", password: "pilot123" }, manager);
 const apiMemberId = r.body?.profileId;
 note("A7 manager creates a login (number normalised)", r.status === 200 && r.body?.phone === "01012345678" && !!apiMemberId, JSON.stringify(r.body));
-r = await post(CREATE, { fullName: "Someone Else", phone: "٠١٠١٢٣٤٥٦٧٨", password: "other123" }, admin);
+r = await post(CREATE, { fullName: "Someone Else", phone: "٠١٠١٢٣٤٥٦٧٨", password: "other123", branchId: managerBranch }, admin);
 note("A8 same number again (other form, super admin) is refused as duplicate", r.status === 409 && r.body?.error?.code === "MEMBER_LOGIN_EXISTS", JSON.stringify(r.body));
 
 const prof = sql(`select role || '|' || coalesce(phone,'') || '|' || coalesce(full_name,'') || '|' || coalesce(branch_id::text,'') || '|' || coalesce(employee_code,'') from profiles where id = '${apiMemberId}'`);
-note("A9 profile is a plain member with the phone and name, no branch, no Employee ID", prof === "member|01012345678|Api Member||", prof);
+note("A9 profile is a plain member with the phone and name, the manager's branch, no Employee ID", prof === `member|01012345678|Api Member|${managerBranch}|`, prof);
 const audit = sql(`select count(*) from admin_audit_log where action = 'create_member_login' and target_id::text = '${apiMemberId}' and admin_id::text = '${ACCOUNTS.manager.id}'`);
 note("A10 creation is in the audit log, attributed to the manager", audit === "1", `rows ${audit}`);
 

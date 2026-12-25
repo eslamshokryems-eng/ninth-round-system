@@ -12,6 +12,7 @@ const ERROR_CODE_TO_MESSAGE: Record<string, string> = {
   INVALID_EMAIL: "Enter a valid email address.",
   SIGN_IN_FAILED: "Incorrect Employee ID, mobile number or password.",
   INVALID_MOBILE: "Enter a valid Egyptian mobile number (01XXXXXXXXX).",
+  INVALID_DATE_OF_BIRTH: "Enter a valid date of birth.",
   MEMBER_LOGIN_EXISTS: "A member login already exists for this mobile number. Use Reset password instead.",
   MEMBER_LOGIN_NOT_FOUND: "No member login exists for this mobile number.",
   FULL_NAME_REQUIRED: "Enter the member's full name.",

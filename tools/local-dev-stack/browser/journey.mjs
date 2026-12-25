@@ -72,19 +72,13 @@ let challengeId = null;
   await page.waitForTimeout(3500);
   await shot(page, "j03-manager-draft-detail");
   const draftText = await text(page);
-  note("a draft shows the Lifecycle card with a Publish action", /Publish competition/.test(draftText));
+  note("a draft says members cannot join yet and offers Open to members", /Members cannot join yet/i.test(draftText) && /Open to members/.test(draftText));
 
-  // ---- publish -> open registration (no confirmation: both are reversible in effect)
-  await page.getByRole("button", { name: "Publish competition" }).click();
-  await page.waitForTimeout(3500);
-  note("publishing works from the UI",
-    sql(`select status from challenges where id = '${challengeId}'`) === "published",
-    `database: ${sql(`select status from challenges where id = '${challengeId}'`)}`);
-
-  await page.getByRole("button", { name: "Open registration" }).click();
+  // ---- one button takes draft -> published -> registration_open
+  await page.getByRole("button", { name: "Open to members" }).click();
   await page.waitForTimeout(3500);
   await shot(page, "j04-manager-registration-open");
-  note("opening registration works from the UI",
+  note("one click opens the competition to members",
     sql(`select status from challenges where id = '${challengeId}'`) === "registration_open");
 }
 

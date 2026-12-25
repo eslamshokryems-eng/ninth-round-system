@@ -213,9 +213,10 @@ await section("eligibility rules", async () => {
   await click(page, "Add rule");
 
   // a MEMBER-visible effect: after registration opens the card is gone and the server refuses
-  await click(page, "Publish competition");
+  await rpcAs(ACCOUNTS.admin, "set_challenge_status", { p_challenge_id: gid, p_status: "published" });
+  await open(page, gid);
   note("the card is still offered while published", (await page.locator('[data-testid="eligibility-card"]').count()) === 1);
-  await click(page, "Open registration");
+  await click(page, "Open to members");
   await shot(page, "m2-10-rules-locked");
   note("once registration opens the Eligibility rules card disappears", (await page.locator('[data-testid="eligibility-card"]').count()) === 0);
   const late = await rpcAs(ACCOUNTS.admin, "add_challenge_eligibility_rule", { p_challenge_id: gid, p_rule_type: "min_age", p_age: 18 });
@@ -238,8 +239,7 @@ await section("branch competition set-up", async () => {
   await click(page, "Add rule");
   await shot(page, "m2-10b-manager-own-rule");
   note("a branch manager can add a rule to their own branch's competition", val(`select count(*) from challenge_eligibility_rules where challenge_id='${nid}' and rule_type='min_age'`) === "1");
-  await click(page, "Publish competition");
-  await click(page, "Open registration");
+  await click(page, "Open to members");
   for (const a of [ACCOUNTS.member01, ACCOUNTS.member02]) {
     const m = await newSession(browser, a.email);
     await login(m.page, a);
@@ -394,15 +394,13 @@ await section("branch isolation and role access", async () => {
   note("…and the draft is still a draft", val(`select status from challenges where id='${mid}'`) === "draft");
 
   // --- once PUBLISHED it is visible, but still not manageable by the Nasr manager
-  await open(sa.page, mid);
-  await click(sa.page, "Publish competition");
+  await rpcAs(ACCOUNTS.admin, "set_challenge_status", { p_challenge_id: mid, p_status: "published" });
   await m.goto(`${BASE}/challenges`, { waitUntil: "networkidle" });
   await m.waitForTimeout(3000);
   note("once published the Maadi competition is visible to the Nasr manager", (await text(m)).includes(T.maadi));
   await open(m, mid);
   await shot(m, "m2-19-manager-maadi-published");
-  const tm = await text(m);
-  note("…but with NO Lifecycle and NO Eligibility card", !/Lifecycle/.test(tm) && (await m.locator('[data-testid="eligibility-card"]').count()) === 0);
+  note("…but with NO Lifecycle and NO Eligibility card", (await m.locator('[data-testid="lifecycle-card"]').count()) === 0 && (await m.locator('[data-testid="eligibility-card"]').count()) === 0);
   const st2 = await rpcAs(ACCOUNTS.manager, "set_challenge_status", { p_challenge_id: mid, p_status: "registration_open" });
   note("…and the server still refuses the status change", !st2.ok, JSON.stringify(st2.body)?.slice(0, 110));
   note("…the competition stayed published", val(`select status from challenges where id='${mid}'`) === "published");
@@ -410,11 +408,10 @@ await section("branch isolation and role access", async () => {
   // --- GLOBAL + MULTI: the branch manager manages neither
   const gl = id(T.global), mu = id(T.multi);
   await open(m, gl);
-  note("the branch manager has no Lifecycle card on a GLOBAL competition", !/Lifecycle/.test(await text(m)));
-  await open(sa.page, mu);
-  await click(sa.page, "Publish competition");
+  note("the branch manager has no Lifecycle card on a GLOBAL competition", (await m.locator('[data-testid="lifecycle-card"]').count()) === 0);
+  await rpcAs(ACCOUNTS.admin, "set_challenge_status", { p_challenge_id: mu, p_status: "published" });
   await open(m, mu);
-  note("…nor on a MULTI_BRANCH competition", !/Lifecycle/.test(await text(m)));
+  note("…nor on a MULTI_BRANCH competition", (await m.locator('[data-testid="lifecycle-card"]').count()) === 0);
   const stm = await rpcAs(ACCOUNTS.manager, "set_challenge_status", { p_challenge_id: mu, p_status: "registration_open" });
   note("…and the server refuses a branch manager on a MULTI_BRANCH competition", !stm.ok, JSON.stringify(stm.body)?.slice(0, 110));
 
@@ -444,7 +441,7 @@ await section("branch isolation and role access", async () => {
     await mem.page.goto(`${BASE}${path}`, { waitUntil: "networkidle" });
     await mem.page.waitForTimeout(3000);
     const body = await text(mem.page);
-    note(`a member opening ${path} gets no staff controls`, !(await mem.page.getByRole("button", { name: /New competition|Create season|Save range|Publish competition/ }).count()) && !/Season name/.test(body));
+    note(`a member opening ${path} gets no staff controls`, !(await mem.page.getByRole("button", { name: /New competition|Create season|Save range|Publish competition|Open to members/ }).count()) && !/Season name/.test(body));
   }
   await shot(mem.page, "m2-21-member-on-staff-url");
   const memRule = await rpcAs(ACCOUNTS.member01, "add_challenge_eligibility_rule", { p_challenge_id: id(T.global), p_rule_type: "min_age", p_age: 5 });

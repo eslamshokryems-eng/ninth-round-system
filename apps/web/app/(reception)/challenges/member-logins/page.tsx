@@ -41,7 +41,11 @@ export default function MemberLoginsPage() {
     void getChallengesModule()
       .listChallengeBranches.execute()
       .then((result) => {
-        if (alive && result.isOk) setBranches(result.value.map((b) => ({ id: b.id, name: b.name })));
+        if (!alive || result.isErr) return;
+        const options = result.value.map((b) => ({ id: b.id, name: b.name }));
+        setBranches(options);
+        // One branch: nothing to choose, so it is used and the picker is hidden.
+        if (options.length === 1 && options[0]) setBranchId(options[0].id);
       });
     return () => {
       alive = false;
@@ -51,6 +55,7 @@ export default function MemberLoginsPage() {
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
+  const [dateOfBirth, setDateOfBirth] = useState("");
   const [isCreating, setIsCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
   const [created, setCreated] = useState<{ name: string; phone: string } | null>(null);
@@ -81,6 +86,7 @@ export default function MemberLoginsPage() {
       fullName,
       phone,
       password,
+      ...(dateOfBirth ? { dateOfBirth } : {}),
       ...(isSuperAdmin ? { branchId } : {}),
     });
     setIsCreating(false);
@@ -94,6 +100,7 @@ export default function MemberLoginsPage() {
       setFullName("");
       setPhone("");
       setPassword("");
+      setDateOfBirth("");
     } else {
       setCreateError(body.error ? translateErrorCode(body.error.code) : translateErrorCode("ACCOUNT_CREATE_FAILED"));
     }
@@ -158,7 +165,13 @@ export default function MemberLoginsPage() {
               minLength={MEMBER_PASSWORD_MIN_LENGTH}
               required
             />
-            {isSuperAdmin ? (
+            <TextField
+              label="Date of birth (needed for competitions with an age limit)"
+              type="date"
+              value={dateOfBirth}
+              onChange={(event) => setDateOfBirth(event.target.value)}
+            />
+            {isSuperAdmin && branches.length !== 1 ? (
               <label className="flex flex-col gap-1 text-sm text-muted">
                 Member&rsquo;s branch
                 <select

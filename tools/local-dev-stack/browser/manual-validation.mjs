@@ -79,12 +79,9 @@ await stage("2-3 publish and open", async () => {
   const p = mgr.page;
   await open(p, cid);
   await shot(p, "mv-03-manager-draft");
-  note("2  the Branch Manager sees the Super Admin's draft for their own branch", /Publish competition/.test(await text(p)));
-  await click(p, "Publish competition");
-  note("2  publishing works", val(`select status from challenges where id='${cid}'`) === "published");
-  await shot(p, "mv-04-manager-published");
-  await click(p, "Open registration");
-  note("3  opening registration works", val(`select status from challenges where id='${cid}'`) === "registration_open");
+  note("2  the Branch Manager sees the Super Admin's draft for their own branch", /Open to members/.test(await text(p)));
+  await click(p, "Open to members");
+  note("3  one click opens it to members", val(`select status from challenges where id='${cid}'`) === "registration_open");
   await shot(p, "mv-05-manager-registration-open");
 });
 

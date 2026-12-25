@@ -166,6 +166,31 @@ export default function ChallengeDetailPage() {
     await load();
   }
 
+  async function openToMembers(challenge: ChallengeDetail) {
+    const { setChallengeStatus } = getChallengesModule();
+    if (challenge.status === "draft") {
+      const published = await setChallengeStatus.execute({
+        challengeId: challenge.id,
+        currentStatus: "draft",
+        nextStatus: "published",
+        reason: "",
+      });
+      if (published.isErr) {
+        await load();
+        return published;
+      }
+    }
+    const opened = await setChallengeStatus.execute({
+      challengeId: challenge.id,
+      currentStatus: "published",
+      nextStatus: "registration_open",
+      reason: "",
+    });
+    // Show the step that did succeed, so the button continues from there.
+    if (opened.isErr) await load();
+    return opened;
+  }
+
   if (isLoading) {
     return (
       <div className="space-y-6">
@@ -237,6 +262,36 @@ export default function ChallengeDetailPage() {
         (() => {
           const next = nextChallengeStatus(detail.status)!;
           const needsConfirm = challengeStatusNeedsConfirmation(next);
+          // Draft and Published look the same to a member (nothing to join), so
+          // both are one button: it takes the remaining steps in order. If the
+          // second step fails, the competition stays Published and the same
+          // button finishes the job.
+          if (next === "published" || next === "registration_open") {
+            const registrationOver = new Date(detail.registrationEndAt).getTime() <= Date.now();
+            return (
+              <Card className="border-danger/40 p-5" data-testid="lifecycle-card">
+                <SectionHeader
+                  title="Members cannot join yet"
+                  subtitle={
+                    registrationOver
+                      ? `Registration closed on ${formatDateTime(detail.registrationEndAt)}, so nobody could join. Create a new competition with a later closing date.`
+                      : "Open it when the details below are right. The eligibility rules are fixed from then on."
+                  }
+                />
+                {registrationOver ? null : (
+                  <Button
+                    className="mt-4"
+                    isLoading={busyKey === "status"}
+                    onClick={() =>
+                      void run("status", () => openToMembers(detail), "Members can now see this competition and join it.")
+                    }
+                  >
+                    Open to members
+                  </Button>
+                )}
+              </Card>
+            );
+          }
           return (
             <Card className="p-5" data-testid="lifecycle-card">
               <SectionHeader

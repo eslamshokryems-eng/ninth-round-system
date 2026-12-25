@@ -30,8 +30,12 @@ export const ACCOUNTS = {
 };
 export const PASSWORD = "demo1234";
 
-/** Errors this LOCAL setup produces by construction (no email provider), not app defects. */
-const EXPECTED_LOCAL_ERRORS = [/status of 500 .*Internal Server Error/i, /status of 429 .*Too Many Requests/i];
+/** Errors this LOCAL setup produces by construction (no email provider, no Realtime in gateway.mjs), not app defects. */
+const EXPECTED_LOCAL_ERRORS = [
+  /status of 500 .*Internal Server Error/i,
+  /status of 429 .*Too Many Requests/i,
+  /WebSocket connection to 'ws:\/\/127\.0\.0\.1:\d+\/realtime\/v1\/websocket.*response code: 404/i,
+];
 export const realErrors = (errors) => errors.filter((e) => !EXPECTED_LOCAL_ERRORS.some((r) => r.test(e)));
 
 export const results = [];

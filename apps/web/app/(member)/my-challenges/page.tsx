@@ -101,8 +101,15 @@ export default function MyChallengesPage() {
   );
 
   const openToJoin = useMemo(
-    () => challenges.filter((challenge) => isRegistrationOpen(challenge) && !joinedChallengeIds.has(challenge.id)),
-    [challenges, joinedChallengeIds],
+    () =>
+      challenges.filter(
+        (challenge) =>
+          isRegistrationOpen(challenge) &&
+          !joinedChallengeIds.has(challenge.id) &&
+          // Another branch's competition can never be joined, so it is not offered.
+          (challenge.scope !== "BRANCH" || !ownBranchId || challenge.branchId === ownBranchId),
+      ),
+    [challenges, joinedChallengeIds, ownBranchId],
   );
 
   const challengeById = useMemo(
@@ -258,7 +265,7 @@ export default function MyChallengesPage() {
                   </div>
 
                   <div className="flex flex-wrap items-end gap-3">
-                    {challenge.scope !== "GLOBAL" ? (
+                    {branches.length === 1 ? null : challenge.scope !== "GLOBAL" ? (
                       <SelectField label="Competing for" value={ownBranchId ?? ""} onChange={() => undefined} disabled>
                         <option value="">Select a branch…</option>
                         {branches.map((branch) => (

@@ -138,6 +138,20 @@ export default function ChallengesPage() {
     }
   }, [isSuperAdmin, branchId]);
 
+  // While the gym runs one branch there is nothing to choose: that branch is
+  // used and the scope/branch pickers stay hidden. They return by themselves
+  // as soon as a second branch exists.
+  const onlyBranch = branches.length === 1 ? branches[0] : undefined;
+  const onlyBranchId = onlyBranch?.id;
+  useEffect(() => {
+    if (!onlyBranchId) return;
+    setForm((previous) =>
+      previous.scope === "BRANCH" && previous.branchId === onlyBranchId
+        ? previous
+        : { ...previous, scope: "BRANCH", branchId: onlyBranchId, multiBranchIds: [] },
+    );
+  }, [onlyBranchId]);
+
   const update = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) =>
     setForm((previous) => ({ ...previous, [key]: value }));
 
@@ -160,6 +174,11 @@ export default function ChallengesPage() {
     }
     if (form.scope === "MULTI_BRANCH" && form.multiBranchIds.length === 0) {
       setFormError("Select at least one branch for a multi-branch competition.");
+      return;
+    }
+
+    if (new Date(form.registrationEndAt).getTime() <= Date.now()) {
+      setFormError("Registration closes in the past, so nobody could join. Choose a later date and time.");
       return;
     }
 
@@ -200,7 +219,7 @@ export default function ChallengesPage() {
       setFormError(result.error.message);
       return;
     }
-    setSuccessMessage(`"${form.title.trim()}" created. It starts as a draft — publish it when you are ready.`);
+    setSuccessMessage(`"${form.title.trim()}" created. Members cannot see it yet: open it from the list below and press "Open to members".`);
     setIsFormOpen(false);
     update("title", "");
     update("description", "");
@@ -289,19 +308,21 @@ export default function ChallengesPage() {
                 <option value="kickboxing">Kickboxing</option>
                 <option value="mma">MMA</option>
               </SelectField>
-              <SelectField
-                label="Scope"
-                value={form.scope}
-                onChange={(e) => update("scope", e.target.value as ChallengeScope)}
-                disabled={!isSuperAdmin}
-              >
-                <option value="BRANCH">Single branch</option>
-                {isSuperAdmin ? <option value="GLOBAL">All branches</option> : null}
-                {isSuperAdmin ? <option value="MULTI_BRANCH">Selected branches</option> : null}
-              </SelectField>
+              {onlyBranch ? null : (
+                <SelectField
+                  label="Scope"
+                  value={form.scope}
+                  onChange={(e) => update("scope", e.target.value as ChallengeScope)}
+                  disabled={!isSuperAdmin}
+                >
+                  <option value="BRANCH">Single branch</option>
+                  {isSuperAdmin ? <option value="GLOBAL">All branches</option> : null}
+                  {isSuperAdmin ? <option value="MULTI_BRANCH">Selected branches</option> : null}
+                </SelectField>
+              )}
             </div>
 
-            {form.scope === "BRANCH" ? (
+            {form.scope === "BRANCH" && !onlyBranch ? (
               <SelectField
                 label="Branch"
                 value={form.branchId}
@@ -473,6 +494,9 @@ export default function ChallengesPage() {
                         {humanize(challenge.category)} · {scopeLabel(challenge.scope)} · {challenge.measurementUnit} ·
                         weight {challenge.weight}
                       </p>
+                      {challenge.status === "draft" || challenge.status === "published" ? (
+                        <p className="mt-1 text-xs font-medium text-danger">Members cannot join yet</p>
+                      ) : null}
                     </div>
                     <div className="shrink-0 text-xs text-muted sm:text-right">
                       <div>

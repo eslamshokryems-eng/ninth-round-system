@@ -33,7 +33,7 @@ export async function POST(request: Request) {
   if (verified instanceof Response) return verified;
   const { actingRole, callerId, serviceRoleKey } = verified;
 
-  let body: { fullName?: unknown; phone?: unknown; password?: unknown; branchId?: unknown };
+  let body: { fullName?: unknown; phone?: unknown; password?: unknown; branchId?: unknown; dateOfBirth?: unknown };
   try {
     body = await request.json();
   } catch {
@@ -44,6 +44,7 @@ export async function POST(request: Request) {
   const rawPhone = typeof body.phone === "string" ? body.phone : "";
   const password = typeof body.password === "string" ? body.password : "";
   const requestedBranchId = typeof body.branchId === "string" ? body.branchId.trim() : "";
+  const dateOfBirth = typeof body.dateOfBirth === "string" ? body.dateOfBirth.trim() : "";
 
   if (!fullName) {
     return errorResponse("FULL_NAME_REQUIRED", "Enter the member's full name.", 400);
@@ -55,6 +56,11 @@ export async function POST(request: Request) {
   }
   if (password.length < MEMBER_PASSWORD_MIN_LENGTH) {
     return errorResponse("INVALID_PASSWORD", "Password must be at least 6 characters.", 400);
+  }
+
+  // Optional, but a competition with an age limit refuses a member without one.
+  if (dateOfBirth && !isValidDateOfBirth(dateOfBirth)) {
+    return errorResponse("INVALID_DATE_OF_BIRTH", "Enter a valid date of birth.", 400);
   }
 
   const adminClient = createClient<Database>(env.supabaseUrl ?? "", serviceRoleKey);
@@ -93,7 +99,7 @@ export async function POST(request: Request) {
   // branch here, in the same trusted server-side context. Role is left untouched.
   const { error: updateError } = await adminClient
     .from("profiles")
-    .update({ phone, branch_id: branchId })
+    .update({ phone, branch_id: branchId, ...(dateOfBirth ? { date_of_birth: dateOfBirth } : {}) })
     .eq("id", created.user.id);
   if (updateError) {
     // Don't leave a half-made login behind: remove it so the manager can retry.
@@ -110,4 +116,16 @@ export async function POST(request: Request) {
   });
 
   return Response.json({ profileId: created.user.id, phone });
+}
+
+/** A real calendar date (YYYY-MM-DD), after 1900 and before today. */
+function isValidDateOfBirth(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(`${value}T00:00:00Z`);
+  return (
+    !Number.isNaN(parsed.getTime()) &&
+    parsed.toISOString().slice(0, 10) === value &&
+    value > "1900-01-01" &&
+    parsed.getTime() < Date.now()
+  );
 }
