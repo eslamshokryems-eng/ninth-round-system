@@ -39,6 +39,7 @@ await record("1-member.webm", ACCOUNTS.member01, async (p) => {
   await pause(p, 3500);
   await p.mouse.wheel(0, 700); await pause(p, 2500);
   await p.mouse.wheel(0, 700); await pause(p, 2500);
+  await p.goto(`${BASE}/compete?view=mine`, { waitUntil: "networkidle" }); await pause(p, 2500);
   await p.locator('a[href^="/my-challenges/"]').first().click(); await pause(p, 4500);
   await p.mouse.wheel(0, 500); await pause(p, 3000);
 });

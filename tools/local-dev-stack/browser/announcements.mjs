@@ -30,9 +30,14 @@ try {
   m.on("console", (e) => e.type() === "error" && mErrors.push(e.text()));
   m.on("pageerror", (e) => mErrors.push(String(e)));
   await login(m, member01);
-  await m.getByText("Offers for you").waitFor({ timeout: 20000 });
+  const tape = m.getByTestId("tape");
+  await tape.locator("dd", { hasText: /\d/ }).first().waitFor({ timeout: 20000 });
+  await m.waitForLoadState("networkidle");
   const points = Number(sql(`select coalesce(sum(points_delta),0) from challenge_points_ledger where participant_profile_id='${member01.id}'`));
-  note("1 the home greets the member and shows their own points", /Hi, /.test(await text(m)) && Number(await m.locator("dl dd").first().textContent()) === points, `points=${points}`);
+  const firstName = sql(`select split_part(full_name,' ',1) from profiles where id='${member01.id}'`);
+  note("1 the home greets the member and shows their own points", (await m.locator("h1").textContent()) === firstName && Number(await tape.locator("dd").first().textContent()) === points, `points=${points}`);
+  await m.goto(`${BASE}/me`, { waitUntil: "networkidle" });
+  await m.getByTestId("offers-card").getByRole("switch").waitFor({ timeout: 20000 });
   note("2 offers start switched off", !(await m.getByLabel(/Send me 9th Round offers/).isChecked()));
 
   // ------------------------------------------------ staff page
@@ -81,6 +86,7 @@ try {
     (await card.locator("img").evaluate((img) => img.naturalWidth)) === 600);
   await card.getByRole("button", { name: "Copy code" }).click();
   note("10 the code can be copied", (await m.evaluate(() => navigator.clipboard.readText())) === "9ROUND20");
+  await m.getByTestId("unread-count").waitFor({ state: "detached", timeout: 10000 }).catch(() => {});
   note("11 opening the page clears the bell but keeps the New mark", (await m.getByTestId("unread-count").count()) === 0 && /New/.test(await card.textContent()));
   await shot(m, "ann-03-notifications");
   await a.page.reload({ waitUntil: "networkidle" });
@@ -152,8 +158,8 @@ try {
   await m.goto("about:blank");
   const again = await ctx.newPage();
   await again.goto(`${BASE}/my-challenges`, { waitUntil: "networkidle" });
-  await again.getByText("Offers for you").waitFor({ timeout: 20000 }).catch(() => {});
-  note("28 closing and reopening keeps the member signed in", /Hi, /.test(await text(again)));
+  await again.getByTestId("tape").waitFor({ timeout: 20000 }).catch(() => {});
+  note("28 closing and reopening keeps the member signed in", (await again.locator("h1").textContent()) === firstName && /\/my-challenges/.test(again.url()));
   const errors = [...realErrors(a.errors), ...realErrors(mErrors)];
   note("29 no unexpected browser errors", errors.length === 0, errors.slice(0, 3).join(" | "));
 } finally {

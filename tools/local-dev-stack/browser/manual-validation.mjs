@@ -88,7 +88,7 @@ await stage("2-3 publish and open", async () => {
 // ------------------------------------------------------------ 4. MEMBER joins
 await stage("4 join", async () => {
   const p = mem.page;
-  await p.goto(`${BASE}/my-challenges`, { waitUntil: "networkidle" }); await p.waitForTimeout(3500);
+  await p.goto(`${BASE}/compete`, { waitUntil: "networkidle" }); await p.waitForTimeout(3500);
   note("4  the member sees the competition open for registration", (await text(p)).includes(TITLE));
   const card = p.locator("li, div").filter({ has: p.locator(`a:has-text("${TITLE}")`) }).filter({ has: p.getByRole("button", { name: "Join" }) }).last();
   await shot(p, "mv-06-member-before-join");
@@ -216,10 +216,10 @@ await stage("13 standings", async () => {
   await shot(p, "mv-24-member-standings");
   const t = await text(p);
   note("13 the member sees the final standings: their display name with the CORRECTED 48", /Desert Hawk/.test(t) && /48/.test(t) && !/\b45 reps\b/.test(t), "");
-  await p.goto(`${BASE}/my-challenges`, { waitUntil: "networkidle" }); await p.waitForTimeout(3500);
+  await p.goto(`${BASE}/me`, { waitUntil: "networkidle" }); await p.waitForTimeout(3500);
   await shot(p, "mv-25-member-results-history");
   const mine = await text(p);
-  note("13 …and their own results list keeps the rejected attempt visible", /Rejected/.test(mine) && /Approved/.test(mine));
+  note("13 …and their own results list keeps the rejected attempt visible", /Not approved/.test(mine) && /Approved/.test(mine));
   note("13 …with no control to submit or change a result", (await p.getByRole("button", { name: /Submit result|Resubmit result|Request correction/ }).count()) === 0);
   note("13 no real client errors in the member session", realErrors(mem.errors).length === 0, realErrors(mem.errors).slice(0, 2).join(" | "));
 });

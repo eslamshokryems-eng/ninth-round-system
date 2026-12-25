@@ -39,6 +39,7 @@ try {
   const m = await newSession(browser, "member");
   await m.page.setViewportSize({ width: 390, height: 844 });
   await login(m.page, member01);
+  await m.page.goto(`${BASE}/me`, { waitUntil: "networkidle" });
   const add = m.page.getByRole("button", { name: "Add your photo" });
   await add.waitFor({ timeout: 20000 });
   note("1 a member without a photo is invited to add one", stored() === "");
