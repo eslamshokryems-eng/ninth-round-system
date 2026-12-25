@@ -177,7 +177,7 @@ try {
 
   // ---- Me and notifications ----
   await open("/me");
-  note("23 Me: record, offers, sign out; no invented WhatsApp number", /fight record/i.test(await main()) && /41 reps/.test(await main()) && (await p.getByRole("switch").count()) === 1 && (await p.locator('a[href*="wa.me"]').count()) === 0);
+  note("23 Me: record, offers, sign out, and the front desk's WhatsApp", /fight record/i.test(await main()) && /41 reps/.test(await main()) && (await p.getByRole("switch").count()) === 1 && (await p.locator('a[href*="wa.me"]').evaluateAll((els) => els.map((el) => el.href).join())) === "https://wa.me/201222266463");
   await look("me");
   await open("/my-notifications");
   await look("notifications");
