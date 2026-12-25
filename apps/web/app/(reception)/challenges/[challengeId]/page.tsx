@@ -11,6 +11,7 @@ import type {
 import type { TrainerSummary } from "@9thround/reception";
 import { useAuthStore } from "../../../../src/features/auth/store";
 import { getChallengesModule, getReceptionModule } from "../../../../src/lib/composition-root";
+import { Avatar } from "../../../../src/components/ui/avatar";
 import { Card } from "../../../../src/components/ui/card";
 import { Button } from "../../../../src/components/ui/button";
 import { TextField } from "../../../../src/components/ui/text-field";
@@ -61,6 +62,7 @@ export default function ChallengeDetailPage() {
 
   const [detail, setDetail] = useState<ChallengeDetail | null>(null);
   const [participants, setParticipants] = useState<ChallengeParticipantRow[]>([]);
+  const [photos, setPhotos] = useState<ReadonlyMap<string, string>>(new Map());
   const [results, setResults] = useState<ChallengeResultRow[]>([]);
   const [reviews, setReviews] = useState<ChallengeResultReviewRow[]>([]);
   const [leaderboard, setLeaderboard] = useState<ChallengeLeaderboardEntry[]>([]);
@@ -114,6 +116,17 @@ export default function ChallengeDetailPage() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Photos are fetched when the roster changes, not on every refresh.
+  const rosterKey = participants.map((p) => p.participantProfileId).sort().join();
+  useEffect(() => {
+    if (!rosterKey) return;
+    void getChallengesModule()
+      .memberPhotos.listFor(rosterKey.split(","))
+      .then((result) => {
+        if (result.isOk) setPhotos(result.value);
+      });
+  }, [rosterKey]);
 
   // Athletes enter from their own phones and coaches record results at the
   // same time, so the page keeps itself up to date.
@@ -495,7 +508,10 @@ export default function ChallengeDetailPage() {
               return (
                 <div key={row.id} className="rounded-lg border border-white/10 p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
+                    <div className="flex flex-wrap items-center">
+                      <span className="mr-3">
+                        <Avatar name={row.displayName} photo={photos.get(row.participantProfileId) ?? null} />
+                      </span>
                       <span className="font-medium text-fg">{row.displayName ?? "Unnamed athlete"}</span>
                       <span className="ml-2 text-sm text-muted">
                         {row.resultValue} {row.measurementUnit}
@@ -585,12 +601,15 @@ export default function ChallengeDetailPage() {
               {visibleParticipants.map((participant) => (
                 <li key={participant.id} className="py-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="min-w-0">
-                      <span className="font-medium text-fg">{participant.displayName ?? "No display name yet"}</span>
-                      <StatusBadge label={humanize(participant.status)} tone={participantStatusTone(participant.status)} />
-                      {participant.eligibilityReason ? (
-                        <p className="mt-1 text-xs text-muted">{participant.eligibilityReason}</p>
-                      ) : null}
+                    <div className="flex min-w-0 items-center gap-3">
+                      <Avatar name={participant.displayName} photo={photos.get(participant.participantProfileId) ?? null} />
+                      <div className="min-w-0">
+                        <span className="font-medium text-fg">{participant.displayName ?? "No display name yet"}</span>
+                        <StatusBadge label={humanize(participant.status)} tone={participantStatusTone(participant.status)} />
+                        {participant.eligibilityReason ? (
+                          <p className="mt-1 text-xs text-muted">{participant.eligibilityReason}</p>
+                        ) : null}
+                      </div>
                     </div>
                     <span className="text-xs text-muted">joined {formatDate(participant.requestedAt)}</span>
                   </div>

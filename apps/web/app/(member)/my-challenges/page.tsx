@@ -11,6 +11,7 @@ import type {
 import { MAX_DISPLAY_NAME_LENGTH, MIN_DISPLAY_NAME_LENGTH } from "@9thround/challenges";
 import { getChallengesModule } from "../../../src/lib/composition-root";
 import { useAuthStore } from "../../../src/features/auth/store";
+import { MyPhoto } from "../../../src/features/member-photo/my-photo";
 import { AnnouncementCard } from "../../../src/features/announcements/announcement-card";
 import { useMemberAnnouncements } from "../../../src/features/announcements/member-announcements";
 import { Card } from "../../../src/components/ui/card";
@@ -261,6 +262,7 @@ export default function MyChallengesPage() {
   return (
     <div className="space-y-6">
       <PageHeader title={fullName ? `Hi, ${fullName.split(" ")[0]}` : "My account"} subtitle="My competitions, results and offers" />
+      {isMember ? <MyPhoto name={fullName} /> : null}
 
       <dl className="grid grid-cols-2 gap-3 text-center">
         {[

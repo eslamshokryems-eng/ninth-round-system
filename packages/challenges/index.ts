@@ -34,6 +34,8 @@ import { SupabaseChallengeDisplayNameRepository } from "./infrastructure/supabas
 import { SupabaseChallengeLeaderboardRepository } from "./infrastructure/supabase-challenge-leaderboard-repository";
 import { SupabaseMemberAnnouncementRepository } from "./infrastructure/supabase-member-announcement-repository";
 import type { MemberAnnouncementRepository } from "./domain/member-announcement";
+import { SupabaseMemberProfilePhotoRepository } from "./infrastructure/supabase-member-profile-photo-repository";
+import type { MemberProfilePhotoRepository } from "./domain/member-profile-photo";
 
 export type {
   Challenge,
@@ -101,6 +103,9 @@ export {
   MAX_ANNOUNCEMENT_BODY_LENGTH,
   MAX_ANNOUNCEMENT_TITLE_LENGTH,
 } from "./domain/member-announcement";
+
+export type { MemberProfilePhotoRepository } from "./domain/member-profile-photo";
+export { MAX_PROFILE_PHOTO_LENGTH } from "./domain/member-profile-photo";
 
 export type { ChallengeSeasonRepository } from "./domain/challenge-season-repository";
 export type { ChallengeSettingsRepository } from "./domain/challenge-settings-repository";
@@ -192,9 +197,11 @@ export function createChallengesModule(client: TypedSupabaseClient) {
 
   // No rules of its own to add in front of the RPCs, so it is exposed as is.
   const announcements: MemberAnnouncementRepository = new SupabaseMemberAnnouncementRepository(client);
+  const memberPhotos: MemberProfilePhotoRepository = new SupabaseMemberProfilePhotoRepository(client);
 
   return {
     announcements,
+    memberPhotos,
     getOwnTotalPoints: () => participantRepository.getOwnTotalPoints(),
     createChallengeSeason: new CreateChallengeSeasonUseCase(seasonRepository),
     setChallengeWeightRange: new SetChallengeWeightRangeUseCase(settingsRepository),

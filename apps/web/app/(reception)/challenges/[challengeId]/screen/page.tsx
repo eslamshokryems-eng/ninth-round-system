@@ -9,6 +9,8 @@ import { getChallengesModule } from "../../../../../src/lib/composition-root";
 
 const REFRESH_MS = 10_000;
 const ROWS_PER_PAGE = 8;
+/** Photos are looked up again every five minutes, so a new one appears and a removed one goes. */
+const TICKS_PER_PHOTO_REFRESH = 30;
 
 /** Entry positions from left to right on the podium: second, first, third. */
 const PODIUM_ORDER = [1, 0, 2];
@@ -25,13 +27,14 @@ const PLACE_STYLE: Record<number, { block: string; size: string }> = {
  * below, refreshed on its own so an approved result appears without touching
  * the screen. It covers the staff shell but stays behind the same sign-in.
  *
- * It reads only the public standings (display name, result, rank) and the
- * points earned: no phone numbers, real names or unapproved results.
+ * It reads only the public standings (display name, result, rank), the
+ * points earned and the photo a member chose to add: no phone numbers, real names or unapproved results.
  */
 export default function ChallengeScreenPage() {
   const challengeId = useParams<{ challengeId: string }>()?.challengeId ?? "";
   const [detail, setDetail] = useState<ChallengeDetail | null>(null);
   const [entries, setEntries] = useState<ChallengeLeaderboardEntry[]>([]);
+  const [photos, setPhotos] = useState<ReadonlyMap<string, string>>(new Map());
   const [isLoading, setIsLoading] = useState(true);
   const [isOffline, setIsOffline] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -59,6 +62,17 @@ export default function ChallengeScreenPage() {
     }, REFRESH_MS);
     return () => clearInterval(timer);
   }, [load]);
+
+  const athletesKey = entries.map((entry) => entry.participantProfileId).sort().join();
+  const photoRefresh = Math.floor(tick / TICKS_PER_PHOTO_REFRESH);
+  useEffect(() => {
+    if (!athletesKey) return;
+    void getChallengesModule()
+      .memberPhotos.listFor(athletesKey.split(","))
+      .then((result) => {
+        if (result.isOk) setPhotos(result.value);
+      });
+  }, [athletesKey, photoRefresh]);
 
   useEffect(() => {
     const onChange = () => setIsFullscreen(document.fullscreenElement !== null);
@@ -145,6 +159,7 @@ export default function ChallengeScreenPage() {
               const { block, size } = PLACE_STYLE[entry.overallRank] ?? PLACE_STYLE[3]!;
               return (
                 <div key={entry.resultId} className="min-w-0 text-center">
+                  <Face name={entry.displayName} photo={photos.get(entry.participantProfileId)} className="mx-auto h-[14vh] w-[14vh] border-4 border-white/80 text-[5vh]" />
                   <p dir="auto" className={`truncate font-extrabold leading-tight ${size}`}>
                     {entry.displayName}
                   </p>
@@ -170,6 +185,7 @@ export default function ChallengeScreenPage() {
               {visibleRest.map((entry) => (
                 <li key={entry.resultId} className="flex items-center gap-[1vw] py-[0.6vh] text-[1.6vw]">
                   <span className="w-[3vw] text-right font-bold text-slate-400">{entry.overallRank}</span>
+                  <Face name={entry.displayName} photo={photos.get(entry.participantProfileId)} className="h-[4.4vh] w-[4.4vh] text-[1.8vh]" />
                   <span dir="auto" className="min-w-0 flex-1 truncate text-left font-semibold">
                     {entry.displayName}
                   </span>
@@ -186,5 +202,16 @@ export default function ChallengeScreenPage() {
         </main>
       )}
     </div>
+  );
+}
+
+/** The athlete's photo, or their initial when they have not added one. */
+function Face({ name, photo, className }: { name: string; photo: string | undefined; className: string }) {
+  // A small data URL: nothing for next/image to optimise.
+  if (photo) return <img src={photo} alt="" className={`shrink-0 rounded-full object-cover ${className}`} />;
+  return (
+    <span aria-hidden="true" className={`flex shrink-0 items-center justify-center rounded-full bg-slate-700 font-bold text-slate-200 ${className}`}>
+      {name.trim().charAt(0).toUpperCase()}
+    </span>
   );
 }
