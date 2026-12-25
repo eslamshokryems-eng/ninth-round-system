@@ -4,9 +4,12 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { useAuthStore } from "../../src/features/auth/store";
 import { getIdentityModule } from "../../src/lib/composition-root";
 import { Button } from "../../src/components/ui/button";
+import { Bell } from "../../src/components/ui/icons";
+import { MemberAnnouncementsProvider, useMemberAnnouncements } from "../../src/features/announcements/member-announcements";
 
 /**
  * The athlete area's shell and auth guard.
@@ -45,13 +48,16 @@ export default function MemberLayout({ children }: { children: ReactNode }) {
   if (status === "signedOut") return null;
 
   return (
+    <MemberAnnouncementsProvider enabled={role === "member"}>
     <div className="min-h-screen bg-bg">
-      <header className="border-b border-white/10">
+      <header className="border-b border-line bg-surface">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-4 px-4 py-4">
           <div className="flex items-center gap-3">
-            <Image src="/emblem-red.png" alt="9th Round" width={32} height={32} />
+            <Link href="/my-challenges" aria-label="Home">
+              <Image src="/emblem-red.png" alt="9th Round" width={32} height={32} />
+            </Link>
             <div>
-              <p className="text-sm font-semibold text-fg">9th Round Competitions</p>
+              <p className="text-sm font-semibold text-fg">9th Round</p>
               {fullName ? <p className="text-xs text-muted">{fullName}</p> : null}
             </div>
           </div>
@@ -61,6 +67,7 @@ export default function MemberLayout({ children }: { children: ReactNode }) {
                 Staff area
               </a>
             ) : null}
+            {role === "member" ? <NotificationsBell /> : null}
             <Button
               variant="ghost"
               onClick={() => {
@@ -74,5 +81,24 @@ export default function MemberLayout({ children }: { children: ReactNode }) {
       </header>
       <main className="mx-auto max-w-3xl px-4 py-6">{children}</main>
     </div>
+    </MemberAnnouncementsProvider>
+  );
+}
+
+function NotificationsBell() {
+  const { unreadCount } = useMemberAnnouncements();
+  return (
+    <Link
+      href="/my-notifications"
+      aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} new` : "Notifications"}
+      className="relative flex h-10 w-10 items-center justify-center rounded-control text-ink-2 hover:bg-subtle"
+    >
+      <Bell className="h-5 w-5" aria-hidden="true" />
+      {unreadCount > 0 ? (
+        <span className="absolute right-0 top-0 flex h-[18px] min-w-[18px] items-center justify-center rounded-pill bg-brand px-1 text-[11px] font-bold text-white" data-testid="unread-count">
+          {unreadCount > 9 ? "9+" : unreadCount}
+        </span>
+      ) : null}
+    </Link>
   );
 }

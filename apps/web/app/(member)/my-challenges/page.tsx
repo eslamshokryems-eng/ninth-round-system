@@ -11,6 +11,8 @@ import type {
 import { MAX_DISPLAY_NAME_LENGTH, MIN_DISPLAY_NAME_LENGTH } from "@9thround/challenges";
 import { getChallengesModule } from "../../../src/lib/composition-root";
 import { useAuthStore } from "../../../src/features/auth/store";
+import { AnnouncementCard } from "../../../src/features/announcements/announcement-card";
+import { useMemberAnnouncements } from "../../../src/features/announcements/member-announcements";
 import { Card } from "../../../src/components/ui/card";
 import { Button } from "../../../src/components/ui/button";
 import { TextField } from "../../../src/components/ui/text-field";
@@ -33,10 +35,10 @@ import {
 /**
  * The athlete's own view.
  *
- * Three things, in the order they matter: pick a display name (the
- * competition RPCs refuse to register anyone without one), join a
- * competition that is open, then watch your submissions move through
- * review.
+ * The home of the member's permanent account, in the order things matter:
+ * pick a display name (the competition RPCs refuse to register anyone
+ * without one), join a competition that is open, see offers, then watch
+ * results move through review.
  *
  * Results are deliberately read-only here. A result is entered by the
  * coach approved for the competition — submit_challenge_result() checks
@@ -47,6 +49,7 @@ export default function MyChallengesPage() {
   // A member competes for their own branch (profiles.branch_id, set by staff
   // when the login is made); request_challenge_participation() enforces it.
   const ownBranchId = useAuthStore((state) => state.branchId);
+  const isMember = useAuthStore((state) => state.role) === "member";
   const [displayName, setDisplayName] = useState<string | null>(null);
   const [nameDraft, setNameDraft] = useState("");
   const [isSavingName, setIsSavingName] = useState(false);
@@ -58,6 +61,14 @@ export default function MyChallengesPage() {
   const [results, setResults] = useState<ChallengeResultRow[]>([]);
   const [branches, setBranches] = useState<ChallengeBranchOption[]>([]);
 
+  const fullName = useAuthStore((state) => state.fullName);
+  const { items: announcements, reload: reloadAnnouncements } = useMemberAnnouncements();
+  const [points, setPoints] = useState<number | null>(null);
+  // Null: not known (still loading, or not a member account).
+  const [wantsOffers, setWantsOffers] = useState<boolean | null>(null);
+  const [isSavingOffers, setIsSavingOffers] = useState(false);
+  const [offersError, setOffersError] = useState<string | null>(null);
+
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [joinError, setJoinError] = useState<string | null>(null);
@@ -68,13 +79,17 @@ export default function MyChallengesPage() {
     setIsLoading(true);
     setLoadError(null);
     const challengesModule = getChallengesModule();
-    const [nameResult, listResult, mineResult, resultsResult, branchesResult] = await Promise.all([
+    const [nameResult, listResult, mineResult, resultsResult, branchesResult, pointsResult, offersResult] = await Promise.all([
       challengesModule.getOwnChallengeDisplayName.execute(),
       challengesModule.listChallenges.execute(),
       challengesModule.listOwnChallengeParticipations.execute(),
       challengesModule.listOwnChallengeResults.execute(),
       challengesModule.listChallengeBranches.execute(),
+      challengesModule.getOwnTotalPoints(),
+      challengesModule.announcements.getOffersConsent(),
     ]);
+    if (pointsResult.isOk) setPoints(pointsResult.value);
+    if (offersResult.isOk && isMember) setWantsOffers(offersResult.value);
 
     if (nameResult.isOk) {
       setDisplayName(nameResult.value?.displayName ?? null);
@@ -89,7 +104,7 @@ export default function MyChallengesPage() {
     if (resultsResult.isOk) setResults(resultsResult.value);
     if (branchesResult.isOk) setBranches(branchesResult.value);
     setIsLoading(false);
-  }, []);
+  }, [isMember]);
 
   useEffect(() => {
     void load();
@@ -136,6 +151,21 @@ export default function MyChallengesPage() {
     }
     setNameNotice("Display name saved. This is the name other athletes see on the standings.");
     await load();
+  }
+
+  async function handleOffers(optIn: boolean) {
+    setOffersError(null);
+    setIsSavingOffers(true);
+    // Answer the tap at once; put it back if the save fails.
+    setWantsOffers(optIn);
+    const result = await getChallengesModule().announcements.setOffersConsent(optIn);
+    if (result.isErr) {
+      setWantsOffers(!optIn);
+      setOffersError(result.error.message);
+    } else {
+      await reloadAnnouncements();
+    }
+    setIsSavingOffers(false);
   }
 
   async function handleJoin(challenge: ChallengeListItem) {
@@ -189,45 +219,63 @@ export default function MyChallengesPage() {
     );
   }
 
+  const offers = announcements?.filter((item) => item.kind === "offer") ?? [];
+
+  const nameCard = (
+    <Card className="p-5">
+      <SectionHeader
+        title="Your athlete name"
+        subtitle={
+          displayName
+            ? "This is how you appear on the public standings."
+            : "Pick a name before you join — competitions require one."
+        }
+      />
+      <form className="mt-4 space-y-3" onSubmit={handleSaveName}>
+        <TextField
+          label="Display name"
+          value={nameDraft}
+          onChange={(e) => setNameDraft(e.target.value)}
+          minLength={MIN_DISPLAY_NAME_LENGTH}
+          maxLength={MAX_DISPLAY_NAME_LENGTH}
+          placeholder="Iron Fist"
+          required
+        />
+        {nameError ? (
+          <p className="rounded-lg border border-danger/40 bg-danger/5 p-3 text-sm text-danger" role="alert">
+            {nameError}
+          </p>
+        ) : null}
+        {nameNotice ? (
+          <p className="rounded-lg border border-success/40 bg-success/5 p-3 text-sm text-success" role="status">
+            {nameNotice}
+          </p>
+        ) : null}
+        <Button type="submit" isLoading={isSavingName} disabled={nameDraft.trim() === ""}>
+          {displayName ? "Update name" : "Save name"}
+        </Button>
+      </form>
+    </Card>
+  );
+
   return (
     <div className="space-y-6">
-      <PageHeader title="My competitions" subtitle="Join a competition and follow your results" />
+      <PageHeader title={fullName ? `Hi, ${fullName.split(" ")[0]}` : "My account"} subtitle="My competitions, results and offers" />
 
-      {/* ---------------- Display name ---------------- */}
-      <Card className="p-5">
-        <SectionHeader
-          title="Your athlete name"
-          subtitle={
-            displayName
-              ? "This is how you appear on the public standings."
-              : "Pick a name before you join — competitions require one."
-          }
-        />
-        <form className="mt-4 space-y-3" onSubmit={handleSaveName}>
-          <TextField
-            label="Display name"
-            value={nameDraft}
-            onChange={(e) => setNameDraft(e.target.value)}
-            minLength={MIN_DISPLAY_NAME_LENGTH}
-            maxLength={MAX_DISPLAY_NAME_LENGTH}
-            placeholder="Iron Fist"
-            required
-          />
-          {nameError ? (
-            <p className="rounded-lg border border-danger/40 bg-danger/5 p-3 text-sm text-danger" role="alert">
-              {nameError}
-            </p>
-          ) : null}
-          {nameNotice ? (
-            <p className="rounded-lg border border-success/40 bg-success/5 p-3 text-sm text-success" role="status">
-              {nameNotice}
-            </p>
-          ) : null}
-          <Button type="submit" isLoading={isSavingName} disabled={nameDraft.trim() === ""}>
-            {displayName ? "Update name" : "Save name"}
-          </Button>
-        </form>
-      </Card>
+      <dl className="grid grid-cols-2 gap-3 text-center">
+        {[
+          { label: "Points", value: points ?? "–" },
+          { label: "Competitions", value: participations.length },
+        ].map((stat) => (
+          <div key={stat.label} className="flex flex-col-reverse rounded-card border border-line bg-surface p-4 shadow-sm">
+            <dt className="text-13 text-muted">{stat.label}</dt>
+            <dd className="text-2xl font-bold text-ink">{stat.value}</dd>
+          </div>
+        ))}
+      </dl>
+
+      {/* Competitions require a name, so it comes first until there is one. */}
+      {displayName ? null : nameCard}
 
       {/* ---------------- Open to join ---------------- */}
       <Card className="p-5">
@@ -290,6 +338,30 @@ export default function MyChallengesPage() {
               ))}
             </ul>
           )}
+        </div>
+      </Card>
+
+      {/* ---------------- Offers ---------------- */}
+      <Card className="p-5" data-testid="offers-card">
+        <SectionHeader title="Offers for you" subtitle="Discounts and perks for 9th Round members" />
+        <div className="mt-4 space-y-4">
+          {wantsOffers && offers.length === 0 ? <p className="text-sm text-muted">No offers right now. New ones appear in your notifications.</p> : null}
+          {offers.map((offer) => (
+            <AnnouncementCard key={offer.id} item={offer} />
+          ))}
+          {wantsOffers === null ? null : (
+            <label className="flex items-start gap-3 text-sm text-ink">
+              <input
+                type="checkbox"
+                className="mt-0.5 h-4 w-4 accent-[#D92731]"
+                checked={wantsOffers}
+                disabled={isSavingOffers}
+                onChange={(e) => void handleOffers(e.target.checked)}
+              />
+              Send me 9th Round offers and discounts
+            </label>
+          )}
+          {offersError ? <p className="text-sm text-danger" role="alert">{offersError}</p> : null}
         </div>
       </Card>
 
@@ -361,6 +433,8 @@ export default function MyChallengesPage() {
           )}
         </div>
       </Card>
+
+      {displayName ? nameCard : null}
     </div>
   );
 }

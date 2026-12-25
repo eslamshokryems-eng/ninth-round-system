@@ -636,6 +636,15 @@ const signToken = (bucket, name, exp) => crypto.createHmac("sha256", JWT_SECRET)
 async function handleStorage(req, res, path, url) {
   const sign = /^\/storage\/v1\/object\/sign\/([^/]+)\/(.+)$/.exec(path);
   const object = /^\/storage\/v1\/object\/([^/]+)\/(.+)$/.exec(path);
+  const open = /^\/storage\/v1\/object\/public\/([^/]+)\/([^/]+)$/.exec(path);
+  if (open && req.method === "GET") {
+    const [, bucket, name] = open.map(decodeURIComponent);
+    const file = join(STORAGE_DIR, bucket, name);
+    const isPublic = await runSql(`select public from storage.buckets where id = ${lit(bucket)};`);
+    if (isPublic.trim() !== "t" || name.includes("..") || !existsSync(file)) return send(res, 404, { message: "Object not found" });
+    res.writeHead(200, { "Content-Type": JSON.parse(readFileSync(`${file}.meta.json`, "utf8")).type, ...CORS });
+    return res.end(readFileSync(file));
+  }
   if (sign && req.method === "GET") {
     const [, bucket, name] = sign.map(decodeURIComponent);
     const [exp, tok] = String(url.searchParams.get("token") ?? "").split(".");

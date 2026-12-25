@@ -34,7 +34,7 @@ await walled("member01", ACCOUNTS.member01, async ({ page }) => {
   await page.waitForTimeout(3000);
   const t = await text(page);
   await shot(page, "rb-01-member-through-the-wall");
-  note("member01: sees My competitions with their display name and an open competition", /My competitions/.test(t) && (await page.locator("input").first().inputValue()) === "Desert Hawk" && /Winter Kickboxing Round Sprint/.test(t));
+  note("member01: sees My competitions with their display name and an open competition", /My competitions/i.test(t) && (await page.getByLabel("Display name").inputValue()) === "Desert Hawk" && /Winter Kickboxing Round Sprint/.test(t));
 });
 
 // A staff account: the device gate's code is read from the sink by the TEST

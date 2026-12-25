@@ -233,7 +233,10 @@ export default function ChallengesPage() {
         subtitle="Challenges, participants and result review"
         action={
           mayCreate ? (
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <Link href="/challenges/announcements" className="text-sm text-gold underline">
+                Offers &amp; notifications
+              </Link>
               <Link href="/challenges/member-logins" className="text-sm text-gold underline">
                 Member logins
               </Link>

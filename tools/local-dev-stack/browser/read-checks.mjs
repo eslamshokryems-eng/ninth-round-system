@@ -124,7 +124,7 @@ async function login(page, email) {
   await s.page.waitForTimeout(3500);
   await s.page.screenshot({ path: `${SHOTS}/08-member-my-challenges.png`, fullPage: true });
   const body = await s.page.textContent("body");
-  const shownName = await s.page.locator('input').first().inputValue().catch(() => "");
+  const shownName = await s.page.getByLabel("Display name").inputValue().catch(() => "");
   note("the athlete's display name is shown", shownName === "Desert Hawk", `input value: "${shownName}"`);
   note("an open competition is offered to join", body.includes("Winter Kickboxing Round Sprint"), "");
   note("the athlete's own results are listed", /result/i.test(body), "");

@@ -32,6 +32,8 @@ import { SupabaseChallengeParticipantRepository } from "./infrastructure/supabas
 import { SupabaseChallengeResultRepository } from "./infrastructure/supabase-challenge-result-repository";
 import { SupabaseChallengeDisplayNameRepository } from "./infrastructure/supabase-challenge-display-name-repository";
 import { SupabaseChallengeLeaderboardRepository } from "./infrastructure/supabase-challenge-leaderboard-repository";
+import { SupabaseMemberAnnouncementRepository } from "./infrastructure/supabase-member-announcement-repository";
+import type { MemberAnnouncementRepository } from "./domain/member-announcement";
 
 export type {
   Challenge,
@@ -84,6 +86,21 @@ export type { ChallengePointsLedgerEntry } from "./domain/challenge-points-ledge
 export { aggregatePointsByParticipant, sumLedgerPoints } from "./domain/challenge-points-ledger";
 
 export { validateCoachDesignationReason, validateIsDesignatedCoach } from "./domain/challenge-coach-assignment";
+
+export type {
+  AnnouncementAudience,
+  AnnouncementKind,
+  MemberAnnouncement,
+  MemberAnnouncementRepository,
+  PublishAnnouncementInput,
+  SendableAnnouncementKind,
+  SentAnnouncement,
+} from "./domain/member-announcement";
+export {
+  ANNOUNCEMENT_IMAGE_TYPES,
+  MAX_ANNOUNCEMENT_BODY_LENGTH,
+  MAX_ANNOUNCEMENT_TITLE_LENGTH,
+} from "./domain/member-announcement";
 
 export type { ChallengeSeasonRepository } from "./domain/challenge-season-repository";
 export type { ChallengeSettingsRepository } from "./domain/challenge-settings-repository";
@@ -173,7 +190,12 @@ export function createChallengesModule(client: TypedSupabaseClient) {
   const coachRepository = new SupabaseChallengeCoachRepository(client);
   const leaderboardRepository = new SupabaseChallengeLeaderboardRepository(client);
 
+  // No rules of its own to add in front of the RPCs, so it is exposed as is.
+  const announcements: MemberAnnouncementRepository = new SupabaseMemberAnnouncementRepository(client);
+
   return {
+    announcements,
+    getOwnTotalPoints: () => participantRepository.getOwnTotalPoints(),
     createChallengeSeason: new CreateChallengeSeasonUseCase(seasonRepository),
     setChallengeWeightRange: new SetChallengeWeightRangeUseCase(settingsRepository),
     createChallenge: new CreateChallengeUseCase(challengeRepository),

@@ -138,4 +138,16 @@ export class SupabaseChallengeParticipantRepository implements ChallengeParticip
     }
     return ok(await this.attachDisplayNames((data ?? []) as unknown as ParticipantReadRow[]));
   }
+
+  /** The signed-in member's points across every competition, from the append-only ledger. */
+  async getOwnTotalPoints(): Promise<Result<number>> {
+    const { data: userData } = await this.client.auth.getUser();
+    if (!userData.user) return err(domainError("NOT_AUTHENTICATED", "You must be signed in."));
+    const { data, error } = await this.client
+      .from("challenge_points_ledger")
+      .select("points_delta")
+      .eq("participant_profile_id", userData.user.id);
+    if (error) return err(domainError("CHALLENGE_POINTS_FAILED", error.message));
+    return ok(((data ?? []) as { points_delta: number }[]).reduce((sum, row) => sum + Number(row.points_delta), 0));
+  }
 }
