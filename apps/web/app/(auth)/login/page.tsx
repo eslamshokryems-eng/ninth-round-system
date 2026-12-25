@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { readPairedStation } from "../../../src/features/smart-coach/station-device";
 import Image from "next/image";
+import Link from "next/link";
 import { useAuthStore } from "../../../src/features/auth/store";
 import { memberLoginEmailFromPhone } from "@9thround/identity";
 import { STAFF_ROLES } from "../../../src/lib/staff-roles";
@@ -115,6 +116,12 @@ export default function LoginPage() {
             Sign In
           </Button>
         </form>
+        <p className="mt-6 text-center text-13 text-muted">
+          New member?{" "}
+          <Link href="/join" className="font-semibold text-brand underline">
+            Create your account
+          </Link>
+        </p>
       </Card>
     </div>
   );

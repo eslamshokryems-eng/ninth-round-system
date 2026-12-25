@@ -1,8 +1,7 @@
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@9thround/database-types";
-import { MEMBER_PASSWORD_MIN_LENGTH, memberLoginEmailFromPhone, normalizeEgyptianMobile } from "@9thround/identity";
-import { createMemberAccount, isValidDateOfBirth } from "../../../../src/lib/create-member-account";
-import { env } from "../../../../src/lib/env";
+import { isValidDateOfBirth } from "../../../../src/lib/create-member-account";
+import { readSignup, saveSignup, signupServerClient } from "../../../../src/lib/member-signup";
 import { errorResponse } from "../../../../src/lib/verify-staff-admin";
 import type { JoinChallengeInfo } from "../../../../src/features/challenges/join";
 
@@ -20,16 +19,7 @@ import type { JoinChallengeInfo } from "../../../../src/features/challenges/join
  */
 export const dynamic = "force-dynamic";
 
-/** Sign-ups accepted per competition per hour: far above a busy gym, far below a script. */
-const MAX_SIGNUPS_PER_HOUR = 150;
-
 type Params = { params: { challengeId: string } };
-
-function serverClient(): SupabaseClient<Database> | null {
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!env.supabaseUrl || !serviceRoleKey) return null;
-  return createClient<Database>(env.supabaseUrl, serviceRoleKey, { auth: { persistSession: false } });
-}
 
 async function readChallenge(client: SupabaseClient<Database>, challengeId: string): Promise<JoinChallengeInfo | null> {
   if (!/^[0-9a-f-]{36}$/i.test(challengeId)) return null;
@@ -75,7 +65,7 @@ async function readChallenge(client: SupabaseClient<Database>, challengeId: stri
 }
 
 export async function GET(_request: Request, { params }: Params) {
-  const client = serverClient();
+  const client = signupServerClient();
   if (!client) return errorResponse("SERVER_MISCONFIGURED", "Server is missing Supabase configuration.", 500);
   const challenge = await readChallenge(client, params.challengeId);
   if (!challenge) return errorResponse("CHALLENGE_NOT_FOUND", "This competition does not exist.", 404);
@@ -83,33 +73,12 @@ export async function GET(_request: Request, { params }: Params) {
 }
 
 export async function POST(request: Request, { params }: Params) {
-  const client = serverClient();
+  const client = signupServerClient();
   if (!client) return errorResponse("SERVER_MISCONFIGURED", "Server is missing Supabase configuration.", 500);
 
-  let body: Record<string, unknown>;
-  try {
-    body = (await request.json()) as Record<string, unknown>;
-  } catch {
-    return errorResponse("INVALID_INPUT", "Malformed request body.", 400);
-  }
-  const field = (name: string) => (typeof body?.[name] === "string" ? (body[name] as string).trim() : "");
-  const fullName = field("fullName");
-  const phone = normalizeEgyptianMobile(field("phone"));
-  const loginEmail = memberLoginEmailFromPhone(field("phone"));
-  const email = field("email").toLowerCase();
-  const password = typeof body?.password === "string" ? body.password : "";
-  const dateOfBirth = field("dateOfBirth");
-
-  if (!fullName || fullName.length > 100) return errorResponse("FULL_NAME_REQUIRED", "Enter your full name.", 400);
-  if (!phone || !loginEmail) {
-    return errorResponse("INVALID_MOBILE", "Enter a valid Egyptian mobile number (01XXXXXXXXX).", 400);
-  }
-  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    return errorResponse("INVALID_EMAIL", "Enter a valid email address.", 400);
-  }
-  if (password.length < MEMBER_PASSWORD_MIN_LENGTH || password.length > 72) {
-    return errorResponse("INVALID_PASSWORD", "Password must be at least 6 characters.", 400);
-  }
+  const signup = await readSignup(request, { emailRequired: true });
+  if (signup instanceof Response) return signup;
+  const { dateOfBirth } = signup;
 
   const challenge = await readChallenge(client, params.challengeId);
   if (!challenge) return errorResponse("CHALLENGE_NOT_FOUND", "This competition does not exist.", 404);
@@ -120,40 +89,8 @@ export async function POST(request: Request, { params }: Params) {
     return errorResponse("INVALID_DATE_OF_BIRTH", "Enter a valid date of birth.", 400);
   }
   const branch =
-    challenge.branches.length === 1 ? challenge.branches[0] : challenge.branches.find((row) => row.id === field("branchId"));
+    challenge.branches.length === 1 ? challenge.branches[0] : challenge.branches.find((row) => row.id === signup.branchId);
   if (!branch) return errorResponse("BRANCH_REQUIRED", "Choose your branch.", 400);
 
-  const { count, error: countError } = await client
-    .from("challenge_signups")
-    .select("profile_id", { count: "exact", head: true })
-    .eq("challenge_id", challenge.id)
-    .gte("created_at", new Date(Date.now() - 3_600_000).toISOString());
-  if (countError) return errorResponse("ACCOUNT_CREATE_FAILED", "Could not create your account. Please try again.", 500);
-  if ((count ?? 0) >= MAX_SIGNUPS_PER_HOUR) {
-    return errorResponse("TOO_MANY_SIGNUPS", "Too many sign-ups right now. Please ask a coach to register you.", 429);
-  }
-
-  const account = await createMemberAccount(client, { fullName, phone, loginEmail, password, branchId: branch.id, dateOfBirth });
-  if (account instanceof Response) return account;
-
-  const { error: signupError } = await client.from("challenge_signups").insert({
-    profile_id: account.profileId,
-    challenge_id: challenge.id,
-    branch_id: branch.id,
-    email,
-    marketing_opt_in: body.marketingOptIn === true,
-  });
-  if (signupError) {
-    await client.auth.admin.deleteUser(account.profileId);
-    return errorResponse("ACCOUNT_CREATE_FAILED", "Could not create your account. Please try again.", 500);
-  }
-
-  await client.rpc("log_audit_event_as", {
-    p_actor_id: account.profileId,
-    p_action: "self_signup_member_login",
-    p_entity_type: "member_login",
-    p_entity_id: account.profileId,
-    p_new_value: { full_name: fullName, phone, branch_id: branch.id, challenge_id: challenge.id },
-  });
-  return Response.json({ ok: true });
+  return saveSignup(client, signup, { branchId: branch.id, challengeId: challenge.id });
 }

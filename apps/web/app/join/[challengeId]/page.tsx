@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { MAX_DISPLAY_NAME_LENGTH, MIN_DISPLAY_NAME_LENGTH } from "@9thround/challenges";
@@ -11,8 +10,8 @@ import { getChallengesModule, getIdentityModule } from "../../../src/lib/composi
 import { translateErrorCode } from "../../../src/lib/translate-error";
 import { formatDate } from "../../../src/features/challenges/presentation";
 import type { JoinChallengeInfo } from "../../../src/features/challenges/join";
+import { JoinShell, Notice, OffersCheckbox, PhoneField, SwitchMode } from "../../../src/features/challenges/join-parts";
 import { Button } from "../../../src/components/ui/button";
-import { Card } from "../../../src/components/ui/card";
 import { SelectField } from "../../../src/components/ui/select-field";
 import { TextField } from "../../../src/components/ui/text-field";
 
@@ -301,15 +300,7 @@ export default function JoinChallengePage() {
             ))}
           </SelectField>
         ) : null}
-        <label className="flex items-start gap-3 text-sm text-ink">
-          <input
-            type="checkbox"
-            className="mt-0.5 h-4 w-4 accent-[#D92731]"
-            checked={wantsOffers}
-            onChange={(e) => setWantsOffers(e.target.checked)}
-          />
-          Send me 9th Round offers and new competitions (optional)
-        </label>
+        <OffersCheckbox checked={wantsOffers} onChange={setWantsOffers} />
         {alert}
         <Button type="submit" isLoading={isBusy} className="w-full justify-center">
           Create account and join
@@ -320,65 +311,25 @@ export default function JoinChallengePage() {
   }
 
   return (
-    <div className="min-h-screen bg-bg px-4 py-8">
-      <div className="mx-auto max-w-md space-y-6">
-        <Image src="/brand/logo-wordmark-on-light.png" alt="9th Round" width={180} height={55} priority className="mx-auto h-auto w-[180px]" />
-        <Card className="space-y-5 p-6">
-          {info ? (
-            <div>
-              <h1 dir="auto" className="text-2xl font-bold text-ink">
-                {info.title}
-              </h1>
-              <p className="mt-1 text-sm text-muted">
-                {info.higherIsBetter ? "Most" : "Lowest"} {info.measurementUnit} wins · {formatDate(info.startsAt)} – {formatDate(info.endsAt)}
-              </p>
-              {info.isOpen ? <p className="text-sm text-muted">Join before {formatDate(info.registrationEndAt)}</p> : null}
-              {info.description ? <p dir="auto" className="mt-3 text-sm text-ink-2">{info.description}</p> : null}
-            </div>
-          ) : null}
-          {content}
-        </Card>
-      </div>
-    </div>
+    <JoinShell>
+      {info ? (
+        <div>
+          <h1 dir="auto" className="text-2xl font-bold text-ink">
+            {info.title}
+          </h1>
+          <p className="mt-1 text-sm text-muted">
+            {info.higherIsBetter ? "Most" : "Lowest"} {info.measurementUnit} wins · {formatDate(info.startsAt)} – {formatDate(info.endsAt)}
+          </p>
+          {info.isOpen ? <p className="text-sm text-muted">Join before {formatDate(info.registrationEndAt)}</p> : null}
+          {info.description ? <p dir="auto" className="mt-3 text-sm text-ink-2">{info.description}</p> : null}
+        </div>
+      ) : null}
+      {content}
+    </JoinShell>
   );
 }
 
 function ageText({ minAge, maxAge }: JoinChallengeInfo): string {
   if (minAge !== null && maxAge !== null) return `Open to ages ${minAge} to ${maxAge}.`;
   return minAge !== null ? `Open to ages ${minAge} and over.` : `Open to ages up to ${maxAge}.`;
-}
-
-function PhoneField({ value, onChange, hint }: { value: string; onChange: (value: string) => void; hint?: string }) {
-  return (
-    <TextField
-      label="Mobile number"
-      type="tel"
-      autoComplete="tel"
-      placeholder="01012345678"
-      {...(hint ? { hint } : {})}
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      required
-    />
-  );
-}
-
-function SwitchMode({ label, onClick }: { label: string; onClick: () => void }) {
-  return (
-    <button type="button" onClick={onClick} className="block w-full text-center text-sm font-semibold text-brand underline">
-      {label}
-    </button>
-  );
-}
-
-function Notice({ title, text, children }: { title: string; text: string; children?: ReactNode }) {
-  return (
-    <div className="space-y-4">
-      <div>
-        <h2 className="text-lg font-semibold text-ink">{title}</h2>
-        <p className="mt-1 text-sm text-muted">{text}</p>
-      </div>
-      {children}
-    </div>
-  );
 }
