@@ -163,6 +163,8 @@ export default function MemberChallengeDetailPage() {
                   </span>
                   <span className="text-sm text-muted">
                     {entry.resultValue} {detail.measurementUnit}
+                    {/* Members can read only their own points, so this shows on their own row. */}
+                    {entry.points === null ? null : <span className="ml-3 font-semibold text-fg">{entry.points} pts</span>}
                   </span>
                 </li>
               ))}

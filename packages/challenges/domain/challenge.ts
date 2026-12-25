@@ -54,10 +54,10 @@ export function validateChallengeWeight(
   max: number = DEFAULT_MAX_CHALLENGE_WEIGHT,
 ): Result<number> {
   if (!Number.isInteger(weight)) {
-    return err(domainError("INVALID_WEIGHT", "Competition weight must be a whole number."));
+    return err(domainError("INVALID_WEIGHT", "The points multiplier must be a whole number."));
   }
   if (weight < min || weight > max) {
-    return err(domainError("WEIGHT_OUT_OF_RANGE", `Competition weight must be between ${min} and ${max}.`));
+    return err(domainError("WEIGHT_OUT_OF_RANGE", `The points multiplier must be between ${min} and ${max}.`));
   }
   return ok(weight);
 }

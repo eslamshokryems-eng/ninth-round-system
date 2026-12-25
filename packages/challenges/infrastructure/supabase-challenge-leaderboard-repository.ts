@@ -39,6 +39,8 @@ export class SupabaseChallengeLeaderboardRepository implements ChallengeLeaderbo
       branch_rank: number;
     }[];
 
+    const points = await this.pointsByParticipant(challengeId);
+
     return ok(
       rows.map((row) => ({
         resultId: row.result_id,
@@ -49,8 +51,34 @@ export class SupabaseChallengeLeaderboardRepository implements ChallengeLeaderbo
         resultValue: Number(row.result_value),
         overallRank: Number(row.overall_rank),
         branchRank: Number(row.branch_rank),
+        points: points.get(row.participant_profile_id) ?? null,
       })),
     );
+  }
+
+  /**
+   * Points in one competition, summed from the append-only ledger that the
+   * database writes. Row-level policies decide what comes back: everyone's
+   * for staff, only their own for a member. A failure leaves points out and
+   * never hides the standings.
+   */
+  private async pointsByParticipant(challengeId: string): Promise<Map<string, number>> {
+    const totals = new Map<string, number>();
+    const pageSize = 1000;
+    for (let from = 0; ; from += pageSize) {
+      const { data, error } = await this.client
+        .from("challenge_points_ledger")
+        .select("participant_profile_id, points_delta")
+        .eq("challenge_id", challengeId)
+        .order("id", { ascending: true })
+        .range(from, from + pageSize - 1);
+      if (error) return new Map();
+      const rows = (data ?? []) as { participant_profile_id: string; points_delta: number }[];
+      for (const row of rows) {
+        totals.set(row.participant_profile_id, (totals.get(row.participant_profile_id) ?? 0) + Number(row.points_delta));
+      }
+      if (rows.length < pageSize) return totals;
+    }
   }
 
   async forSeasonOverall(seasonId: string): Promise<Result<SeasonLeaderboardEntry[]>> {

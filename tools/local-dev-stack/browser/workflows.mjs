@@ -48,7 +48,7 @@ async function createViaForm(page, o) {
   if (o.branch) await page.locator("select", { has: page.locator("option", { hasText: o.branch }) }).first().selectOption({ label: o.branch });
   for (const b of o.branches ?? []) await page.getByLabel(b, { exact: true }).check();
   await page.getByLabel("Unit").fill("reps");
-  await page.getByLabel(/^Weight/).fill(String(o.weight ?? 10));
+  await page.getByLabel(/^Points multiplier/).fill(String(o.weight ?? 10));
   await page.getByLabel("Registration opens").fill(dtLocal(-1));
   await page.getByLabel("Registration closes").fill(dtLocal(14));
   await page.getByLabel("Starts").fill(dtLocal(-0.5));
@@ -70,10 +70,10 @@ await section("season creation", async () => {
   const { page } = sa;
   await page.goto(`${BASE}/challenges`, { waitUntil: "networkidle" });
   await page.waitForTimeout(2500);
-  await page.getByRole("link", { name: /Seasons & weight range/ }).click();
+  await page.getByRole("link", { name: /Seasons & points multiplier/ }).click();
   await page.waitForTimeout(3500);
   await shot(page, "m2-01-settings");
-  note("the super admin reaches Seasons & weight range from the list page", /Competition settings/.test(await text(page)));
+  note("the super admin reaches Seasons & points multiplier from the list page", /Competition settings/.test(await text(page)));
 
   // invalid: ends before it starts
   await page.getByLabel("Season name").fill(`Backwards ${RUN}`);
@@ -98,18 +98,18 @@ await section("season creation", async () => {
 // ============================================================ 2. weight range
 await section("weight range", async () => {
   const { page } = sa;
-  await page.getByLabel("Minimum weight").fill("12");
-  await page.getByLabel("Maximum weight").fill("5");
+  await page.getByLabel("Minimum multiplier").fill("12");
+  await page.getByLabel("Maximum multiplier").fill("5");
   await click(page, "Save range");
-  note("a minimum above the maximum is refused", /minimum weight must be at least 1 and no greater/i.test(await text(page)));
+  note("a minimum above the maximum is refused", /minimum multiplier must be at least 1 and no greater/i.test(await text(page)));
   note("…and the stored range is unchanged", val(`select string_agg(value, ',' order by key) from challenge_settings where key in ('min_weight','max_weight')`) === "20,1",
     val(`select string_agg(key||'='||value, ',' order by key) from challenge_settings where key in ('min_weight','max_weight')`));
 
-  await page.getByLabel("Minimum weight").fill("1");
-  await page.getByLabel("Maximum weight").fill("12");
+  await page.getByLabel("Minimum multiplier").fill("1");
+  await page.getByLabel("Maximum multiplier").fill("12");
   await click(page, "Save range", 4500);
   await shot(page, "m2-03-weight-range-saved");
-  note("saving a valid range works", /Weight range saved: 1–12/.test(await text(page)));
+  note("saving a valid range works", /Points multiplier range saved: 1–12/.test(await text(page)));
   note("…and it is stored", val(`select max(case when key='min_weight' then value end)||'-'||max(case when key='max_weight' then value end) from challenge_settings`) === "1-12");
 
   // The BRANCH MANAGER's form must show and enforce the CURRENT range, not packaged defaults.
@@ -118,11 +118,11 @@ await section("weight range", async () => {
   await m.waitForTimeout(2500);
   await m.getByRole("button", { name: "New competition" }).click();
   await m.waitForTimeout(800);
-  note("the branch manager's create form shows the CURRENT range (1–12)", await m.getByLabel("Weight (1–12)").count() === 1);
+  note("the branch manager's create form shows the CURRENT range (1–12)", await m.getByLabel("Points multiplier (1–12)").count() === 1);
   await m.getByLabel("Season").selectOption({ label: SEASON });
   await m.getByLabel("Title").fill(T.heavy);
   await m.getByLabel("Unit").fill("reps");
-  await m.getByLabel(/^Weight/).fill("15");
+  await m.getByLabel(/^Points multiplier/).fill("15");
   await m.getByLabel("Registration opens").fill(dtLocal(-1));
   await m.getByLabel("Registration closes").fill(dtLocal(14));
   await m.getByLabel("Starts").fill(dtLocal(0));
@@ -130,7 +130,7 @@ await section("weight range", async () => {
   await m.getByRole("button", { name: "Create competition" }).click();
   await m.waitForTimeout(3500);
   await shot(m, "m2-04-weight-out-of-range");
-  const weightMsg = await m.getByLabel(/^Weight/).evaluate((el) => el.validationMessage);
+  const weightMsg = await m.getByLabel(/^Points multiplier/).evaluate((el) => el.validationMessage);
   note("a weight above the configured maximum is blocked on the branch manager's form", /less than or equal to 12/i.test(weightMsg), weightMsg);
   // …and the server would refuse it as well, if the form were bypassed
   const direct = await rpcAs(ACCOUNTS.manager, "create_challenge", {
@@ -142,7 +142,7 @@ await section("weight range", async () => {
   note("…and the server refuses it too (current range, 1–12)", !direct.ok && /between 1 and 12/i.test(JSON.stringify(direct.body)), JSON.stringify(direct.body)?.slice(0, 100));
   note("…and nothing was stored", val(`select count(*) from challenges where title = '${T.heavy}'`) === "0");
 
-  await page.getByLabel("Maximum weight").fill("20");
+  await page.getByLabel("Maximum multiplier").fill("20");
   await click(page, "Save range", 4000);
   note("the range was restored to 1–20", val(`select max(case when key='max_weight' then value end) from challenge_settings`) === "20");
 });

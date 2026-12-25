@@ -58,7 +58,7 @@ await stage("1 create", async () => {
   await p.getByLabel("Scope").selectOption({ label: "Single branch" });
   await p.locator("select", { has: p.locator("option", { hasText: "Nasr City" }) }).first().selectOption({ label: "Nasr City" });
   await p.getByLabel("Unit").fill("reps");
-  await p.getByLabel(/^Weight/).fill("10");
+  await p.getByLabel(/^Points multiplier/).fill("10");
   await p.getByLabel("Registration opens").fill(dtLocal(-1));
   await p.getByLabel("Registration closes").fill(dtLocal(14));
   await p.getByLabel("Starts").fill(dtLocal(-0.5));

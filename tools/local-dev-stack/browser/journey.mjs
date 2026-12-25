@@ -47,7 +47,7 @@ let challengeId = null;
   await page.getByLabel("Title").fill(TITLE);
   await page.getByLabel("Description (optional)").fill("Created end to end through the UI.");
   await page.getByLabel("Unit").fill("reps");
-  await page.getByLabel(/^Weight/).fill("10");
+  await page.getByLabel(/^Points multiplier/).fill("10");
   await page.getByLabel("Registration opens").fill(dtLocal(-1));
   await page.getByLabel("Registration closes").fill(dtLocal(14));
   await page.getByLabel("Starts").fill(dtLocal(-0.5));

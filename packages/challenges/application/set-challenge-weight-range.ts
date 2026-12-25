@@ -13,10 +13,10 @@ export class SetChallengeWeightRangeUseCase implements UseCase<SetChallengeWeigh
 
   async execute(input: SetChallengeWeightRangeInput): Promise<Result<void>> {
     if (!Number.isInteger(input.min) || !Number.isInteger(input.max)) {
-      return err(domainError("INVALID_WEIGHT_RANGE", "The weight range must use whole numbers."));
+      return err(domainError("INVALID_WEIGHT_RANGE", "The points multiplier range must use whole numbers."));
     }
     if (input.min < 1 || input.max < input.min) {
-      return err(domainError("INVALID_WEIGHT_RANGE", "The minimum weight must be at least 1 and no greater than the maximum."));
+      return err(domainError("INVALID_WEIGHT_RANGE", "The minimum multiplier must be at least 1 and no greater than the maximum."));
     }
     return this.settings.setWeightRange(input.min, input.max);
   }

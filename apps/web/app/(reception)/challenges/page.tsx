@@ -184,7 +184,7 @@ export default function ChallengesPage() {
 
     const weight = Number(form.weight);
     if (!Number.isFinite(weight) || weight < weightRange.min || weight > weightRange.max) {
-      setFormError(`Weight must be between ${weightRange.min} and ${weightRange.max}.`);
+      setFormError(`The points multiplier must be between ${weightRange.min} and ${weightRange.max}.`);
       return;
     }
 
@@ -239,7 +239,7 @@ export default function ChallengesPage() {
               </Link>
               {isSuperAdmin ? (
                 <Link href="/challenges/settings" className="text-sm text-gold underline">
-                  Seasons &amp; weight range
+                  Seasons &amp; points multiplier
                 </Link>
               ) : null}
               <Button onClick={() => setIsFormOpen((open) => !open)} variant={isFormOpen ? "secondary" : "primary"}>
@@ -389,7 +389,8 @@ export default function ChallengesPage() {
                 ))}
               </SelectField>
               <TextField
-                label={`Weight (${weightRange.min}–${weightRange.max})`}
+                label={`Points multiplier (${weightRange.min}–${weightRange.max})`}
+                hint="Bigger competition, bigger number. First place earns 100 × this."
                 type="number"
                 min={weightRange.min}
                 max={weightRange.max}
@@ -492,7 +493,7 @@ export default function ChallengesPage() {
                       </div>
                       <p className="mt-1 text-xs text-muted">
                         {humanize(challenge.category)} · {scopeLabel(challenge.scope)} · {challenge.measurementUnit} ·
-                        weight {challenge.weight}
+                        points ×{challenge.weight}
                       </p>
                       {challenge.status === "draft" || challenge.status === "published" ? (
                         <p className="mt-1 text-xs font-medium text-danger">Members cannot join yet</p>

@@ -96,6 +96,8 @@ export interface ChallengeLeaderboardEntry {
   resultValue: number;
   overallRank: number;
   branchRank: number;
+  /** Points earned in this competition. Null when the reader may not see them: staff see everyone's, a member only their own. */
+  points: number | null;
 }
 
 /** One row of a season-wide leaderboard view. */

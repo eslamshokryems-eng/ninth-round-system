@@ -385,8 +385,10 @@ export default function ChallengeDetailPage() {
             </dd>
           </div>
           <div>
-            <dt className="text-xs uppercase tracking-wide text-muted">Weight</dt>
-            <dd className="text-fg">{detail.weight}</dd>
+            <dt className="text-xs uppercase tracking-wide text-muted">Points multiplier</dt>
+            <dd className="text-fg">
+              ×{detail.weight} <span className="text-muted">· place points are multiplied by this</span>
+            </dd>
           </div>
           <div>
             <dt className="text-xs uppercase tracking-wide text-muted">Registration</dt>
@@ -401,10 +403,10 @@ export default function ChallengeDetailPage() {
             </dd>
           </div>
           <div className="sm:col-span-2">
-            <dt className="text-xs uppercase tracking-wide text-muted">Eligibility</dt>
+            <dt className="text-xs uppercase tracking-wide text-muted">Who can join</dt>
             <dd className="text-fg">
               {detail.eligibilityRules.length === 0
-                ? "Open to everyone"
+                ? "Everyone (no age limit)"
                 : detail.eligibilityRules
                     .map((rule) => `${humanize(rule.ruleType)}: ${String((rule.value as { age?: number }).age ?? "—")}`)
                     .join(" · ")}
@@ -414,13 +416,13 @@ export default function ChallengeDetailPage() {
         {detail.description ? <p className="mt-4 text-sm text-muted">{detail.description}</p> : null}
       </Card>
 
-      {/* ---------------- Review desk ---------------- */}
+      {/* ---------------- Results to approve ---------------- */}
       <Card className="p-5">
         <SectionHeader
-          title="Review desk"
+          title="Results to approve"
           subtitle={
             mayReview
-              ? `${pendingResults.length} result(s) and ${pendingCorrections.length} correction(s) awaiting a decision`
+              ? `${pendingResults.length} result(s) and ${pendingCorrections.length} correction(s) waiting. A coach's result counts only after you approve it.`
               : detail.scope === "GLOBAL"
                 ? "Only a Branch Manager or Super Admin may review results in an all-branch competition."
                 : "Your role cannot review results."
@@ -627,7 +629,15 @@ export default function ChallengeDetailPage() {
 
       {/* ---------------- Standings ---------------- */}
       <Card className="p-5">
-        <SectionHeader title="Standings" subtitle="Approved results only, ranked" />
+        <SectionHeader title="Standings" subtitle="Approved results only, ranked. Points = place points × the points multiplier."
+          action={
+            detail.status === "active" || detail.status === "completed" || detail.status === "archived" ? (
+              <Link href={`/challenges/${detail.id}/screen`} target="_blank" className="text-sm font-semibold text-brand underline">
+                Show on screen
+              </Link>
+            ) : undefined
+          }
+        />
         <div className="mt-4">
           {leaderboard.length === 0 ? (
             <EmptyState message="No approved results yet, so there is nothing to rank." />
@@ -641,6 +651,7 @@ export default function ChallengeDetailPage() {
                   </span>
                   <span className="text-sm text-muted">
                     {entry.resultValue} {detail.measurementUnit}
+                    {entry.points === null ? null : <span className="ml-3 font-semibold text-fg">{entry.points} pts</span>}
                   </span>
                 </li>
               ))}

@@ -101,7 +101,7 @@ export default function ChallengeSettingsPage() {
       setError(result.error.message);
       return;
     }
-    setNotice(`Weight range saved: ${minWeight}–${maxWeight}. Existing competitions keep the weight they were created with.`);
+    setNotice(`Points multiplier range saved: ${minWeight}–${maxWeight}. Existing competitions keep the multiplier they were created with.`);
     await load();
   }
 
@@ -112,7 +112,7 @@ export default function ChallengeSettingsPage() {
       <div className="space-y-6">
         <PageHeader title="Competition settings" />
         <Card className="p-5" data-testid="settings-denied">
-          <EmptyState message="Only a Super Admin can manage seasons and the weight range." />
+          <EmptyState message="Only a Super Admin can manage seasons and the points multiplier." />
         </Card>
         <Link href="/challenges" className="text-sm text-gold underline">
           ← Competitions
@@ -123,7 +123,7 @@ export default function ChallengeSettingsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Competition settings" subtitle="Seasons and the weight range" />
+      <PageHeader title="Competition settings" subtitle="Seasons and the points multiplier" />
       <Link href="/challenges" className="inline-block text-sm text-gold underline">
         ← Competitions
       </Link>
@@ -182,16 +182,16 @@ export default function ChallengeSettingsPage() {
 
       <Card className="p-5">
         <SectionHeader
-          title="Weight range"
+          title="Points multiplier range"
           subtitle={
             range
-              ? `A competition's weight must currently be between ${range.min} and ${range.max}. Changing this never rewrites existing competitions.`
-              : "A competition's weight must stay inside this range."
+              ? `A competition's points multiplier must currently be between ${range.min} and ${range.max}. Changing this never rewrites existing competitions.`
+              : "A competition's points multiplier must stay inside this range."
           }
         />
         <form className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end" onSubmit={saveRange}>
-          <TextField label="Minimum weight" type="number" value={minWeight} onChange={(e) => setMinWeight(e.target.value)} required />
-          <TextField label="Maximum weight" type="number" value={maxWeight} onChange={(e) => setMaxWeight(e.target.value)} required />
+          <TextField label="Minimum multiplier" type="number" value={minWeight} onChange={(e) => setMinWeight(e.target.value)} required />
+          <TextField label="Maximum multiplier" type="number" value={maxWeight} onChange={(e) => setMaxWeight(e.target.value)} required />
           <Button type="submit" isLoading={busy === "range"}>
             Save range
           </Button>
