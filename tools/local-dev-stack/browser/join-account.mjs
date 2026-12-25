@@ -41,7 +41,7 @@ try {
   await v.page.getByRole("button", { name: "Create account" }).waitFor({ timeout: 20000 });
   note("1 the link opens without signing in and names no competition", v.page.url() === link && /Create your account/.test(await text(v.page)));
   await shot(v.page, "account-01-form");
-  note("2 no sideways scroll", await v.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  note("2 no sideways scroll", await v.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
   await fill(v.page, "01077778888");
   await v.page.getByLabel(/Send me 9th Round offers/).check();
   await v.page.getByRole("button", { name: "Create account" }).click();
