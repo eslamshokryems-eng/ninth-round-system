@@ -21,6 +21,11 @@ export class SupabaseMemberProfilePhotoRepository implements MemberProfilePhotoR
     return error ? err(domainError("PROFILE_PHOTO_FAILED", error.message)) : ok(undefined);
   }
 
+  async removeFor(profileId: string): Promise<Result<void>> {
+    const { error } = await this.client.rpc("remove_member_photo", { p_profile_id: profileId });
+    return error ? err(domainError("PROFILE_PHOTO_FAILED", error.message)) : ok(undefined);
+  }
+
   async listFor(profileIds: string[]): Promise<Result<Map<string, string>>> {
     const photos = new Map<string, string>();
     for (let from = 0; from < profileIds.length; from += CHUNK) {

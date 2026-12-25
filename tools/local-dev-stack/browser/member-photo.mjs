@@ -8,7 +8,7 @@
  */
 import { ACCOUNTS, BASE, chromium, login, newSession, note, realErrors, rpcAs, shot, sql, summarize, tokenFor } from "./common.mjs";
 
-const { admin, coach1, member01, member02 } = ACCOUNTS;
+const { admin, manager, coach1, member01, member02 } = ACCOUNTS;
 const GATEWAY = process.env.GATEWAY_BASE ?? "http://127.0.0.1:54321";
 const stored = () => sql(`select image from member_profile_photos where profile_id='${member01.id}'`);
 const readAs = async (account) => {
@@ -98,11 +98,30 @@ try {
   note("9 the server refuses large files, other formats and links, and staff", attempts.every((r) => !r.ok) && stored() === second);
   note("10 nobody can write to the table directly", sql("select has_table_privilege('authenticated','member_profile_photos','insert,update,delete')") === "f");
 
+  await a.page.getByRole("button", { name: /^Remove the photo of/ }).click();
+  note("11 a manager is asked before a photo is taken down", (await a.page.getByRole("button", { name: "Remove it" }).count()) === 1 && stored() === second);
+  await shot(a.page, "photo-04-remove");
+  await a.page.getByRole("button", { name: "Remove it" }).click();
+  await a.page.getByText("Photo removed.").waitFor({ timeout: 15000 }).catch(() => {});
+  note("12 then it is gone from the roster, and logged", stored() === "" && (await face.count()) === 0 && sql("select count(*) from admin_audit_log where action='remove_member_photo'") === "1");
+  await rpcAs(member01, "set_my_photo", { p_image: second });
+  const others = await Promise.all([coach1, member02, member01].map((who) => rpcAs(who, "remove_member_photo", { p_profile_id: member01.id })));
+  note("13 coaches and members cannot take photos down", others.every((r) => !r.ok) && stored() === second);
+  const outsider = sql(`select id from branches where id not in (select branch_id from profiles where id in ('${manager.id}','${member01.id}') and branch_id is not null) limit 1`);
+  const joined = sql(`select string_agg(id::text, ',') from challenge_participants where participant_profile_id='${member01.id}'`).split(",").map((id) => `'${id}'`).join();
+  const home = sql(`select branch_id from profiles where id='${manager.id}'`);
+  sql(`update profiles set branch_id='${outsider}' where id='${member01.id}'; update challenges set scope='BRANCH', branch_id='${outsider}' where id in (select challenge_id from challenge_participants where id in (${joined}))`);
+  const foreign = await rpcAs(manager, "remove_member_photo", { p_profile_id: member01.id });
+  sql(`update profiles set branch_id='${home}' where id='${member01.id}'`);
+  const own = await rpcAs(manager, "remove_member_photo", { p_profile_id: member01.id });
+  note("14 a branch manager only for their own branch and its competitions", !foreign.ok && own.ok && stored() === "", JSON.stringify([foreign.body, own.body]).slice(0, 200));
+  await rpcAs(member01, "set_my_photo", { p_image: second });
+  await m.page.reload({ waitUntil: "networkidle" });
   await m.page.getByRole("button", { name: "Remove", exact: true }).click();
   await m.page.getByRole("button", { name: "Add your photo" }).waitFor({ timeout: 10000 }).catch(() => {});
-  note("11 the member can remove it for good", stored() === "");
+  note("15 the member can remove it for good", stored() === "");
   const errors = [...realErrors(a.errors), ...realErrors(m.errors)];
-  note("12 no unexpected browser errors", errors.length === 0, errors.slice(0, 3).join(" | "));
+  note("16 no unexpected browser errors", errors.length === 0, errors.slice(0, 3).join(" | "));
 } finally {
   await browser.close();
 }

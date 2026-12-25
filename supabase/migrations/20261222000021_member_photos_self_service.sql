@@ -10,7 +10,7 @@
 -- gym's screen; the app tells the member so where they add it. No member or
 -- signed-out visitor can read somebody else's photo.
 --
--- Rollback: drop function set_my_photo(text); drop table member_profile_photos;
+-- Rollback: drop functions set_my_photo(text), remove_member_photo(uuid); drop table member_profile_photos;
 -- ===========================================================================
 
 create table member_profile_photos (
@@ -60,3 +60,45 @@ end;
 $$;
 revoke execute on function set_my_photo(text) from public, anon;
 grant execute on function set_my_photo(text) to authenticated;
+
+-- A manager takes down an unsuitable photo: of a member of their own branch, or
+-- of an athlete in a competition their branch takes part in. Super admin: any.
+create or replace function remove_member_photo(p_profile_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_role text := public.auth_role();
+  v_branch_id uuid;
+begin
+  if coalesce(v_role, '') not in ('branch_manager', 'super_admin') then
+    raise exception 'Only a branch manager or super admin can remove a member''s photo.';
+  end if;
+  if v_role = 'branch_manager' then
+    select p.branch_id into v_branch_id from public.profiles p where p.id = auth.uid();
+    if not exists (select 1 from public.profiles p where p.id = p_profile_id and p.branch_id = v_branch_id)
+      and not exists (
+        select 1 from public.challenge_participants cp
+        join public.challenges c on c.id = cp.challenge_id
+        where cp.participant_profile_id = p_profile_id
+          and v_branch_id is not null
+          and (c.scope = 'GLOBAL'
+            or (c.scope = 'BRANCH' and c.branch_id = v_branch_id)
+            or (c.scope = 'MULTI_BRANCH' and exists (
+              select 1 from public.challenge_branches cb where cb.challenge_id = c.id and cb.branch_id = v_branch_id)))
+      )
+    then
+      raise exception 'This member is not in your branch or its competitions.';
+    end if;
+  end if;
+  delete from public.member_profile_photos where profile_id = p_profile_id;
+  if not found then
+    raise exception 'This member has no photo.';
+  end if;
+  perform public.log_audit_event('remove_member_photo', 'profile', p_profile_id);
+end;
+$$;
+revoke execute on function remove_member_photo(uuid) from public, anon;
+grant execute on function remove_member_photo(uuid) to authenticated;

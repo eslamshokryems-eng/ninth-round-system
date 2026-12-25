@@ -17,6 +17,7 @@ import { Button } from "../../../../src/components/ui/button";
 import { TextField } from "../../../../src/components/ui/text-field";
 import { SelectField } from "../../../../src/components/ui/select-field";
 import { PageHeader } from "../../../../src/components/ui/page-header";
+import { ConfirmDialog } from "../../../../src/components/ui/confirm-dialog";
 import { QrCodeImage } from "../../../../src/components/ui/qr-code";
 import { SectionHeader } from "../../../../src/components/ui/section-header";
 import { EmptyState } from "../../../../src/components/ui/empty-state";
@@ -63,6 +64,7 @@ export default function ChallengeDetailPage() {
   const [detail, setDetail] = useState<ChallengeDetail | null>(null);
   const [participants, setParticipants] = useState<ChallengeParticipantRow[]>([]);
   const [photos, setPhotos] = useState<ReadonlyMap<string, string>>(new Map());
+  const [photoToRemove, setPhotoToRemove] = useState<ChallengeParticipantRow | null>(null);
   const [results, setResults] = useState<ChallengeResultRow[]>([]);
   const [reviews, setReviews] = useState<ChallengeResultReviewRow[]>([]);
   const [leaderboard, setLeaderboard] = useState<ChallengeLeaderboardEntry[]>([]);
@@ -182,6 +184,20 @@ export default function ChallengeDetailPage() {
     }
     setActionNotice(successText);
     await load();
+  }
+
+  async function removePhoto(participant: ChallengeParticipantRow) {
+    const id = participant.participantProfileId;
+    await run(
+      "remove-photo",
+      async () => {
+        const result = await getChallengesModule().memberPhotos.removeFor(id);
+        if (result.isOk) setPhotos((current) => new Map([...current].filter(([key]) => key !== id)));
+        return result;
+      },
+      "Photo removed.",
+    );
+    setPhotoToRemove(null);
   }
 
   /** Mirrors may_record_challenge_result(); the database decides. */
@@ -611,7 +627,14 @@ export default function ChallengeDetailPage() {
                         ) : null}
                       </div>
                     </div>
-                    <span className="text-xs text-muted">joined {formatDate(participant.requestedAt)}</span>
+                    <div className="flex items-center gap-3">
+                      {(role === "branch_manager" || role === "super_admin") && photos.has(participant.participantProfileId) ? (
+                        <Button variant="ghost" size="sm" aria-label={`Remove the photo of ${participant.displayName ?? "this athlete"}`} onClick={() => setPhotoToRemove(participant)}>
+                          Remove photo
+                        </Button>
+                      ) : null}
+                      <span className="text-xs text-muted">joined {formatDate(participant.requestedAt)}</span>
+                    </div>
                   </div>
 
                   {participant.status === "approved" ? (
@@ -734,6 +757,18 @@ export default function ChallengeDetailPage() {
           )}
         </div>
       </Card>
+      <ConfirmDialog
+        open={photoToRemove !== null}
+        title={`Remove the photo of ${photoToRemove?.displayName ?? "this athlete"}?`}
+        description="It disappears from here and from the gym's screen. The member can add another one."
+        confirmLabel="Remove it"
+        tone="danger"
+        isLoading={busyKey === "remove-photo"}
+        onConfirm={() => {
+          if (photoToRemove) void removePhoto(photoToRemove);
+        }}
+        onCancel={() => setPhotoToRemove(null)}
+      />
     </div>
   );
 }
