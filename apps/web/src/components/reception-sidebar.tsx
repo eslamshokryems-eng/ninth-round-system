@@ -22,6 +22,7 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/memberships", label: "Memberships" },
   { href: "/expiring", label: "Expiring" },
   { href: "/trainers", label: "Trainers" },
+  { href: "/challenges", label: "Competitions" },
   { href: "/hr", label: "HR" },
   { href: "/reports", label: "Reports" },
   { href: "/profile", label: "Profile" },
@@ -115,12 +116,14 @@ function usePermissionFlag(profileId: string | null, key: string): boolean {
 
 /**
  * Smart Coach — shown by PERMISSION (smart_coach.view), like Expenses: coaches and Branch Managers have it by default,
- * Super Admin always, and it can be granted to anyone else from Permissions. Coaches see ONLY Smart Coach and their own
- * attendance (decision 2026-12-21); (reception)/layout.tsx sends a coach on any other URL back to /smart-coach.
+ * Super Admin always, and it can be granted to anyone else from Permissions. Coaches see ONLY Smart Coach, their own
+ * attendance (decision 2026-12-21) and Competitions (the designated coach is the only account that may record a
+ * participant's result); (reception)/layout.tsx sends a coach on any other URL back to /smart-coach.
  */
 const SMART_COACH_NAV_ITEM: NavItem = { href: "/smart-coach", label: "Smart Coach" };
 const ATTENDANCE_NAV_ITEM: NavItem = { href: "/attendance", label: "My Attendance" };
-const COACH_NAV_ITEMS: NavItem[] = [SMART_COACH_NAV_ITEM, ATTENDANCE_NAV_ITEM];
+const COMPETITIONS_NAV_ITEM: NavItem = { href: "/challenges", label: "Competitions" };
+const COACH_NAV_ITEMS: NavItem[] = [SMART_COACH_NAV_ITEM, ATTENDANCE_NAV_ITEM, COMPETITIONS_NAV_ITEM];
 
 function navItemsForRole(role: string | null): NavItem[] {
   if (role === "coach") return [...COACH_NAV_ITEMS];

@@ -10,7 +10,11 @@
  */
 const ERROR_CODE_TO_MESSAGE: Record<string, string> = {
   INVALID_EMAIL: "Enter a valid email address.",
-  SIGN_IN_FAILED: "Incorrect Employee ID or password.",
+  SIGN_IN_FAILED: "Incorrect Employee ID, mobile number or password.",
+  INVALID_MOBILE: "Enter a valid Egyptian mobile number (01XXXXXXXXX).",
+  INVALID_DATE_OF_BIRTH: "Enter a valid date of birth.",
+  MEMBER_LOGIN_EXISTS: "A member login already exists for this mobile number. Use Reset password instead.",
+  MEMBER_LOGIN_NOT_FOUND: "No member login exists for this mobile number.",
   FULL_NAME_REQUIRED: "Enter the member's full name.",
   PHONE_REQUIRED: "Enter a mobile number.",
   RECEIPT_NUMBER_REQUIRED: "Enter the receipt number.",
@@ -49,6 +53,7 @@ const ERROR_CODE_TO_MESSAGE: Record<string, string> = {
   INVALID_PASSWORD: "Temporary password must be at least 6 characters.",
   EMAIL_ALREADY_REGISTERED: "An account with this email already exists.",
   ACCOUNT_CREATE_FAILED: "Could not create the account. Please try again.",
+  BRANCH_REQUIRED: "Choose the member's branch.",
   SERVER_MISCONFIGURED: "Server configuration error. Contact support.",
   UNAUTHORIZED: "Your session has expired. Please sign in again.",
   ALREADY_CLOCKED_IN: "Already clocked in — clock out first.",

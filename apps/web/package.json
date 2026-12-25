@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
   },
   "dependencies": {
     "@9thround/shared-kernel": "workspace:*",
@@ -20,6 +21,7 @@
     "@9thround/sales": "workspace:*",
     "@9thround/hr": "workspace:*",
     "@9thround/audit": "workspace:*",
+    "@9thround/challenges": "workspace:*",
     "@9thround/training": "workspace:*",
     "@9thround/nutrition": "workspace:*",
     "@9thround/tracking": "workspace:*",
@@ -50,6 +52,7 @@
     "@types/react": "^18.2.0",
     "@types/react-dom": "^18.2.0",
     "@types/node": "^20.14.0",
-    "@types/qrcode": "^1.5.5"
+    "@types/qrcode": "^1.5.5",
+    "vitest": "^2.0.0"
   }
 }

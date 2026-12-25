@@ -31,7 +31,7 @@ export function Pagination({ page, pageSize, total, onPage, noun = "results" }: 
             <span key={n} className="flex items-center">
               {i > 0 && n - (nums[i - 1] ?? n) > 1 ? <span className="px-1 text-muted">…</span> : null}
               <button type="button" aria-current={n === page ? "page" : undefined} onClick={() => onPage(n)}
-                className={`${btn} ${n === page ? "bg-ink text-white" : "text-ink-2 hover:bg-subtle"}`}>{n}</button>
+                className={`${btn} ${n === page ? "bg-solid text-white" : "text-ink-2 hover:bg-subtle"}`}>{n}</button>
             </span>
           ))}
           <button type="button" className={`${btn} text-ink-2 hover:bg-subtle`} onClick={() => onPage(page + 1)} disabled={page === pages} aria-label="Next page">

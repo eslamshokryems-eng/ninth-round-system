@@ -30,8 +30,12 @@ export const ACCOUNTS = {
 };
 export const PASSWORD = "demo1234";
 
-/** Errors this LOCAL setup produces by construction (no email provider), not app defects. */
-const EXPECTED_LOCAL_ERRORS = [/status of 500 .*Internal Server Error/i, /status of 429 .*Too Many Requests/i];
+/** Errors this LOCAL setup produces by construction (no email provider, no Realtime in gateway.mjs), not app defects. */
+const EXPECTED_LOCAL_ERRORS = [
+  /status of 500 .*Internal Server Error/i,
+  /status of 429 .*Too Many Requests/i,
+  /WebSocket connection to 'ws:\/\/127\.0\.0\.1:\d+\/realtime\/v1\/websocket.*response code: 404/i,
+];
 export const realErrors = (errors) => errors.filter((e) => !EXPECTED_LOCAL_ERRORS.some((r) => r.test(e)));
 
 export const results = [];
@@ -62,7 +66,7 @@ export function sql(query) {
  *
  * This replaces an earlier workaround that read the code's hash out of the
  * database and brute-forced the six digits. That stopped being possible, by
- * design, when the stored hash became a keyed HMAC (migration 20261116000001).
+ * design, when the stored hash became a keyed HMAC (migration 20261222000014).
  */
 const SINK = process.env.MAIL_SINK ?? "http://127.0.0.1:54325";
 export async function sinkReset() { await fetch(`${SINK}/reset`, { method: "POST" }).catch(() => {}); }

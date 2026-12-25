@@ -51,6 +51,8 @@ export default [
         navigator: "readonly", location: "readonly", HTMLElement: "readonly", Event: "readonly",
         getComputedStyle: "readonly", performance: "readonly", structuredClone: "readonly", crypto: "readonly",
         __dirname: "readonly",
+        Request: "readonly", Response: "readonly", Headers: "readonly", FormData: "readonly", Blob: "readonly",
+        AbortSignal: "readonly", queueMicrotask: "readonly", setImmediate: "readonly", clearImmediate: "readonly",
       },
     },
     rules: {

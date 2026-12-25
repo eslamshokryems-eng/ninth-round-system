@@ -30,7 +30,9 @@ const config: Config = {
         brand: v("brand"),
         "brand-hover": v("brand-hover"),
         "brand-active": v("brand-active"),
+        "brand-bright": v("brand-bright"),
         "brand-soft": v("brand-soft"),
+        solid: v("solid"),
         gold: v("success"),
         "gold-soft": v("success-soft"),
         success: v("success"),
@@ -44,6 +46,8 @@ const config: Config = {
         "accent-purple": v("purple"),
       },
       fontFamily: {
+        // Loaded by the member layout only (Athlete Mode headings and big numbers).
+        display: ["var(--font-anton)", "Impact", "sans-serif"],
         sans: ["var(--font-inter)", "ui-sans-serif", "system-ui", "-apple-system", "Segoe UI", "Roboto", "Arial", "sans-serif"],
       },
       fontSize: {

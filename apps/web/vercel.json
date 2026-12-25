@@ -2,7 +2,9 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "git": {
     "deploymentEnabled": {
-      "release/sales-b-local": false
+      "release/sales-b-local": false,
+      "claude/challenges-on-live": false,
+      "claude/athlete-mode": false
     }
   }
 }
