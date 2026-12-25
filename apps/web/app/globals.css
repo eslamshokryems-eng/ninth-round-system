@@ -25,7 +25,10 @@
   --c-brand: 217 39 49;            /* #D92731 primary actions, active nav, focus */
   --c-brand-hover: 188 31 40;      /* #BC1F28 */
   --c-brand-active: 159 26 33;     /* #9F1A21 */
+  --c-brand-bright: 217 39 49;     /* red TEXT; same as brand here, brighter on the dark athlete theme */
   --c-brand-soft: 253 236 237;     /* #FDECED active nav / soft highlight background */
+
+  --c-solid: 23 33 43;             /* dark fill under white text (initials, current page) */
 
   /* semantic status: no green, success is the brand's gold */
   --c-success: 138 106 11;         /* #8A6A0B */
@@ -44,6 +47,36 @@
   --shadow-lg: 0 12px 24px -4px rgb(16 24 40 / 0.1), 0 4px 8px -4px rgb(16 24 40 / 0.05);
 
   color-scheme: light;
+}
+
+/*
+ * Athlete Mode: the member area only (docs/athlete-mode/SPEC.md). Same tokens, dark values.
+ * Set on the member shell itself, and on <html> while it is mounted so portals and overscroll match.
+ */
+[data-theme="athlete"] {
+  --c-bg: 11 11 12;                /* #0B0B0C */
+  --c-surface: 21 21 23;           /* #151517 */
+  --c-surface-subtle: 26 26 29;
+  --c-subtle: 30 30 33;            /* #1E1E21 raised rows */
+  --c-line: 44 44 48;              /* #2C2C30 */
+  --c-line-strong: 74 74 80;
+  --c-ink: 236 235 224;            /* #ECEBE0 logo cream */
+  --c-ink-2: 185 183 174;
+  --c-muted: 151 149 141;          /* 5.5:1 or better on all three surfaces */
+  --c-brand: 217 39 49;            /* fills only; as small text it is under 4.5:1 here */
+  --c-brand-bright: 255 90 82;     /* #FF5A52 red text, 5.4:1 or better */
+  --c-brand-soft: 58 18 21;
+  --c-solid: 44 44 48;
+  --c-success: 217 180 74;
+  --c-success-soft: 48 40 18;
+  --c-warning: 240 160 80;
+  --c-warning-soft: 52 34 16;
+  --c-danger: 255 110 100;
+  --c-danger-soft: 58 20 18;
+  --c-info: 185 183 174;
+  --c-info-soft: 30 30 33;
+
+  color-scheme: dark;
 }
 
 @layer base {
@@ -110,5 +143,37 @@
   /* native file picker button, styled like a secondary button */
   .ui-file {
     @apply text-sm text-muted file:mr-3 file:cursor-pointer file:rounded-control file:border file:border-solid file:border-line-strong file:bg-surface file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-ink hover:file:bg-surface-subtle;
+  }
+}
+
+/* Athlete Mode, continued: fonts, 16px body, nothing under 14px, a focus ring that shows on dark. */
+.athlete {
+  font-family: var(--font-barlow), var(--font-inter), system-ui, sans-serif;
+  font-size: 1rem;
+  line-height: 1.45;
+}
+.athlete .text-xs,
+.athlete .text-13 {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+.athlete .ui-field {
+  min-height: 3rem;
+  font-size: 1rem; /* under 16px, iPhone zooms the page when the field is tapped */
+}
+.athlete :focus-visible {
+  outline: 2px solid rgb(var(--c-brand-bright));
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .athlete-round b {
+    animation: athlete-round-fill 0.28s both;
+    animation-delay: calc(var(--round) * 45ms);
+    transform-origin: left;
+  }
+  @keyframes athlete-round-fill {
+    from {
+      transform: scaleX(0);
+    }
   }
 }

@@ -100,3 +100,6 @@ export const ArrowRightLeft = icon(Lucide.ArrowRightLeft);
 export const Mic = icon(Lucide.Mic);
 export const MicOff = icon(Lucide.MicOff);
 export const Square = icon(Lucide.Square);
+export const Home = icon(Lucide.House ?? Lucide.Home);
+export const Trophy = icon(Lucide.Trophy);
+export const UserRound = icon(Lucide.UserRound);
