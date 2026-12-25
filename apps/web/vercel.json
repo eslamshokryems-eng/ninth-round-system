@@ -3,7 +3,8 @@
   "git": {
     "deploymentEnabled": {
       "release/sales-b-local": false,
-      "claude/challenges-on-live": false
+      "claude/challenges-on-live": false,
+      "claude/athlete-mode": false
     }
   }
 }
