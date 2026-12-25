@@ -1,15 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { AnnouncementCard } from "../../../src/features/announcements/announcement-card";
 import { useMemberAnnouncements } from "../../../src/features/announcements/member-announcements";
-import { EmptyState } from "../../../src/components/ui/empty-state";
-import { PageHeader } from "../../../src/components/ui/page-header";
+import { copy } from "../../../src/features/athlete/copy";
+import { useMemberData } from "../../../src/features/athlete/member-data";
+import { Empty, Failed, Loading, PageTitle, Skeleton } from "../../../src/features/athlete/parts";
 
 /** Everything the gym has sent this member that still applies. Opening the page counts as having seen it. */
 export default function MyNotificationsPage() {
   const { items, hasFailed, reload, markRead } = useMemberAnnouncements();
+  const { isMember } = useMemberData();
   // Seen on this visit: keeps its "New" mark until the member leaves the page.
   const [newIds, setNewIds] = useState<ReadonlySet<string>>(new Set());
 
@@ -21,24 +22,20 @@ export default function MyNotificationsPage() {
   }, [items, markRead]);
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Notifications"
-        subtitle="Competitions, news and offers for you"
-        action={
-          <Link href="/my-challenges" className="text-sm text-brand underline">
-            Back
-          </Link>
-        }
-      />
+    <div className="mx-auto max-w-[760px]">
+      <PageTitle>{copy.notificationsPage.title}</PageTitle>
       {items === null ? (
         hasFailed ? (
-          <EmptyState message="Could not load your notifications." variant="error" actionLabel="Try again" onAction={() => void reload()} />
+          <Failed what={copy.notificationsPage.what} onRetry={reload} />
+        ) : isMember ? (
+          <Loading>
+            <Skeleton className="h-[200px]" />
+          </Loading>
         ) : (
-          <p className="py-8 text-center text-sm text-muted">Loading…</p>
+          <Empty {...copy.notificationsPage.empty} />
         )
       ) : items.length === 0 ? (
-        <EmptyState message="Nothing new right now." />
+        <Empty {...copy.notificationsPage.empty} />
       ) : (
         <div className="space-y-4">
           {items.map((item) => (
