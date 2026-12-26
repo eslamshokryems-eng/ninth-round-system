@@ -4,7 +4,7 @@ import type { TypedSupabaseClient } from "@9thround/supabase-client";
 import type { ReceiptRepository } from "../domain/receipt-repository";
 import type { Receipt, ReceiptFilters } from "../domain/receipt";
 
-const RECEIPT_COLUMNS = `id, payment_date, amount, payment_method,
+const RECEIPT_COLUMNS = `id, payment_date, amount, payment_method, entered_by:profiles!membership_payments_received_by_fkey (full_name),
          memberships!inner (branch_id, receipt_number, membership_number, program_type, coach_id, sold_by, members (full_name), coach:profiles!memberships_coach_id_fkey (full_name), sold_by_staff:profiles!memberships_sold_by_fkey (full_name))`;
 
 interface ReceiptRow {
@@ -12,6 +12,7 @@ interface ReceiptRow {
   payment_date: string;
   amount: number;
   payment_method: Receipt["paymentMethod"];
+  entered_by: { full_name: string | null } | null;
   memberships: {
     receipt_number: string;
     membership_number: string;
@@ -46,6 +47,7 @@ function toReceipt(row: ReceiptRow): Receipt {
     coachFullName: membership?.coach?.full_name ?? null,
     soldById: membership?.sold_by ?? null,
     soldByFullName: membership?.sold_by_staff?.full_name ?? null,
+    enteredByFullName: row.entered_by?.full_name ?? null,
   };
 }
 

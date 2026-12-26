@@ -15,6 +15,7 @@ import { addDaysIso, formatDate, formatLongDate, isIsoDate, todayIso } from "../
 import { OptionCard } from "../../../../src/components/ui/option-card";
 import { QrCodeImage } from "../../../../src/components/ui/qr-code";
 import { StaffPicker } from "../../../../src/components/staff-picker";
+import { useSelfSeller } from "../../../../src/lib/self-seller";
 
 const GENDERS: { value: Gender; label: string }[] = [
   { value: "female", label: "Female" },
@@ -43,8 +44,8 @@ interface SuccessState {
 }
 
 /** Add Member (Phase 6) — the first operational Reception workflow: create a member, their first membership, and its payment record together via register_membership(). */
-/** coach/sales_employee can't complete this anyway — RLS only allows reception/branch_manager/super_admin to insert members/memberships — and it requires entering price/discount, which those two roles shouldn't see. Same defense-in-depth gate as HR; the nav link is hidden for them too (reception-sidebar.tsx). */
-const CANNOT_ADD_MEMBER = new Set(["coach", "sales_employee"]);
+/** Coaches don't register members (no pricing on their screens). Sales employees do (decision 2026-12-26): every seller enters the receipt for the money they collected, from their own account, and is recorded as its seller. Same defense-in-depth gate as HR; the nav link follows the same rule (reception-sidebar.tsx). */
+const CANNOT_ADD_MEMBER = new Set(["coach"]);
 
 export default function AddMemberPage() {
   const branchId = useAuthStore((state) => state.branchId);
@@ -76,7 +77,9 @@ export default function AddMemberPage() {
   const [coach, setCoach] = useState<StaffCandidate | null>(null);
   const [sessionCountText, setSessionCountText] = useState("");
   const [programType, setProgramType] = useState<ProgramType | null>(null);
-  const [salesPerson, setSalesPerson] = useState<StaffCandidate | null>(null);
+  const [pickedSalesPerson, setSalesPerson] = useState<StaffCandidate | null>(null);
+  const selfSeller = useSelfSeller();
+  const salesPerson = selfSeller ?? pickedSalesPerson;
 
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [errorDetail, setErrorDetail] = useState<string | null>(null);
@@ -329,7 +332,7 @@ export default function AddMemberPage() {
 
       <Card className="space-y-4">
         <h2 className="text-sm font-semibold text-ink">Sales Person</h2>
-        <StaffPicker selected={salesPerson} onSelect={setSalesPerson} label="Sold By" />
+        <StaffPicker selected={salesPerson} onSelect={setSalesPerson} label="Sold By" locked={selfSeller !== null} />
       </Card>
 
       <Card className="space-y-4">

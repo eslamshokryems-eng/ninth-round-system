@@ -16,13 +16,14 @@ import { SelectField } from "../../../../src/components/ui/select-field";
 import { OptionCard } from "../../../../src/components/ui/option-card";
 import { QrCodeImage } from "../../../../src/components/ui/qr-code";
 import { StaffPicker } from "../../../../src/components/staff-picker";
+import { useSelfSeller } from "../../../../src/lib/self-seller";
 import { StatusBadge, type StatusTone } from "../../../../src/components/ui/status-badge";
 import { CalendarDays, Phone } from "../../../../src/components/ui/icons";
 import { deriveMembershipStatus } from "../../../../src/lib/membership-status";
 
 const CAN_DELETE_MEMBER = new Set(["branch_manager", "super_admin"]);
-/** Coach/sales_employee accounts can't complete a renewal/add-package anyway (RLS blocks their memberships insert), and shouldn't see membership pricing here — they get a read-only view of membership status/dates, same as Trainers/Expiring already give them. */
-const CAN_MANAGE_PAYMENTS = new Set(["reception", "branch_manager", "super_admin"]);
+/** Who can take money on this page (renew / add package / upgrade) and see membership prices. Sales employees can too (decision 2026-12-26): each seller enters the receipt for the money they collected, from their own account, and is locked as its seller (useSelfSeller). Coaches keep the read-only view. */
+const CAN_MANAGE_PAYMENTS = new Set(["reception", "sales_employee", "branch_manager", "super_admin"]);
 
 const GENDERS: { value: Gender; label: string }[] = [
   { value: "female", label: "Female" },
@@ -102,7 +103,9 @@ export default function MemberDetailPage() {
   const [renewCoach, setRenewCoach] = useState<StaffCandidate | null>(null);
   const [renewSessionCountText, setRenewSessionCountText] = useState("");
   const [renewProgramType, setRenewProgramType] = useState<ProgramType | null>(null);
-  const [renewSalesPerson, setRenewSalesPerson] = useState<StaffCandidate | null>(null);
+  const selfSeller = useSelfSeller();
+  const [pickedRenewSalesPerson, setRenewSalesPerson] = useState<StaffCandidate | null>(null);
+  const renewSalesPerson = selfSeller ?? pickedRenewSalesPerson;
 
   const [isAddPackageOpen, setIsAddPackageOpen] = useState(false);
   const [addPackageTypeId, setAddPackageTypeId] = useState<string | null>(null);
@@ -119,7 +122,8 @@ export default function MemberDetailPage() {
   const [addPackageCoach, setAddPackageCoach] = useState<StaffCandidate | null>(null);
   const [addPackageSessionCountText, setAddPackageSessionCountText] = useState("");
   const [addPackageProgramType, setAddPackageProgramType] = useState<ProgramType | null>(null);
-  const [addPackageSalesPerson, setAddPackageSalesPerson] = useState<StaffCandidate | null>(null);
+  const [pickedAddPackageSalesPerson, setAddPackageSalesPerson] = useState<StaffCandidate | null>(null);
+  const addPackageSalesPerson = selfSeller ?? pickedAddPackageSalesPerson;
 
   // Upgrade Membership — a separate workflow from Renew/Add Package (see
   // docs on the investigation this feature followed from): moves the
@@ -134,7 +138,8 @@ export default function MemberDetailPage() {
   const [upgradeStartDate, setUpgradeStartDate] = useState<string | null>(null);
   const [upgradeReceiptNumber, setUpgradeReceiptNumber] = useState("");
   const [upgradePaymentMethod, setUpgradePaymentMethod] = useState<PaymentMethod | null>(null);
-  const [upgradeSalesPerson, setUpgradeSalesPerson] = useState<StaffCandidate | null>(null);
+  const [pickedUpgradeSalesPerson, setUpgradeSalesPerson] = useState<StaffCandidate | null>(null);
+  const upgradeSalesPerson = selfSeller ?? pickedUpgradeSalesPerson;
   const [upgradeError, setUpgradeError] = useState<string | null>(null);
   const [isUpgrading, setIsUpgrading] = useState(false);
   const [upgradeSuccess, setUpgradeSuccess] = useState<string | null>(null);
@@ -660,7 +665,7 @@ export default function MemberDetailPage() {
               />
             </div>
           ) : null}
-          <StaffPicker selected={renewSalesPerson} onSelect={setRenewSalesPerson} label="Sold By" />
+          <StaffPicker selected={renewSalesPerson} onSelect={setRenewSalesPerson} label="Sold By" locked={selfSeller !== null} />
           {renewError ? <p className="text-sm text-danger">{renewError}</p> : null}
           <Button
             onClick={() => void handleRenew()}
@@ -768,7 +773,7 @@ export default function MemberDetailPage() {
               />
             </div>
           ) : null}
-          <StaffPicker selected={addPackageSalesPerson} onSelect={setAddPackageSalesPerson} label="Sold By" />
+          <StaffPicker selected={addPackageSalesPerson} onSelect={setAddPackageSalesPerson} label="Sold By" locked={selfSeller !== null} />
           {addPackageError ? <p className="text-sm text-danger">{addPackageError}</p> : null}
           <Button
             onClick={() => void handleAddPackage()}
@@ -894,7 +899,7 @@ export default function MemberDetailPage() {
                   />
                 ))}
               </div>
-              <StaffPicker selected={upgradeSalesPerson} onSelect={setUpgradeSalesPerson} label="Sold By" />
+              <StaffPicker selected={upgradeSalesPerson} onSelect={setUpgradeSalesPerson} label="Sold By" locked={selfSeller !== null} />
 
               {upgradeError ? <p className="text-sm text-danger">{upgradeError}</p> : null}
 

@@ -339,6 +339,7 @@ export default function ReceiptsPage() {
                 <th className="px-4 py-3">Program</th>
                 <th className="px-4 py-3">Coach</th>
                 <th className="px-4 py-3">Sales Person</th>
+                <th className="px-4 py-3">Entered By</th>
                 <th className="px-4 py-3">Payment</th>
                 <th className="px-4 py-3 text-right">Amount</th>
                 {role === "super_admin" ? <th className="px-4 py-3">Actions</th> : null}
@@ -388,6 +389,7 @@ export default function ReceiptsPage() {
                   <td className="px-4 py-3 text-muted">{programLabel(receipt.programType)}</td>
                   <td className="px-4 py-3 text-muted">{receipt.coachFullName ?? "—"}</td>
                   <td className="px-4 py-3 text-muted">{receipt.soldByFullName ?? "—"}</td>
+                  <td className="px-4 py-3 text-muted">{receipt.enteredByFullName ?? "—"}</td>
                   <td className="px-4 py-3 text-muted capitalize">{receipt.paymentMethod.replace("_", " ")}</td>
                   <td className="px-4 py-3 text-right font-medium tabular-nums text-ink">{receipt.amount.toLocaleString()} EGP</td>
                   {role === "super_admin" ? (

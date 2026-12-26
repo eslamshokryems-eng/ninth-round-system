@@ -11,10 +11,12 @@ interface StaffPickerProps {
   /** Narrows results to a single role — e.g. "coach" when assigning a member's coach at registration/renewal. */
   roleFilter?: StaffCandidate["role"];
   label?: string;
+  /** Shows the selection without a "Change" button (e.g. "Sold By" for a Sales employee, who is always the seller). */
+  locked?: boolean;
 }
 
 /** Search-by-name staff picker, reused by the HR Schedule/Payroll tabs and Add Member/Renew's coach assignment (packages/identity's SearchStaffCandidatesUseCase, same one Manage Staff uses). */
-export function StaffPicker({ selected, onSelect, roleFilter, label = "Employee" }: StaffPickerProps) {
+export function StaffPicker({ selected, onSelect, roleFilter, label = "Employee", locked = false }: StaffPickerProps) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<StaffCandidate[]>([]);
   const [isSearching, setIsSearching] = useState(false);
@@ -42,9 +44,11 @@ export function StaffPicker({ selected, onSelect, roleFilter, label = "Employee"
         <span className="text-ink">
           {selected.fullName ?? "—"} <span className="text-muted capitalize">({selected.role.replace("_", " ")})</span>
         </span>
-        <button type="button" onClick={() => onSelect(null)} className="text-xs text-brand hover:text-brand-hover">
-          Change
-        </button>
+        {locked ? null : (
+          <button type="button" onClick={() => onSelect(null)} className="text-xs text-brand hover:text-brand-hover">
+            Change
+          </button>
+        )}
       </div>
     );
   }

@@ -56,4 +56,16 @@ Reception's job (front-desk check-in) needs almost none of what a `profiles` row
 
 Front-line staff (trainer/nutritionist/reception) accounts are provisioned by an `admin` approving an application (`staff_profiles.is_approved`). Promoting someone to `admin` or `super_admin` requires an existing `super_admin` — there is no self-service path to either tier, by design (see §12.3). The concrete use case implementing this is `AssignStaffRoleUseCase` (`packages/identity/application/assign-staff-role.ts`), tested against exactly the rules in §12.3 (`packages/identity/application/assign-staff-role.test.ts`).
 
+## 12.7 Sales Employees Enter Their Own Receipts (2026-12-26)
+
+Every sales employee enters the receipt for the money they collected, from their own account: Add Member, Renew, Add Package and Upgrade are open to `sales_employee` in the web app. Guards, in `supabase/migrations/20261226000001_sales_enter_receipts.sql`:
+
+- A receipt a sales account enters is always credited to and created by that account (`memberships.sold_by` / `created_by`, `membership_payments.received_by`); "Sold By" is locked to them in the form.
+- After saving, a sales account cannot change a receipt (price, discount, receipt number, payment method, dates, type, seller). It may only expire the current membership when renewing and set coach / sessions / program. A branch manager corrects mistakes.
+- A sales account can add a payment only to a receipt it entered, and only its first one.
+- Deleting a receipt stays branch manager / super admin; editing a payment date stays super admin. Check-in and HR stay closed to Sales.
+- Managers see who typed each receipt in the new "Entered By" column on Payments / Receipts.
+
+Tests: `supabase/tests/sales_receipts/` (SQL on the real schema; browser check needs a local Chromium). Rollback: `supabase/rollback/sales_enter_receipts_rollback.sql`.
+
 Next: [DDD Architecture →](13-ddd-architecture.md)
