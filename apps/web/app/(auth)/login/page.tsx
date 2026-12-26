@@ -44,8 +44,24 @@ export default function LoginPage() {
       // (app/api/auth/employee-sign-in), so the employee's email never
       // reaches the browser and repeated attempts are rate-limited.
       const signedIn = await signInWithEmployeeCode(trimmed, password);
+      if (signedIn !== "UNAVAILABLE") {
+        setIsSubmitting(false);
+        if (signedIn !== "ok") setErrorMessage(translateErrorCode(signedIn));
+        return;
+      }
+      // Transitional fallback while resolve_login_email() is still callable
+      // from the browser: if the server route itself is down, the old path
+      // keeps staff able to sign in. Once the revoke migration is applied,
+      // this call fails closed and the user sees the normal sign-in error.
+      const resolved = await getIdentityModule().resolveEmployeeCode.execute(trimmed);
+      if (resolved.isErr || !resolved.value) {
+        setIsSubmitting(false);
+        setErrorMessage(translateErrorCode("SIGN_IN_FAILED"));
+        return;
+      }
+      const fallback = await getIdentityModule().signIn.execute({ email: resolved.value, password });
       setIsSubmitting(false);
-      if (signedIn !== "ok") setErrorMessage(translateErrorCode(signedIn));
+      if (fallback.isErr) setErrorMessage(translateErrorCode(fallback.error.code));
       return;
     }
 
@@ -100,7 +116,10 @@ export default function LoginPage() {
   );
 }
 
-/** Returns "ok" once the browser client holds the session, or an error code for translateErrorCode(). */
+/**
+ * Returns "ok" once the browser client holds the session, an error code for
+ * translateErrorCode(), or "UNAVAILABLE" when the route itself failed.
+ */
 async function signInWithEmployeeCode(employeeCode: string, password: string): Promise<string> {
   try {
     const response = await fetch("/api/auth/employee-sign-in", {
@@ -111,9 +130,9 @@ async function signInWithEmployeeCode(employeeCode: string, password: string): P
     const payload = (await response.json().catch(() => null)) as
       | { session?: { access_token: string; refresh_token: string }; error?: { code?: string } }
       | null;
-    if (!response.ok || !payload?.session) {
-      return payload?.error?.code === "TOO_MANY_ATTEMPTS" ? "TOO_MANY_ATTEMPTS" : "SIGN_IN_FAILED";
-    }
+    if (response.status === 401) return "SIGN_IN_FAILED";
+    if (response.status === 429) return "TOO_MANY_ATTEMPTS";
+    if (!response.ok || !payload?.session) return "UNAVAILABLE";
     const supabase = getSupabaseClient();
     const { error } = await supabase.auth.setSession(payload.session);
     if (error) return "SIGN_IN_FAILED";
@@ -121,6 +140,6 @@ async function signInWithEmployeeCode(employeeCode: string, password: string): P
     void supabase.rpc("log_auth_event", { p_action: "login" });
     return "ok";
   } catch {
-    return "SIGN_IN_FAILED";
+    return "UNAVAILABLE";
   }
 }
