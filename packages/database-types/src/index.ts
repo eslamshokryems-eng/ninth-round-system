@@ -305,6 +305,14 @@ export interface ReceptionDashboardStatsRow {
   monthly_revenue: number;
 }
 
+export interface LoginAttemptRow {
+  id: number;
+  employee_code: string | null;
+  ip_hash: string | null;
+  succeeded: boolean;
+  created_at: string;
+}
+
 // Shape (Tables/Views/Functions/Enums/CompositeTypes, and Relationships per
 // table) matches what `supabase gen types typescript` emits, so swapping
 // this file for the generated one later is a drop-in replacement.
@@ -452,6 +460,14 @@ export interface Database {
         Insert: Partial<DeviceVerificationCodeRow> &
           Pick<DeviceVerificationCodeRow, "user_id" | "code_hash" | "expires_at">;
         Update: Partial<DeviceVerificationCodeRow>;
+        Relationships: [];
+      };
+      // Service-role only (no RLS policies, no anon/authenticated grants) —
+      // written and read by apps/web/app/api/auth/employee-sign-in.
+      login_attempts: {
+        Row: LoginAttemptRow;
+        Insert: Partial<LoginAttemptRow>;
+        Update: Partial<LoginAttemptRow>;
         Relationships: [];
       };
     };
