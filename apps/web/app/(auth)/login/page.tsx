@@ -6,7 +6,7 @@ import { readPairedStation } from "../../../src/features/smart-coach/station-dev
 import Image from "next/image";
 import { useAuthStore } from "../../../src/features/auth/store";
 import { STAFF_ROLES } from "../../../src/lib/staff-roles";
-import { getIdentityModule } from "../../../src/lib/composition-root";
+import { getIdentityModule, getSupabaseClient } from "../../../src/lib/composition-root";
 import { translateErrorCode } from "../../../src/lib/translate-error";
 import { Button } from "../../../src/components/ui/button";
 import { Card } from "../../../src/components/ui/card";
@@ -39,18 +39,17 @@ export default function LoginPage() {
     // invisibly, so no existing account (including one created before this
     // feature) is ever locked out by this field's relabeling.
     const trimmed = identifier.trim();
-    let email = trimmed;
     if (!trimmed.includes("@")) {
-      const resolved = await getIdentityModule().resolveEmployeeCode.execute(trimmed);
-      if (resolved.isErr || !resolved.value) {
-        setIsSubmitting(false);
-        setErrorMessage(translateErrorCode("SIGN_IN_FAILED"));
-        return;
-      }
-      email = resolved.value;
+      // Employee IDs are resolved and signed in on the server
+      // (app/api/auth/employee-sign-in), so the employee's email never
+      // reaches the browser and repeated attempts are rate-limited.
+      const signedIn = await signInWithEmployeeCode(trimmed, password);
+      setIsSubmitting(false);
+      if (signedIn !== "ok") setErrorMessage(translateErrorCode(signedIn));
+      return;
     }
 
-    const result = await getIdentityModule().signIn.execute({ email, password });
+    const result = await getIdentityModule().signIn.execute({ email: trimmed, password });
 
     setIsSubmitting(false);
 
@@ -99,4 +98,29 @@ export default function LoginPage() {
       </Card>
     </div>
   );
+}
+
+/** Returns "ok" once the browser client holds the session, or an error code for translateErrorCode(). */
+async function signInWithEmployeeCode(employeeCode: string, password: string): Promise<string> {
+  try {
+    const response = await fetch("/api/auth/employee-sign-in", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ employeeCode, password }),
+    });
+    const payload = (await response.json().catch(() => null)) as
+      | { session?: { access_token: string; refresh_token: string }; error?: { code?: string } }
+      | null;
+    if (!response.ok || !payload?.session) {
+      return payload?.error?.code === "TOO_MANY_ATTEMPTS" ? "TOO_MANY_ATTEMPTS" : "SIGN_IN_FAILED";
+    }
+    const supabase = getSupabaseClient();
+    const { error } = await supabase.auth.setSession(payload.session);
+    if (error) return "SIGN_IN_FAILED";
+    // Same audit event the email path records after a successful sign-in.
+    void supabase.rpc("log_auth_event", { p_action: "login" });
+    return "ok";
+  } catch {
+    return "SIGN_IN_FAILED";
+  }
 }
