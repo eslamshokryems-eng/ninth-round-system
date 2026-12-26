@@ -9,7 +9,6 @@ import { chromium, BASE, ACCOUNTS, newSession, sql, note, summarize, shot, text 
 import { createHash } from "node:crypto";
 
 const SALES1 = { email: "sales1@9thround.local", id: "aaaa0021-0000-4000-8000-000000000021", name: "Nasr Sales One" };
-const NASR = "11111111-1111-1111-1111-111111111111";
 const TOKEN = "local-fixture-device-token";
 
 // Fixture: pre-trust one device for the two accounts this run signs in with (the local mailer can't deliver codes).
