@@ -28,16 +28,12 @@ const NAV_ITEMS: NavItem[] = [
 ];
 
 /**
- * Add Member requires entering price/discount (coach/sales_employee
- * shouldn't see membership pricing) and neither role can actually complete
- * it anyway — RLS only allows reception/branch_manager/super_admin to
- * insert members/memberships. HR has nothing either role needs and
- * exposes other employees' schedules/leave. Both pages also gate
- * themselves for direct-URL access (members/new/page.tsx, hr/page.tsx) —
- * this hides the link so neither role sees one they'd be turned away
- * from, same reasoning as CHECK_IN_NAV_ITEMS/OWNER_NAV_ITEMS above.
+ * HR has nothing a Sales employee needs and exposes other employees' schedules/leave; the page also gates itself for
+ * direct-URL access (hr/page.tsx). Add Member is open to Sales (decision 2026-12-26: every seller enters the receipt for
+ * the money they collected, from their own account). Coaches get their own short menu (COACH_NAV_ITEMS) and never reach
+ * this list.
  */
-const RESTRICTED_FOR_COACH_AND_SALES: ReadonlySet<string> = new Set(["/members/new", "/hr"]);
+const RESTRICTED_FOR_SALES: ReadonlySet<string> = new Set(["/hr"]);
 
 /**
  * Check-in-capable roles only — matches check_in_member()'s own RLS
@@ -125,8 +121,8 @@ const COACH_NAV_ITEMS: NavItem[] = [SMART_COACH_NAV_ITEM, ATTENDANCE_NAV_ITEM];
 function navItemsForRole(role: string | null): NavItem[] {
   if (role === "coach") return [...COACH_NAV_ITEMS];
   let items = [...NAV_ITEMS];
-  if (role === "coach" || role === "sales_employee") {
-    items = items.filter((item) => !RESTRICTED_FOR_COACH_AND_SALES.has(item.href));
+  if (role === "sales_employee") {
+    items = items.filter((item) => !RESTRICTED_FOR_SALES.has(item.href));
   }
   // Inserted right after Dashboard — a fast-path daily action, not buried below Reports/Profile.
   if (role && role !== "sales_employee") items.splice(1, 0, ...CHECK_IN_NAV_ITEMS);
