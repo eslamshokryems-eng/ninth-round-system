@@ -18,8 +18,9 @@ select set_config('rsd.c', rsd.member('RSD C', '01055550003', 'One Month', curre
 select set_config('rsd.d', rsd.member('RSD D', '01055550004', 'One Month', current_date)::text, false);
 select set_config('rsd.e', rsd.member('RSD E', '01055550005', 'One Month', current_date)::text, false);
 \o
-select rsd.eq('R01', 'exactly one renew_membership function (old 10/11-argument versions replaced)',
-  (select string_agg(pronargs::text, ',') from pg_proc where proname = 'renew_membership' and pronamespace = 'public'::regnamespace), '12');
+-- 20261229000003_flexible_sale_form.sql adds 8 optional arguments (12 -> 20); still exactly one function.
+select rsd.eq('R01', 'exactly one renew_membership function (old 10/11/12-argument versions replaced)',
+  (select string_agg(pronargs::text, ',') from pg_proc where proname = 'renew_membership' and pronamespace = 'public'::regnamespace), '20');
 -- no date: unchanged rule
 select rsd.eq('R02', 'no start date, active member -> start = current end date, end = start + 30',
   (select start_date || '|' || end_date from public.renew_membership(p_member_id => current_setting('rsd.a')::uuid, p_membership_type_id => rsd.t('One Month'),

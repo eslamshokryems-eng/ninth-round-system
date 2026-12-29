@@ -24,6 +24,7 @@ interface MembershipHistoryRow {
   freeze_days_used?: number | null;
   guest_passes_total?: number | null;
   guest_passes_used?: number | null;
+  bonus_days?: number | null;
   // Both to-one embeds (the FK is on `memberships`, pointing at
   // membership_types/profiles) — see the comment at the call site for why
   // this is cast rather than trusted from supabase-js's own inference.
@@ -42,7 +43,7 @@ export class SupabaseMemberDetailRepository implements MemberDetailRepository {
          emergency_contact_name, emergency_contact_phone, address, notes,
          memberships (
            id, membership_number, start_date, end_date, price, discount, final_price,
-           payment_method, status, session_count, coach_id, program_type, freeze_days_allowed, freeze_times_allowed, freeze_days_used, guest_passes_total, guest_passes_used, membership_types (name), coach:profiles!memberships_coach_id_fkey (full_name)
+           payment_method, status, session_count, coach_id, program_type, freeze_days_allowed, freeze_times_allowed, freeze_days_used, guest_passes_total, guest_passes_used, bonus_days, membership_types (name), coach:profiles!memberships_coach_id_fkey (full_name)
          )`,
       )
       .eq("id", memberId)
@@ -101,6 +102,7 @@ export class SupabaseMemberDetailRepository implements MemberDetailRepository {
         freezeDaysUsed: m.freeze_days_used ?? 0,
         guestPassesTotal: m.guest_passes_total ?? 0,
         guestPassesUsed: m.guest_passes_used ?? 0,
+        bonusDays: m.bonus_days ?? 0,
       })),
     });
   }

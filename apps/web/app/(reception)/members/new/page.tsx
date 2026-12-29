@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, type ChangeEvent } from "react";
 import Link from "next/link";
-import type { Gender, MembershipType, PaymentMethod, ProgramType } from "@9thround/reception";
+import { egMobileProgress, type Gender, type MembershipType, type ProgramType } from "@9thround/reception";
 import type { StaffCandidate } from "@9thround/identity";
 import { useAuthStore } from "../../../../src/features/auth/store";
 import { getReceptionModule } from "../../../../src/lib/composition-root";
@@ -11,7 +11,8 @@ import { Button } from "../../../../src/components/ui/button";
 import { Card } from "../../../../src/components/ui/card";
 import { TextField, TextAreaField } from "../../../../src/components/ui/text-field";
 import { DateField, INVALID_DATE } from "../../../../src/components/ui/date-field";
-import { addDaysIso, formatDate, formatLongDate, isIsoDate, todayIso } from "../../../../src/lib/dates";
+import { isIsoDate, todayIso } from "../../../../src/lib/dates";
+import { SaleTermsFields, initialSaleForm, mainPaymentMethod, summarizeSale } from "../../../../src/features/sale-form/sale-form";
 import { OptionCard } from "../../../../src/components/ui/option-card";
 import { QrCodeImage } from "../../../../src/components/ui/qr-code";
 import { StaffPicker } from "../../../../src/components/staff-picker";
@@ -21,13 +22,6 @@ const GENDERS: { value: Gender; label: string }[] = [
   { value: "female", label: "Female" },
   { value: "male", label: "Male" },
   { value: "unspecified", label: "Unspecified" },
-];
-
-const PAYMENT_METHODS: { value: PaymentMethod; label: string }[] = [
-  { value: "cash", label: "Cash" },
-  { value: "visa", label: "Visa" },
-  { value: "instapay", label: "Instapay" },
-  { value: "vodafone_cash", label: "Vodafone Cash" },
 ];
 
 const PROGRAM_TYPES: { value: ProgramType; label: string }[] = [
@@ -56,9 +50,10 @@ export default function AddMemberPage() {
 
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [photoPreviewUrl, setPhotoPreviewUrl] = useState<string | null>(null);
-  const [receiptNumber, setReceiptNumber] = useState("");
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
+  const [phone2, setPhone2] = useState("");
+  const [phoneTakenBy, setPhoneTakenBy] = useState<string | null>(null);
   const [gender, setGender] = useState<Gender | null>(null);
   const [dateOfBirth, setDateOfBirth] = useState("");
   const [nationalId, setNationalId] = useState("");
@@ -67,10 +62,8 @@ export default function AddMemberPage() {
   const [emergencyContactPhone, setEmergencyContactPhone] = useState("");
 
   const [membershipTypeId, setMembershipTypeId] = useState<string | null>(null);
-  const [priceText, setPriceText] = useState("");
-  const [discountText, setDiscountText] = useState("0");
+  const [sale, setSale] = useState(() => initialSaleForm());
   const [startDate, setStartDate] = useState(todayIso());
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod | null>(null);
   const [notes, setNotes] = useState("");
 
   const [wantsCoach, setWantsCoach] = useState(false);
@@ -110,6 +103,24 @@ export default function AddMemberPage() {
     return () => URL.revokeObjectURL(url);
   }, [photoFile]);
 
+  // Live check of the mobile number: an existing member with the same number is shown before saving.
+  const phoneCheck = egMobileProgress(phone);
+  const phone2Check = egMobileProgress(phone2);
+  useEffect(() => {
+    setPhoneTakenBy(null);
+    if (!phoneCheck.isValid) return;
+    const digits = phone.replace(/\D/g, "").slice(-10);
+    const timer = setTimeout(() => {
+      void (async () => {
+        const result = await getReceptionModule().searchMembers.execute({ query: phone.trim() });
+        if (!result.isOk) return;
+        const match = result.value.find((m) => (m.phone ?? "").replace(/\D/g, "").endsWith(digits));
+        setPhoneTakenBy(match ? `${match.fullName} (${match.memberCode})` : null);
+      })();
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [phone, phoneCheck.isValid]);
+
   function handlePhotoChange(event: ChangeEvent<HTMLInputElement>) {
     setPhotoFile(event.target.files?.[0] ?? null);
   }
@@ -118,30 +129,27 @@ export default function AddMemberPage() {
 
   function selectType(type: MembershipType) {
     setMembershipTypeId(type.id);
-    if (!priceText && type.price > 0) setPriceText(String(type.price));
+    if (!sale.priceText && type.price > 0) setSale((current) => ({ ...current, priceText: String(type.price) }));
   }
 
-  const price = Number(priceText) || 0;
-  const discount = Number(discountText) || 0;
-  const finalPrice = Math.max(price - discount, 0);
-  const endDate = useMemo(
-    () => (selectedType ? addDaysIso(startDate, selectedType.durationDays) : null),
-    [selectedType, startDate],
+  const isSuperAdmin = role === "super_admin";
+  const summary = useMemo(
+    () => summarizeSale(sale, startDate, selectedType?.durationDays ?? null, isSuperAdmin),
+    [sale, startDate, selectedType, isSuperAdmin],
   );
 
   const isFormComplete =
     fullName.trim().length > 0 &&
-    phone.trim().length > 0 &&
-    receiptNumber.trim().length > 0 &&
+    phoneCheck.isValid &&
+    (phone2.trim() === "" || phone2Check.isValid) &&
     membershipTypeId !== null &&
-    paymentMethod !== null &&
+    summary.terms !== null &&
     salesPerson !== null &&
-    price >= 0 &&
     isIsoDate(startDate) &&
     dateOfBirth !== INVALID_DATE;
 
   async function handleSave() {
-    if (!branchId || !membershipTypeId || !paymentMethod || !salesPerson) return;
+    if (!branchId || !membershipTypeId || !salesPerson || !summary.terms) return;
 
     setErrorMessage(null);
     setErrorDetail(null);
@@ -178,11 +186,13 @@ export default function AddMemberPage() {
       dateOfBirth: isIsoDate(dateOfBirth) ? dateOfBirth : null,
       nationalId: nationalId.trim() || null,
       membershipTypeId,
-      receiptNumber: receiptNumber.trim(),
-      price,
-      discount,
+      receiptNumber: "",
+      price: summary.price,
+      discount: summary.discount,
       startDate,
-      paymentMethod,
+      paymentMethod: mainPaymentMethod(summary.terms),
+      terms: summary.terms,
+      phone2: phone2.trim() || null,
       notes: notes.trim() || null,
       address: address.trim() || null,
       emergencyContactName: emergencyContactName.trim() || null,
@@ -269,9 +279,22 @@ export default function AddMemberPage() {
       <Card className="space-y-4">
         <h2 className="text-sm font-semibold text-ink">Member Details</h2>
         <div className="grid gap-4 sm:grid-cols-2">
-          <TextField label="Receipt Number" value={receiptNumber} onChange={(e) => setReceiptNumber(e.target.value)} />
           <TextField label="Full Name" value={fullName} onChange={(e) => setFullName(e.target.value)} />
-          <TextField label="Mobile Number" value={phone} onChange={(e) => setPhone(e.target.value)} />
+          <TextField
+            label="Mobile Number"
+            inputMode="tel"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            hint={phone.trim() ? (phoneCheck.isValid ? "Valid number" : `${phoneCheck.typed}/11 digits`) : "01xxxxxxxxx"}
+            {...(phoneTakenBy ? { error: `Already registered: ${phoneTakenBy}` } : {})}
+          />
+          <TextField
+            label="Second Mobile (optional)"
+            inputMode="tel"
+            value={phone2}
+            onChange={(e) => setPhone2(e.target.value)}
+            {...(phone2.trim() && !phone2Check.isValid ? { error: `${phone2Check.typed}/11 digits` } : {})}
+          />
           <DateField label="Date of Birth" testId="dob" value={dateOfBirth} onChange={setDateOfBirth} />
           <TextField label="National ID" value={nationalId} onChange={(e) => setNationalId(e.target.value)} />
           <TextField label="Address" value={address} onChange={(e) => setAddress(e.target.value)} />
@@ -300,20 +323,18 @@ export default function AddMemberPage() {
             <OptionCard key={type.id} label={type.name} isSelected={membershipTypeId === type.id} onClick={() => selectType(type)} />
           ))}
         </div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <TextField label="Price" type="number" value={priceText} onChange={(e) => setPriceText(e.target.value)} />
-          <TextField label="Discount" type="number" value={discountText} onChange={(e) => setDiscountText(e.target.value)} />
-          <DateField
-            label="Start Date" testId="start-date" required value={startDate} onChange={setStartDate}
-            quickPicks={[{ label: "Today", value: todayIso() }]}
-            hint={endDate ? `→ ends ${formatLongDate(endDate)}` : null}
-          />
-          <TextField label="End Date" value={endDate ? formatDate(endDate) : "Select a membership type"} disabled />
-        </div>
-        <div className="flex items-center justify-between rounded-lg bg-surface-subtle px-4 py-3">
-          <span className="text-sm text-muted">Final Price</span>
-          <span className="text-lg font-semibold tabular-nums text-ink">{finalPrice.toLocaleString()} EGP</span>
-        </div>
+        <DateField
+          label="Start Date" testId="start-date" required value={startDate} onChange={setStartDate}
+          quickPicks={[{ label: "Today", value: todayIso() }]}
+        />
+        <SaleTermsFields
+          state={sale}
+          onChange={setSale}
+          startDate={startDate}
+          presetDays={selectedType?.durationDays ?? null}
+          isSuperAdmin={isSuperAdmin}
+          testId="add-member"
+        />
       </Card>
 
       <Card className="space-y-4">
@@ -368,17 +389,7 @@ export default function AddMemberPage() {
       </Card>
 
       <Card className="space-y-4">
-        <h2 className="text-sm font-semibold text-ink">Payment</h2>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {PAYMENT_METHODS.map((option) => (
-            <OptionCard
-              key={option.value}
-              label={option.label}
-              isSelected={paymentMethod === option.value}
-              onClick={() => setPaymentMethod(option.value)}
-            />
-          ))}
-        </div>
+        <h2 className="text-sm font-semibold text-ink">Notes</h2>
         <TextAreaField label="Notes" value={notes} onChange={(e) => setNotes(e.target.value)} />
       </Card>
 

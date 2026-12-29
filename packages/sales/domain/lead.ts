@@ -1,3 +1,4 @@
+import type { SaleTerms } from "@9thround/shared-kernel";
 export type LeadStatus = "new" | "contacted" | "follow_up" | "converted" | "lost";
 export type LeadSource = "walk_in" | "phone" | "facebook" | "instagram" | "referral" | "website" | "other";
 export type LeadLostReason = "not_interested" | "too_expensive" | "chose_competitor" | "unreachable" | "other";
@@ -79,6 +80,9 @@ export interface ConvertLeadInput {
   photoUrl: string | null;
   coachId: string | null;
   sessionCount: number | null;
+  /** Flexible sale form (20261229000003). Omitted = the old single-payment sale. */
+  terms?: SaleTerms | null;
+  phone2?: string | null;
 }
 
 export interface ConvertLeadOutput {

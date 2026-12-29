@@ -23,7 +23,7 @@ export class RegisterMembershipUseCase
     if (!input.phone.trim()) {
       return err(domainError("PHONE_REQUIRED", "Phone number is required."));
     }
-    if (!input.receiptNumber.trim()) {
+    if (!input.terms && !input.receiptNumber.trim()) {
       return err(domainError("RECEIPT_NUMBER_REQUIRED", "Receipt number is required."));
     }
     if (input.price < 0) {

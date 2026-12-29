@@ -15,7 +15,7 @@ export class ConvertLeadUseCase implements UseCase<ConvertLeadInput, ConvertLead
   constructor(private readonly leads: LeadRepository) {}
 
   async execute(input: ConvertLeadInput): Promise<Result<ConvertLeadOutput>> {
-    if (!input.receiptNumber.trim()) {
+    if (!input.terms && !input.receiptNumber.trim()) {
       return err(domainError("RECEIPT_NUMBER_REQUIRED", "Receipt number is required."));
     }
     if (input.price < 0) {

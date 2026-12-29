@@ -1,6 +1,8 @@
 import { domainError, err, ok } from "@9thround/shared-kernel";
 import type { Result } from "@9thround/shared-kernel";
+import { saleReceiptNumber, saleTermsRpcArgs } from "@9thround/shared-kernel";
 import type { TypedSupabaseClient } from "@9thround/supabase-client";
+import { rpcError } from "./rpc-error";
 import type { AdditionalMembershipRepository } from "../domain/additional-membership-repository";
 import type { SellAdditionalMembershipInput, SellAdditionalMembershipOutput } from "../domain/additional-membership";
 
@@ -15,7 +17,7 @@ export class SupabaseAdditionalMembershipRepository implements AdditionalMembers
       .rpc("sell_additional_membership", {
         p_member_id: input.memberId,
         p_membership_type_id: input.membershipTypeId,
-        p_receipt_number: input.receiptNumber,
+        p_receipt_number: saleReceiptNumber(input.terms, input.receiptNumber),
         p_price: input.price,
         p_discount: input.discount,
         p_start_date: input.startDate,
@@ -25,10 +27,13 @@ export class SupabaseAdditionalMembershipRepository implements AdditionalMembers
         p_session_count: input.sessionCount,
         p_program_type: input.programType,
         p_sold_by: input.soldBy,
-      })
+        ...saleTermsRpcArgs(input.terms),
+      } as never)
       .single();
 
     if (error) {
+      // Flexible sale form rules raise "CODE: text" (DISCOUNT_NEEDS_APPROVAL, PAYMENTS_ABOVE_PRICE, INVALID_PHONE, ...).
+      if (/^[A-Z][A-Z_]{2,}:/.test(error.message)) return err(rpcError(error.message, "SELL_ADDITIONAL_MEMBERSHIP_FAILED"));
       if (error.code === UNIQUE_VIOLATION && error.message.includes("uq_memberships_receipt_number")) {
         return err(domainError("RECEIPT_NUMBER_TAKEN", "This receipt number has already been used."));
       }

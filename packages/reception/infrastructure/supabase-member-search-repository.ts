@@ -18,7 +18,8 @@ export function cairoTodayIso(now: Date = new Date()): string {
 }
 
 const MEMBERSHIP_EMBED =
-  "memberships(status, end_date, freeze_days_allowed, freeze_days_used, membership_freezes(start_date, planned_days, end_date, cancelled_at))";
+  "memberships(id, status, end_date, price, final_price, bonus_days, tracks_balance, freeze_days_allowed, freeze_days_used, " +
+  "membership_freezes(start_date, planned_days, end_date, cancelled_at), membership_payments(amount))";
 
 interface MemberSearchRow {
   id: string;
@@ -26,8 +27,14 @@ interface MemberSearchRow {
   full_name: string;
   phone: string;
   memberships: {
+    id?: string;
     status: MembershipStatus;
     end_date: string | null;
+    price?: number | null;
+    final_price?: number | null;
+    bonus_days?: number | null;
+    tracks_balance?: boolean | null;
+    membership_payments?: { amount: number }[] | null;
     freeze_days_allowed?: number | null;
     freeze_days_used?: number | null;
     membership_freezes?: FreezeEmbedRow[] | null;
@@ -88,6 +95,36 @@ export function freezeFields(current: FreezeFieldsSource | null, todayIso: strin
   return { frozenUntil: frozenUntil(input, todayIso), freezeDaysLeft: input.daysAllowed > 0 ? freezeDaysLeft(input) : null };
 }
 
+type PriceFieldsSource = {
+  id?: string;
+  price?: number | null;
+  final_price?: number | null;
+  bonus_days?: number | null;
+  tracks_balance?: boolean | null;
+  membership_payments?: { amount: number }[] | null;
+};
+
+/** Price, paid price, bonus and balance due of the current membership. */
+export function priceFields(current: PriceFieldsSource | null): {
+  currentMembershipId: string | null;
+  currentPrice: number | null;
+  currentFinalPrice: number | null;
+  currentBonusDays: number | null;
+  balanceDue: number | null;
+} {
+  if (!current) return { currentMembershipId: null, currentPrice: null, currentFinalPrice: null, currentBonusDays: null, balanceDue: null };
+  const finalPrice = current.final_price === null || current.final_price === undefined ? null : Number(current.final_price);
+  const paid = (current.membership_payments ?? []).reduce((sum, p) => sum + Number(p.amount), 0);
+  const due = current.tracks_balance && finalPrice !== null ? Math.max(0, Math.round((finalPrice - paid) * 100) / 100) : null;
+  return {
+    currentMembershipId: current.id ?? null,
+    currentPrice: current.price === null || current.price === undefined ? null : Number(current.price),
+    currentFinalPrice: finalPrice,
+    currentBonusDays: current.bonus_days ?? null,
+    balanceDue: due && due > 0 ? due : null,
+  };
+}
+
 export function toSearchResult(row: MemberSearchRow, todayIso: string = cairoTodayIso()): MemberSearchResult {
   const current = pickCurrentMembership(row.memberships);
   const freeze = freezeFields(current, todayIso);
@@ -100,6 +137,7 @@ export function toSearchResult(row: MemberSearchRow, todayIso: string = cairoTod
     activeMembershipEndDate: current?.end_date ?? null,
     frozenUntil: freeze.frozenUntil,
     freezeDaysLeft: freeze.freezeDaysLeft,
+    ...priceFields(current),
   };
 }
 

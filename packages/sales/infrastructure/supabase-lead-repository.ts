@@ -1,5 +1,6 @@
 import { domainError, err, ok } from "@9thround/shared-kernel";
 import type { Result } from "@9thround/shared-kernel";
+import { saleReceiptNumber, saleTermsRpcArgs } from "@9thround/shared-kernel";
 import type { TypedSupabaseClient } from "@9thround/supabase-client";
 import type {
   ConvertLeadInput,
@@ -239,7 +240,7 @@ export class SupabaseLeadRepository implements LeadRepository {
       .rpc("convert_lead_to_member", {
         p_lead_id: input.leadId,
         p_membership_type_id: input.membershipTypeId,
-        p_receipt_number: input.receiptNumber,
+        p_receipt_number: saleReceiptNumber(input.terms, input.receiptNumber),
         p_price: input.price,
         p_discount: input.discount,
         p_start_date: input.startDate,
@@ -253,10 +254,14 @@ export class SupabaseLeadRepository implements LeadRepository {
         p_photo_url: input.photoUrl,
         p_coach_id: input.coachId,
         p_session_count: input.sessionCount,
-      })
+        ...saleTermsRpcArgs(input.terms),
+        ...(input.terms ? { p_phone_2: input.phone2 ?? null } : {}),
+      } as never)
       .single();
 
     if (error) {
+      const coded = /^([A-Z][A-Z_]{2,}):\s*([\s\S]*)$/.exec(error.message);
+      if (coded?.[1]) return err(domainError(coded[1], coded[2] || coded[1]));
       return err(domainError("LEAD_CONVERT_FAILED", error.message));
     }
 

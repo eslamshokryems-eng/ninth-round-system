@@ -12,6 +12,13 @@ export interface MemberSearchResult {
   frozenUntil?: string | null;
   /** Freeze days still left on the current membership's allowance. */
   freezeDaysLeft?: number | null;
+  /** Current membership's price before discount, paid price, and bonus days (20261229000003_flexible_sale_form.sql). */
+  currentPrice?: number | null;
+  currentFinalPrice?: number | null;
+  currentBonusDays?: number | null;
+  /** Money still due on the current membership (only memberships sold with the flexible form track it). */
+  balanceDue?: number | null;
+  currentMembershipId?: string | null;
 }
 
 /** One member with their current membership (same "current" rule as the Members list), for Export to Excel. */
