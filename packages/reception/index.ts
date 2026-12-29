@@ -70,6 +70,7 @@ import { SupabaseGuestVisitRepository } from "./infrastructure/supabase-guest-vi
 import { GuestVisits } from "./application/guest-visits";
 import { SupabaseReferralSourceRepository } from "./infrastructure/supabase-referral-source-repository";
 import { SupabaseCheckInAnalyticsRepository } from "./infrastructure/supabase-check-in-analytics-repository";
+import { SupabaseMemberContactRepository } from "./infrastructure/supabase-member-contact-repository";
 import { SupabaseMembershipBalanceRepository } from "./infrastructure/supabase-membership-balance-repository";
 
 export type { DashboardStats } from "./domain/dashboard-stats";
@@ -121,6 +122,8 @@ export { GUEST_VISIT_TYPES, egMobileProgress, localEgMobile, normalizeEgMobile }
 export { GuestVisits, validateGuestInput } from "./application/guest-visits";
 export type { MemberReferral, ReferralSource, SourceReportRow } from "./domain/referral-source";
 export type { CheckInAnalyticsQuery, CheckInStats, CheckInTimelineEntry } from "./domain/check-in-analytics";
+export type { SavedMemberSegment, TemplateValues } from "./domain/member-contact";
+export { BULK_LIMIT, WHATSAPP_TEMPLATES, fillTemplate, firstName, whatsappLink } from "./domain/member-contact";
 export { GYM_WEEKDAYS, groupByDay, gymWeek, gymWeekday, heatmapGrid, shiftDays } from "./domain/check-in-analytics";
 export { REFERRAL_SOURCES, SOCIAL_PLATFORMS, referralLine, referralProblem, referralSourceLabel, sourceReportTotals } from "./domain/referral-source";
 export type { CollectBalanceInput, CollectBalanceOutput, MembershipBalance } from "./domain/membership-balance";
@@ -281,6 +284,7 @@ export function createReceptionModule(client: TypedSupabaseClient) {
     guestVisits: new GuestVisits(new SupabaseGuestVisitRepository(client)),
     referralSources: new SupabaseReferralSourceRepository(client),
     checkInAnalytics: new SupabaseCheckInAnalyticsRepository(client),
+    memberContacts: new SupabaseMemberContactRepository(client),
     /** Flexible sale form: money still due, and paying it later. */
     membershipBalances: new SupabaseMembershipBalanceRepository(client),
     /** Super admin: a package's guest passes (copied to each new membership of that package). */
