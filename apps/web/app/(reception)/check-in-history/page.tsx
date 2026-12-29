@@ -6,11 +6,41 @@ import { getReceptionModule } from "../../../src/lib/composition-root";
 import { ReceiptsCalendar, monthRange, toDateKey } from "../../../src/components/receipts-calendar";
 import { Button } from "../../../src/components/ui/button";
 import { formatTime } from "../../../src/lib/dates";
+import { useAuthStore } from "../../../src/features/auth/store";
+import { Tabs } from "../../../src/components/ui/tabs";
+import { TrafficTab } from "../../../src/features/traffic/traffic-tab";
 
 const today = new Date();
 
-/** Check-in History — a calendar of daily check-in counts for the displayed month; select one or more days to see just those check-ins. Real data from check_ins, branch-scoped by RLS same as the Dashboard's lists. */
+/** Traffic (check_in_stats) is for branch managers, super admins and reception (this week only), as the database enforces. */
+const CAN_SEE_TRAFFIC = new Set(["branch_manager", "super_admin", "reception"]);
+
 export default function CheckInHistoryPage() {
+  const role = useAuthStore((state) => state.role);
+  const [tab, setTab] = useState<"history" | "traffic">("history");
+  const canSeeTraffic = !!role && CAN_SEE_TRAFFIC.has(role);
+
+  return (
+    <div className="mx-auto max-w-5xl">
+      <h1 className="mb-6 text-2xl font-semibold text-ink">Check-in History</h1>
+      {canSeeTraffic ? (
+        <Tabs
+          items={[
+            { id: "history", label: "History" },
+            { id: "traffic", label: "Traffic" },
+          ]}
+          value={tab}
+          onChange={setTab}
+          label="Check-in views"
+        />
+      ) : null}
+      {tab === "traffic" && canSeeTraffic ? <TrafficTab /> : <HistoryTab />}
+    </div>
+  );
+}
+
+/** Check-in History — a calendar of daily check-in counts for the displayed month; select one or more days to see just those check-ins. Real data from check_ins, branch-scoped by RLS same as the Dashboard's lists. */
+function HistoryTab() {
   const [year, setYear] = useState(today.getUTCFullYear());
   const [month, setMonth] = useState(today.getUTCMonth());
   const [checkIns, setCheckIns] = useState<RecentCheckInEntry[]>([]);
@@ -73,9 +103,7 @@ export default function CheckInHistoryPage() {
     : checkIns;
 
   return (
-    <div className="mx-auto max-w-5xl">
-      <h1 className="mb-6 text-2xl font-semibold text-ink">Check-in History</h1>
-
+    <div>
       <div className="mb-6 grid gap-6 md:grid-cols-[320px_1fr]">
         <ReceiptsCalendar
           year={year}
