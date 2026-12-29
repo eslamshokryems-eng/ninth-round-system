@@ -6,14 +6,16 @@ import { Card } from "../../../src/components/ui/card";
 import { RevenueTab } from "./revenue-tab";
 import { MembershipsTab } from "./memberships-tab";
 import { SalesTab } from "./sales-tab";
+import { GuestsTab } from "./guests-tab";
 import { TAB_LIST_CLASS, tabClass } from "../../../src/components/ui/tabs";
 
-type Tab = "revenue" | "memberships" | "sales";
+type Tab = "revenue" | "memberships" | "sales" | "guests";
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "revenue", label: "Revenue" },
   { id: "memberships", label: "Memberships" },
   { id: "sales", label: "Sales" },
+  { id: "guests", label: "Guests" },
 ];
 
 /**
@@ -57,6 +59,7 @@ export default function ReportsPage() {
       {tab === "revenue" ? <RevenueTab /> : null}
       {tab === "memberships" ? <MembershipsTab /> : null}
       {tab === "sales" ? <SalesTab /> : null}
+      {tab === "guests" ? <GuestsTab /> : null}
     </div>
   );
 }

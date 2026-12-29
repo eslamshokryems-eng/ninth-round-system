@@ -10,7 +10,7 @@ export class SupabaseMembershipTypesRepository implements MembershipTypesReposit
   async listActive(): Promise<Result<MembershipType[]>> {
     const { data, error } = await this.client
       .from("membership_types")
-      .select("id, name, duration_days, price, upgrade_only, freeze_days_allowed, freeze_times_allowed")
+      .select("id, name, duration_days, price, upgrade_only, freeze_days_allowed, freeze_times_allowed, guest_passes_included")
       .eq("is_active", true)
       .order("duration_days", { ascending: true });
 
@@ -27,6 +27,7 @@ export class SupabaseMembershipTypesRepository implements MembershipTypesReposit
         upgradeOnly: row.upgrade_only === true,
         freezeDaysAllowed: Number((row as { freeze_days_allowed?: number | null }).freeze_days_allowed ?? 0),
         freezeTimesAllowed: Number((row as { freeze_times_allowed?: number | null }).freeze_times_allowed ?? 0),
+        guestPassesIncluded: Number((row as { guest_passes_included?: number | null }).guest_passes_included ?? 0),
       })),
     );
   }
@@ -36,6 +37,15 @@ export class SupabaseMembershipTypesRepository implements MembershipTypesReposit
     const { error } = await this.client
       .from("membership_types")
       .update({ freeze_days_allowed: days, freeze_times_allowed: times } as never)
+      .eq("id", typeId);
+    if (error) return err(domainError("UPDATE_MEMBERSHIP_TYPE_FAILED", error.message));
+    return ok(undefined);
+  }
+
+  async updateGuestPasses(typeId: string, passes: number): Promise<Result<void>> {
+    const { error } = await this.client
+      .from("membership_types")
+      .update({ guest_passes_included: passes } as never)
       .eq("id", typeId);
     if (error) return err(domainError("UPDATE_MEMBERSHIP_TYPE_FAILED", error.message));
     return ok(undefined);

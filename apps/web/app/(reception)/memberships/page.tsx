@@ -19,6 +19,7 @@ export default function MembershipsPage() {
   const [editingTypeId, setEditingTypeId] = useState<string | null>(null);
   const [freezeDaysText, setFreezeDaysText] = useState("0");
   const [freezeTimesText, setFreezeTimesText] = useState("0");
+  const [guestPassesText, setGuestPassesText] = useState("0");
   const [typeError, setTypeError] = useState<string | null>(null);
   const [isSavingType, setIsSavingType] = useState(false);
 
@@ -39,13 +40,19 @@ export default function MembershipsPage() {
   async function saveFreezeAllowance(typeId: string) {
     const days = Number(freezeDaysText);
     const times = Number(freezeTimesText);
+    const passes = Number(guestPassesText);
     if (!Number.isInteger(days) || days < 0 || days > 365 || !Number.isInteger(times) || times < 0 || times > 20) {
       setTypeError("Days must be 0 to 365 and freezes 0 to 20.");
       return;
     }
+    if (!Number.isInteger(passes) || passes < 0 || passes > 100) {
+      setTypeError("Guest passes must be 0 to 100.");
+      return;
+    }
     setIsSavingType(true);
     setTypeError(null);
-    const result = await getReceptionModule().updateMembershipTypeFreezeAllowance(typeId, days, times);
+    const freezeResult = await getReceptionModule().updateMembershipTypeFreezeAllowance(typeId, days, times);
+    const result = freezeResult.isErr ? freezeResult : await getReceptionModule().updateMembershipTypeGuestPasses(typeId, passes);
     setIsSavingType(false);
     if (result.isErr) {
       setTypeError(translateErrorCode(result.error.code));
@@ -82,6 +89,9 @@ export default function MembershipsPage() {
                 <p className="mt-1 text-xs text-muted" data-testid="type-freeze-allowance">
                   Freeze: {type.freezeDaysAllowed ?? 0} days, {type.freezeTimesAllowed ?? 0} time{type.freezeTimesAllowed === 1 ? "" : "s"}
                 </p>
+                <p className="text-xs text-muted" data-testid="type-guest-passes">
+                  Guest passes: {type.guestPassesIncluded ?? 0}
+                </p>
                 {isSuperAdmin && editingTypeId !== type.id ? (
                   <button
                     type="button"
@@ -90,10 +100,11 @@ export default function MembershipsPage() {
                       setEditingTypeId(type.id);
                       setFreezeDaysText(String(type.freezeDaysAllowed ?? 0));
                       setFreezeTimesText(String(type.freezeTimesAllowed ?? 0));
+                      setGuestPassesText(String(type.guestPassesIncluded ?? 0));
                       setTypeError(null);
                     }}
                   >
-                    Edit freeze allowance
+                    Edit freeze and guest passes
                   </button>
                 ) : null}
                 {editingTypeId === type.id ? (
@@ -101,6 +112,7 @@ export default function MembershipsPage() {
                     <div className="grid grid-cols-2 gap-2">
                       <TextField label="Freeze days" type="number" min={0} max={365} value={freezeDaysText} onChange={(e) => setFreezeDaysText(e.target.value)} />
                       <TextField label="Freezes" type="number" min={0} max={20} value={freezeTimesText} onChange={(e) => setFreezeTimesText(e.target.value)} />
+                      <TextField label="Guest passes" type="number" min={0} max={100} value={guestPassesText} onChange={(e) => setGuestPassesText(e.target.value)} />
                     </div>
                     <p className="text-xs text-muted">Applies to memberships sold from now on.</p>
                     {typeError ? <p className="text-xs text-danger">{typeError}</p> : null}

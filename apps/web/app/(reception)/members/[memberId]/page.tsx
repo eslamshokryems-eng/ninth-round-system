@@ -21,6 +21,7 @@ import { StatusBadge, type StatusTone } from "../../../../src/components/ui/stat
 import { CalendarDays, Phone } from "../../../../src/components/ui/icons";
 import { deriveMembershipStatus } from "../../../../src/lib/membership-status";
 import { FreezePanel } from "../../../../src/features/membership-freeze/freeze-panel";
+import { GuestPassesPanel } from "../../../../src/features/guests/guest-passes-panel";
 import { checkInErrorText } from "../../../../src/features/membership-freeze/check-in-error";
 
 const CAN_DELETE_MEMBER = new Set(["branch_manager", "super_admin"]);
@@ -567,6 +568,18 @@ export default function MemberDetailPage() {
             void loadDetail();
           }}
           onCheckIn={handleCheckIn}
+        />
+      ) : null}
+
+      {role && role !== "coach" ? (
+        <GuestPassesPanel
+          memberId={memberId}
+          membership={activeMembership}
+          role={role}
+          onChanged={(notice) => {
+            setFreezeNotice(notice);
+            void loadDetail();
+          }}
         />
       ) : null}
 

@@ -20,6 +20,9 @@ export interface MembershipHistoryEntry {
   freezeDaysAllowed?: number;
   freezeTimesAllowed?: number;
   freezeDaysUsed?: number;
+  /** Guest passes on this membership (20261229000002_guest_passes.sql). */
+  guestPassesTotal?: number;
+  guestPassesUsed?: number;
 }
 
 export interface MemberDetail {
