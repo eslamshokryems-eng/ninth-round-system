@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import type { CheckInHistoryEntry, Gender, MemberDetail, MembershipType, PaymentMethod, ProgramType } from "@9thround/reception";
+import type { CheckInHistoryEntry, Gender, MemberDetail, MembershipType, ProgramType } from "@9thround/reception";
 import type { StaffCandidate } from "@9thround/identity";
 import { useAuthStore } from "../../../../src/features/auth/store";
 import { getReceptionModule } from "../../../../src/lib/composition-root";
@@ -11,7 +11,8 @@ import { Button } from "../../../../src/components/ui/button";
 import { Card } from "../../../../src/components/ui/card";
 import { TextField, TextAreaField } from "../../../../src/components/ui/text-field";
 import { DateField, INVALID_DATE } from "../../../../src/components/ui/date-field";
-import { addDaysIso, formatDate, formatLongDate, isIsoDate, todayIso as todayIsoNow } from "../../../../src/lib/dates";
+import { formatDate, isIsoDate, todayIso as todayIsoNow } from "../../../../src/lib/dates";
+import { SaleTermsFields, initialSaleForm, mainPaymentMethod, summarizeSale } from "../../../../src/features/sale-form/sale-form";
 import { SelectField } from "../../../../src/components/ui/select-field";
 import { OptionCard } from "../../../../src/components/ui/option-card";
 import { QrCodeImage } from "../../../../src/components/ui/qr-code";
@@ -21,6 +22,8 @@ import { StatusBadge, type StatusTone } from "../../../../src/components/ui/stat
 import { CalendarDays, Phone } from "../../../../src/components/ui/icons";
 import { deriveMembershipStatus } from "../../../../src/lib/membership-status";
 import { FreezePanel } from "../../../../src/features/membership-freeze/freeze-panel";
+import { BalancePanel } from "../../../../src/features/sale-form/balance-panel";
+import { bonusLabel } from "@9thround/shared-kernel";
 import { GuestPassesPanel } from "../../../../src/features/guests/guest-passes-panel";
 import { checkInErrorText } from "../../../../src/features/membership-freeze/check-in-error";
 
@@ -32,13 +35,6 @@ const GENDERS: { value: Gender; label: string }[] = [
   { value: "female", label: "Female" },
   { value: "male", label: "Male" },
   { value: "unspecified", label: "Unspecified" },
-];
-
-const PAYMENT_METHODS: { value: PaymentMethod; label: string }[] = [
-  { value: "cash", label: "Cash" },
-  { value: "visa", label: "Visa" },
-  { value: "instapay", label: "Instapay" },
-  { value: "vodafone_cash", label: "Vodafone Cash" },
 ];
 
 const PROGRAM_TYPES: { value: ProgramType; label: string }[] = [
@@ -93,12 +89,9 @@ export default function MemberDetailPage() {
   const [isRenewOpen, setIsRenewOpen] = useState(searchParams.get("action") === "renew");
   const [membershipTypes, setMembershipTypes] = useState<MembershipType[]>([]);
   const [renewTypeId, setRenewTypeId] = useState<string | null>(null);
-  const [renewReceiptNumber, setRenewReceiptNumber] = useState("");
-  const [renewPriceText, setRenewPriceText] = useState("");
+  const [renewSale, setRenewSale] = useState(() => initialSaleForm());
   /** "" = not edited yet -> the field shows (and submits) the automatic start date. */
   const [renewStartDate, setRenewStartDate] = useState<string | null>(null);
-  const [renewDiscountText, setRenewDiscountText] = useState("0");
-  const [renewPaymentMethod, setRenewPaymentMethod] = useState<PaymentMethod | null>(null);
   const [renewError, setRenewError] = useState<string | null>(null);
   const [isRenewing, setIsRenewing] = useState(false);
   const [renewSuccess, setRenewSuccess] = useState<string | null>(null);
@@ -113,11 +106,8 @@ export default function MemberDetailPage() {
 
   const [isAddPackageOpen, setIsAddPackageOpen] = useState(false);
   const [addPackageTypeId, setAddPackageTypeId] = useState<string | null>(null);
-  const [addPackageReceiptNumber, setAddPackageReceiptNumber] = useState("");
-  const [addPackagePriceText, setAddPackagePriceText] = useState("");
-  const [addPackageDiscountText, setAddPackageDiscountText] = useState("0");
+  const [addPackageSale, setAddPackageSale] = useState(() => initialSaleForm());
   const [addPackageStartDate, setAddPackageStartDate] = useState(() => todayIsoNow());
-  const [addPackagePaymentMethod, setAddPackagePaymentMethod] = useState<PaymentMethod | null>(null);
   const [addPackageError, setAddPackageError] = useState<string | null>(null);
   const [isAddingPackage, setIsAddingPackage] = useState(false);
   const [addPackageSuccess, setAddPackageSuccess] = useState<string | null>(null);
@@ -137,11 +127,8 @@ export default function MemberDetailPage() {
   // notes breadcrumb. Two steps (form -> confirm) per the approved design.
   const [upgradeStep, setUpgradeStep] = useState<"closed" | "form" | "confirm">("closed");
   const [upgradeTypeId, setUpgradeTypeId] = useState<string | null>(null);
-  const [upgradePriceText, setUpgradePriceText] = useState("");
-  const [upgradeDiscountText, setUpgradeDiscountText] = useState("0");
+  const [upgradeSale, setUpgradeSale] = useState(() => initialSaleForm());
   const [upgradeStartDate, setUpgradeStartDate] = useState<string | null>(null);
-  const [upgradeReceiptNumber, setUpgradeReceiptNumber] = useState("");
-  const [upgradePaymentMethod, setUpgradePaymentMethod] = useState<PaymentMethod | null>(null);
   const [pickedUpgradeSalesPerson, setUpgradeSalesPerson] = useState<StaffCandidate | null>(null);
   const upgradeSalesPerson = selfSeller ?? pickedUpgradeSalesPerson;
   const [upgradeError, setUpgradeError] = useState<string | null>(null);
@@ -244,17 +231,18 @@ export default function MemberDetailPage() {
   }
 
   async function handleRenew() {
-    if (!renewTypeId || !renewPaymentMethod || !renewSalesPerson) return;
+    if (!renewTypeId || !renewSalesPerson || !renewSummary.terms) return;
     setRenewError(null);
     setIsRenewing(true);
 
     const result = await getReceptionModule().renewMembership.execute({
       memberId,
       membershipTypeId: renewTypeId,
-      receiptNumber: renewReceiptNumber.trim(),
-      price: Number(renewPriceText) || 0,
-      discount: Number(renewDiscountText) || 0,
-      paymentMethod: renewPaymentMethod,
+      receiptNumber: "",
+      price: renewSummary.price,
+      discount: renewSummary.discount,
+      paymentMethod: mainPaymentMethod(renewSummary.terms),
+      terms: renewSummary.terms,
       notes: null,
       coachId: renewWantsCoach ? (renewCoach?.profileId ?? null) : null,
       sessionCount: renewWantsCoach && renewSessionCountText.trim() ? Number(renewSessionCountText) : null,
@@ -273,6 +261,7 @@ export default function MemberDetailPage() {
     setRenewSuccess(`Renewed — new membership ${result.value.membershipNumber}, valid until ${formatDate(result.value.endDate)}.`);
     setIsRenewOpen(false);
     setRenewStartDate(null);
+    setRenewSale(initialSaleForm());
     setRenewWantsCoach(false);
     setRenewCoach(null);
     setRenewSessionCountText("");
@@ -288,18 +277,19 @@ export default function MemberDetailPage() {
    * supabase/migrations/20260915000001.
    */
   async function handleAddPackage() {
-    if (!addPackageTypeId || !addPackagePaymentMethod || !addPackageSalesPerson) return;
+    if (!addPackageTypeId || !addPackageSalesPerson || !addPackageSummary.terms) return;
     setAddPackageError(null);
     setIsAddingPackage(true);
 
     const result = await getReceptionModule().sellAdditionalMembership.execute({
       memberId,
       membershipTypeId: addPackageTypeId,
-      receiptNumber: addPackageReceiptNumber.trim(),
-      price: Number(addPackagePriceText) || 0,
-      discount: Number(addPackageDiscountText) || 0,
+      receiptNumber: "",
+      price: addPackageSummary.price,
+      discount: addPackageSummary.discount,
       startDate: addPackageStartDate,
-      paymentMethod: addPackagePaymentMethod,
+      paymentMethod: mainPaymentMethod(addPackageSummary.terms),
+      terms: addPackageSummary.terms,
       notes: null,
       coachId: addPackageWantsCoach ? (addPackageCoach?.profileId ?? null) : null,
       sessionCount: addPackageWantsCoach && addPackageSessionCountText.trim() ? Number(addPackageSessionCountText) : null,
@@ -317,10 +307,7 @@ export default function MemberDetailPage() {
     setAddPackageSuccess(`Added — new membership ${result.value.membershipNumber}, valid until ${formatDate(result.value.endDate)}.`);
     setIsAddPackageOpen(false);
     setAddPackageTypeId(null);
-    setAddPackageReceiptNumber("");
-    setAddPackagePriceText("");
-    setAddPackageDiscountText("0");
-    setAddPackagePaymentMethod(null);
+    setAddPackageSale(initialSaleForm());
     setAddPackageWantsCoach(false);
     setAddPackageCoach(null);
     setAddPackageSessionCountText("");
@@ -368,10 +355,15 @@ export default function MemberDetailPage() {
     { label: "Today", value: todayIso },
     ...(autoStartIso !== todayIso ? [{ label: "After current end", value: autoStartIso }] : []),
   ];
-  /** Preview only — same arithmetic as renew_membership() with the chosen start date. */
+  const isSuperAdmin = role === "super_admin";
+  const addPackageType = standardMembershipTypes.find((t) => t.id === addPackageTypeId) ?? null;
+  const renewSummary = summarizeSale(renewSale, renewStartIso, renewType?.durationDays ?? null, isSuperAdmin);
+  const addPackageSummary = summarizeSale(addPackageSale, addPackageStartDate, addPackageType?.durationDays ?? null, isSuperAdmin);
+  const upgradeSummary = summarizeSale(upgradeSale, upgradeStartIso, selectedUpgradeType?.durationDays ?? null, isSuperAdmin);
+  /** Preview only — same arithmetic as renew_membership()/sale_terms() with the chosen start date and terms. */
   function computeUpgradeNewExpiry(): string | null {
     if (!activeMembership || !selectedUpgradeType) return null;
-    return addDaysIso(upgradeStartIso, selectedUpgradeType.durationDays);
+    return upgradeSummary.end;
   }
 
   /**
@@ -386,17 +378,18 @@ export default function MemberDetailPage() {
    */
   async function handleUpgrade() {
     if (isUpgrading) return;
-    if (!activeMembership || !upgradeTypeId || !upgradePaymentMethod || !upgradeSalesPerson || !selectedUpgradeType) return;
+    if (!activeMembership || !upgradeTypeId || !upgradeSalesPerson || !selectedUpgradeType || !upgradeSummary.terms) return;
     setUpgradeError(null);
     setIsUpgrading(true);
 
     const result = await getReceptionModule().renewMembership.execute({
       memberId,
       membershipTypeId: upgradeTypeId,
-      receiptNumber: upgradeReceiptNumber.trim(),
-      price: Number(upgradePriceText) || 0,
-      discount: Number(upgradeDiscountText) || 0,
-      paymentMethod: upgradePaymentMethod,
+      receiptNumber: "",
+      price: upgradeSummary.price,
+      discount: upgradeSummary.discount,
+      paymentMethod: mainPaymentMethod(upgradeSummary.terms),
+      terms: upgradeSummary.terms,
       notes: `Upgraded from ${currentMembershipType?.name ?? activeMembership.membershipTypeName} to ${selectedUpgradeType.name}`,
       coachId: activeMembership.coachId,
       sessionCount: activeMembership.sessionCount,
@@ -417,11 +410,8 @@ export default function MemberDetailPage() {
     );
     setUpgradeStep("closed");
     setUpgradeTypeId(null);
-    setUpgradePriceText("");
-    setUpgradeDiscountText("0");
+    setUpgradeSale(initialSaleForm());
     setUpgradeStartDate(null);
-    setUpgradeReceiptNumber("");
-    setUpgradePaymentMethod(null);
     setUpgradeSalesPerson(null);
     void loadDetail();
   }
@@ -558,6 +548,10 @@ export default function MemberDetailPage() {
 
       {freezeNotice ? <p className="text-sm text-gold" data-testid="freeze-notice">{freezeNotice}</p> : null}
 
+      {role && CAN_MANAGE_PAYMENTS.has(role) ? (
+        <BalancePanel memberId={memberId} canCollect onChanged={() => void loadDetail()} />
+      ) : null}
+
       {activeMembership && role && role !== "coach" ? (
         <FreezePanel
           memberId={memberId}
@@ -624,36 +618,23 @@ export default function MemberDetailPage() {
                 isSelected={renewTypeId === type.id}
                 onClick={() => {
                   setRenewTypeId(type.id);
-                  if (!renewPriceText && type.price > 0) setRenewPriceText(String(type.price));
+                  if (!renewSale.priceText && type.price > 0) setRenewSale((c) => ({ ...c, priceText: String(type.price) }));
                 }}
               />
             ))}
           </div>
-          <TextField label="Receipt Number" value={renewReceiptNumber} onChange={(e) => setRenewReceiptNumber(e.target.value)} />
-          <div className="grid gap-3 sm:grid-cols-2">
-            <TextField label="Price" type="number" value={renewPriceText} onChange={(e) => setRenewPriceText(e.target.value)} />
-            <TextField label="Discount" type="number" value={renewDiscountText} onChange={(e) => setRenewDiscountText(e.target.value)} />
-          </div>
           <DateField
             label="Start Date" testId="renew-start" required value={renewStartIso} onChange={setRenewStartDate}
             quickPicks={startQuickPicks}
-            hint={renewType && isIsoDate(renewStartIso) ? `→ ends ${formatLongDate(addDaysIso(renewStartIso, renewType.durationDays) ?? "")}` : null}
           />
-          {renewType ? (
-            <p className="text-sm text-muted">
-              New Expiry: <span className="font-medium text-ink">{formatDate(addDaysIso(renewStartIso, renewType.durationDays))}</span>
-            </p>
-          ) : null}
-          <div className="grid gap-3 sm:grid-cols-4">
-            {PAYMENT_METHODS.map((option) => (
-              <OptionCard
-                key={option.value}
-                label={option.label}
-                isSelected={renewPaymentMethod === option.value}
-                onClick={() => setRenewPaymentMethod(option.value)}
-              />
-            ))}
-          </div>
+          <SaleTermsFields
+            state={renewSale}
+            onChange={setRenewSale}
+            startDate={renewStartIso}
+            presetDays={renewType?.durationDays ?? null}
+            isSuperAdmin={isSuperAdmin}
+            testId="renew"
+          />
           <div>
             <p className="mb-2 text-xs font-medium text-muted">Program</p>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -701,7 +682,7 @@ export default function MemberDetailPage() {
           <Button
             onClick={() => void handleRenew()}
             isLoading={isRenewing}
-            disabled={!renewTypeId || !renewPaymentMethod || !renewSalesPerson || !renewReceiptNumber.trim() || !isIsoDate(renewStartIso)}
+            disabled={!renewTypeId || !renewSalesPerson || !renewSummary.terms || !isIsoDate(renewStartIso)}
           >
             Confirm Renewal
           </Button>
@@ -727,39 +708,23 @@ export default function MemberDetailPage() {
                 isSelected={addPackageTypeId === type.id}
                 onClick={() => {
                   setAddPackageTypeId(type.id);
-                  if (!addPackagePriceText && type.price > 0) setAddPackagePriceText(String(type.price));
+                  if (!addPackageSale.priceText && type.price > 0) setAddPackageSale((c) => ({ ...c, priceText: String(type.price) }));
                 }}
               />
             ))}
-          </div>
-          <TextField
-            label="Receipt Number"
-            value={addPackageReceiptNumber}
-            onChange={(e) => setAddPackageReceiptNumber(e.target.value)}
-          />
-          <div className="grid gap-3 sm:grid-cols-3">
-            <TextField label="Price" type="number" value={addPackagePriceText} onChange={(e) => setAddPackagePriceText(e.target.value)} />
-            <TextField
-              label="Discount"
-              type="number"
-              value={addPackageDiscountText}
-              onChange={(e) => setAddPackageDiscountText(e.target.value)}
-            />
           </div>
           <DateField
             label="Start Date" testId="add-package-start" required value={addPackageStartDate} onChange={setAddPackageStartDate}
             quickPicks={[{ label: "Today", value: todayIso }]}
           />
-          <div className="grid gap-3 sm:grid-cols-4">
-            {PAYMENT_METHODS.map((option) => (
-              <OptionCard
-                key={option.value}
-                label={option.label}
-                isSelected={addPackagePaymentMethod === option.value}
-                onClick={() => setAddPackagePaymentMethod(option.value)}
-              />
-            ))}
-          </div>
+          <SaleTermsFields
+            state={addPackageSale}
+            onChange={setAddPackageSale}
+            startDate={addPackageStartDate}
+            presetDays={addPackageType?.durationDays ?? null}
+            isSuperAdmin={isSuperAdmin}
+            testId="add-package"
+          />
           <div>
             <p className="mb-2 text-xs font-medium text-muted">Program</p>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -809,7 +774,7 @@ export default function MemberDetailPage() {
           <Button
             onClick={() => void handleAddPackage()}
             isLoading={isAddingPackage}
-            disabled={!addPackageTypeId || !addPackagePaymentMethod || !addPackageSalesPerson || !addPackageReceiptNumber.trim() || !isIsoDate(addPackageStartDate)}
+            disabled={!addPackageTypeId || !addPackageSalesPerson || !addPackageSummary.terms || !isIsoDate(addPackageStartDate)}
           >
             Confirm
           </Button>
@@ -861,7 +826,7 @@ export default function MemberDetailPage() {
                       isSelected={upgradeTypeId === type.id}
                       onClick={() => {
                         setUpgradeTypeId(type.id);
-                        if (type.price > 0) setUpgradePriceText(String(type.price));
+                        if (type.price > 0) setUpgradeSale((c) => ({ ...c, priceText: String(type.price) }));
                       }}
                     />
                   ))}
@@ -880,13 +845,13 @@ export default function MemberDetailPage() {
                     <div>
                       <p className="text-xs font-medium uppercase tracking-wide text-muted">New Package Price</p>
                       <p className="mt-1 text-lg font-semibold text-ink">
-                        {(Number(upgradePriceText) || 0).toLocaleString()} EGP
+                        {upgradeSummary.finalPrice.toLocaleString()} EGP
                       </p>
                     </div>
                     <div>
                       <p className="text-xs font-medium uppercase tracking-wide text-muted">Upgrade Difference</p>
                       <p className="mt-1 text-lg font-semibold text-brand">
-                        {((Number(upgradePriceText) || 0) - activeMembership.finalPrice).toLocaleString()} EGP
+                        {(upgradeSummary.finalPrice - activeMembership.finalPrice).toLocaleString()} EGP
                       </p>
                     </div>
                   </div>
@@ -896,40 +861,18 @@ export default function MemberDetailPage() {
                 </>
               ) : null}
 
-              <div className="grid gap-3 sm:grid-cols-2">
-                <TextField
-                  label="New Package Price"
-                  type="number"
-                  value={upgradePriceText}
-                  onChange={(e) => setUpgradePriceText(e.target.value)}
-                />
-                <TextField
-                  label="Discount"
-                  type="number"
-                  value={upgradeDiscountText}
-                  onChange={(e) => setUpgradeDiscountText(e.target.value)}
-                />
-              </div>
               <DateField
                 label="Start Date" testId="upgrade-start" required value={upgradeStartIso} onChange={setUpgradeStartDate}
                 quickPicks={startQuickPicks}
-                hint={selectedUpgradeType && isIsoDate(upgradeStartIso) ? `→ ends ${formatLongDate(computeUpgradeNewExpiry() ?? "")}` : null}
               />
-              <TextField
-                label="Receipt Number"
-                value={upgradeReceiptNumber}
-                onChange={(e) => setUpgradeReceiptNumber(e.target.value)}
+              <SaleTermsFields
+                state={upgradeSale}
+                onChange={setUpgradeSale}
+                startDate={upgradeStartIso}
+                presetDays={selectedUpgradeType?.durationDays ?? null}
+                isSuperAdmin={isSuperAdmin}
+                testId="upgrade"
               />
-              <div className="grid gap-3 sm:grid-cols-4">
-                {PAYMENT_METHODS.map((option) => (
-                  <OptionCard
-                    key={option.value}
-                    label={option.label}
-                    isSelected={upgradePaymentMethod === option.value}
-                    onClick={() => setUpgradePaymentMethod(option.value)}
-                  />
-                ))}
-              </div>
               <StaffPicker selected={upgradeSalesPerson} onSelect={setUpgradeSalesPerson} label="Sold By" locked={selfSeller !== null} />
 
               {upgradeError ? <p className="text-sm text-danger">{upgradeError}</p> : null}
@@ -941,7 +884,7 @@ export default function MemberDetailPage() {
                 <Button
                   type="button"
                   onClick={() => setUpgradeStep("confirm")}
-                  disabled={!upgradeTypeId || !upgradePaymentMethod || !upgradeSalesPerson || !upgradeReceiptNumber.trim() || !isIsoDate(upgradeStartIso)}
+                  disabled={!upgradeTypeId || !upgradeSalesPerson || !upgradeSummary.terms || !isIsoDate(upgradeStartIso)}
                 >
                   Continue
                 </Button>
@@ -976,7 +919,7 @@ export default function MemberDetailPage() {
             <div className="sm:col-span-2">
               <p className="text-xs font-medium uppercase tracking-wide text-muted">Upgrade Difference</p>
               <p className="mt-1 text-lg font-semibold text-brand">
-                {((Number(upgradePriceText) || 0) - activeMembership.finalPrice).toLocaleString()} EGP
+                {(upgradeSummary.finalPrice - activeMembership.finalPrice).toLocaleString()} EGP
               </p>
             </div>
           </div>
@@ -1111,9 +1054,17 @@ export default function MemberDetailPage() {
                     <td className="py-2 pr-4 text-muted">{entry.membershipNumber}</td>
                     <td className="py-2 pr-4 text-muted">
                       {formatDate(entry.startDate)} → {formatDate(entry.endDate)}
+                      {bonusLabel(entry.bonusDays ?? 0) ? (
+                        <span className="ml-1 text-xs font-medium text-success">{bonusLabel(entry.bonusDays ?? 0)}</span>
+                      ) : null}
                     </td>
                     {role && CAN_MANAGE_PAYMENTS.has(role) ? (
-                      <td className="py-2 pr-4 tabular-nums text-ink">{entry.finalPrice.toLocaleString()} EGP</td>
+                      <td className="py-2 pr-4 tabular-nums text-ink">
+                        {entry.discount > 0 ? (
+                          <span className="mr-1 text-xs text-muted line-through">{entry.price.toLocaleString()}</span>
+                        ) : null}
+                        {entry.finalPrice.toLocaleString()} EGP
+                      </td>
                     ) : null}
                     <td className="py-2 pr-4 text-muted capitalize">{entry.paymentMethod.replace("_", " ")}</td>
                     <td className="py-2 pr-4 text-muted">

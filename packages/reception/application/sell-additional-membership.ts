@@ -16,7 +16,7 @@ export class SellAdditionalMembershipUseCase
   constructor(private readonly memberships: AdditionalMembershipRepository) {}
 
   async execute(input: SellAdditionalMembershipInput): Promise<Result<SellAdditionalMembershipOutput>> {
-    if (!input.receiptNumber.trim()) {
+    if (!input.terms && !input.receiptNumber.trim()) {
       return err(domainError("RECEIPT_NUMBER_REQUIRED", "Receipt number is required."));
     }
     if (input.price < 0) {

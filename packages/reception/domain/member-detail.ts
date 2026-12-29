@@ -23,6 +23,8 @@ export interface MembershipHistoryEntry {
   /** Guest passes on this membership (20261229000002_guest_passes.sql). */
   guestPassesTotal?: number;
   guestPassesUsed?: number;
+  /** Free bonus days on this membership (20261229000003_flexible_sale_form.sql). */
+  bonusDays?: number;
 }
 
 export interface MemberDetail {

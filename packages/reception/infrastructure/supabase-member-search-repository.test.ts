@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { toSearchResult } from "./supabase-member-search-repository";
+import { priceFields, toSearchResult } from "./supabase-member-search-repository";
 
 describe("toSearchResult", () => {
   it("surfaces the active membership when one exists, even alongside older history", () => {
@@ -42,5 +42,27 @@ describe("toSearchResult", () => {
     });
     expect(result.activeMembershipStatus).toBeNull();
     expect(result.activeMembershipEndDate).toBeNull();
+  });
+});
+
+describe("priceFields (flexible sale form)", () => {
+  it("is empty without a current membership", () => {
+    expect(priceFields(null)).toEqual({ currentMembershipId: null, currentPrice: null, currentFinalPrice: null, currentBonusDays: null, balanceDue: null });
+  });
+
+  it("shows the balance due only on memberships that track it", () => {
+    const base = { id: "m1", price: 2000, final_price: 1800, bonus_days: 30, membership_payments: [{ amount: 1000 }, { amount: 300 }] };
+    expect(priceFields({ ...base, tracks_balance: true })).toEqual({
+      currentMembershipId: "m1",
+      currentPrice: 2000,
+      currentFinalPrice: 1800,
+      currentBonusDays: 30,
+      balanceDue: 500,
+    });
+    expect(priceFields({ ...base, tracks_balance: false }).balanceDue).toBeNull();
+  });
+
+  it("has no balance once fully paid", () => {
+    expect(priceFields({ id: "m2", price: 500, final_price: 500, bonus_days: 0, tracks_balance: true, membership_payments: [{ amount: 500 }] }).balanceDue).toBeNull();
   });
 });

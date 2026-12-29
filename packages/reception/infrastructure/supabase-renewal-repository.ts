@@ -1,6 +1,8 @@
 import { domainError, err, ok } from "@9thround/shared-kernel";
 import type { Result } from "@9thround/shared-kernel";
+import { saleReceiptNumber, saleTermsRpcArgs } from "@9thround/shared-kernel";
 import type { TypedSupabaseClient } from "@9thround/supabase-client";
+import { rpcError } from "./rpc-error";
 import type { RenewalRepository } from "../domain/renewal-repository";
 import type { RenewMembershipInput, RenewMembershipOutput } from "../domain/renewal";
 
@@ -15,7 +17,7 @@ export class SupabaseRenewalRepository implements RenewalRepository {
       .rpc("renew_membership", {
         p_member_id: input.memberId,
         p_membership_type_id: input.membershipTypeId,
-        p_receipt_number: input.receiptNumber,
+        p_receipt_number: saleReceiptNumber(input.terms, input.receiptNumber),
         p_price: input.price,
         p_discount: input.discount,
         p_payment_method: input.paymentMethod,
@@ -26,10 +28,13 @@ export class SupabaseRenewalRepository implements RenewalRepository {
         p_sold_by: input.soldBy,
         // only sent when Reception chose a date, so callers without one (mobile app) keep the server rule
         ...(input.startDate ? { p_start_date: input.startDate } : {}),
-      })
+        ...saleTermsRpcArgs(input.terms),
+      } as never)
       .single();
 
     if (error) {
+      // Flexible sale form rules raise "CODE: text" (DISCOUNT_NEEDS_APPROVAL, PAYMENTS_ABOVE_PRICE, INVALID_PHONE, ...).
+      if (/^[A-Z][A-Z_]{2,}:/.test(error.message)) return err(rpcError(error.message, "RENEWAL_FAILED"));
       if (error.code === UNIQUE_VIOLATION && error.message.includes("uq_memberships_receipt_number")) {
         return err(domainError("RECEIPT_NUMBER_TAKEN", "This receipt number has already been used."));
       }

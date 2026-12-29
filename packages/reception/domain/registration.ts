@@ -1,3 +1,4 @@
+import type { SaleTerms } from "@9thround/shared-kernel";
 export type Gender = "female" | "male" | "unspecified";
 export type PaymentMethod = "cash" | "visa" | "instapay" | "vodafone_cash";
 /** The sport/program a membership is for — orthogonal to MembershipType (duration/price package). Never backfilled on historical rows; null means unclassified. */
@@ -33,6 +34,10 @@ export interface RegisterMembershipInput {
    * rows), and apps/mobile has no picker for this yet.
    */
   soldBy: string | null;
+  /** Flexible sale form (20261229000003): months + days, bonus, % discount, split payments, automatic receipt number. Omitted = the old single-payment sale. */
+  terms?: SaleTerms | null;
+  /** Second phone (flexible sale form only). */
+  phone2?: string | null;
 }
 
 export interface RegisterMembershipOutput {

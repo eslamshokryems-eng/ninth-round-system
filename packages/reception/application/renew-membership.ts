@@ -13,7 +13,7 @@ export class RenewMembershipUseCase implements UseCase<RenewMembershipInput, Ren
   constructor(private readonly renewals: RenewalRepository) {}
 
   async execute(input: RenewMembershipInput): Promise<Result<RenewMembershipOutput>> {
-    if (!input.receiptNumber.trim()) {
+    if (!input.terms && !input.receiptNumber.trim()) {
       return err(domainError("RECEIPT_NUMBER_REQUIRED", "Receipt number is required."));
     }
     if (input.price < 0) {

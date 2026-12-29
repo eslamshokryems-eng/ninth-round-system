@@ -1,6 +1,8 @@
 import { domainError, err, ok } from "@9thround/shared-kernel";
 import type { Result } from "@9thround/shared-kernel";
+import { saleReceiptNumber, saleTermsRpcArgs } from "@9thround/shared-kernel";
 import type { TypedSupabaseClient } from "@9thround/supabase-client";
+import { rpcError } from "./rpc-error";
 import type { RegistrationRepository } from "../domain/registration-repository";
 import type { RegisterMembershipInput, RegisterMembershipOutput } from "../domain/registration";
 
@@ -30,7 +32,7 @@ export class SupabaseRegistrationRepository implements RegistrationRepository {
         p_date_of_birth: input.dateOfBirth,
         p_national_id: input.nationalId,
         p_membership_type_id: input.membershipTypeId,
-        p_receipt_number: input.receiptNumber,
+        p_receipt_number: saleReceiptNumber(input.terms, input.receiptNumber),
         p_price: input.price,
         p_discount: input.discount,
         p_start_date: input.startDate,
@@ -44,10 +46,14 @@ export class SupabaseRegistrationRepository implements RegistrationRepository {
         p_session_count: input.sessionCount,
         p_program_type: input.programType,
         p_sold_by: input.soldBy,
-      })
+        ...saleTermsRpcArgs(input.terms),
+        ...(input.terms ? { p_phone_2: input.phone2 ?? null } : {}),
+      } as never)
       .single();
 
     if (error) {
+      // Flexible sale form rules raise "CODE: text" (DISCOUNT_NEEDS_APPROVAL, PAYMENTS_ABOVE_PRICE, INVALID_PHONE, ...).
+      if (/^[A-Z][A-Z_]{2,}:/.test(error.message)) return err(rpcError(error.message, "REGISTRATION_FAILED"));
       if (error.code === UNIQUE_VIOLATION && error.message.includes("uq_members_phone")) {
         return err(domainError("PHONE_ALREADY_REGISTERED", "This phone number is already registered."));
       }

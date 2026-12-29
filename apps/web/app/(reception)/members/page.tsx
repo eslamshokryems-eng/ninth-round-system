@@ -16,6 +16,7 @@ import { StatusBadge, membershipStatusTone } from "../../../src/components/ui/st
 import { SkeletonTable } from "../../../src/components/ui/loading-skeleton";
 import { addDaysIso, formatDate, isIsoDate } from "../../../src/lib/dates";
 import { Snowflake } from "../../../src/components/ui/icons";
+import { bonusLabel } from "@9thround/shared-kernel";
 import { checkInErrorText } from "../../../src/features/membership-freeze/check-in-error";
 import { DateField } from "../../../src/components/ui/date-field";
 import { ExportExcelButton } from "../../../src/components/ui/export-excel-button";
@@ -66,6 +67,10 @@ const EXPORT_COLUMNS: ExportColumn<MemberExportRow>[] = [
   { header: "Membership Status", value: (m) => memberStatus(m).text, width: 18 },
   { header: "Frozen Until", value: (m) => m.frozenUntil ?? null, type: "date" },
   { header: "Freeze Days Left", value: (m) => m.freezeDaysLeft ?? null, width: 14 },
+  { header: "Price", value: (m) => m.currentPrice ?? null, width: 12 },
+  { header: "Paid Price", value: (m) => m.currentFinalPrice ?? null, width: 12 },
+  { header: "Bonus", value: (m) => bonusLabel(m.currentBonusDays ?? 0) ?? "", width: 12 },
+  { header: "Balance Due", value: (m) => m.balanceDue ?? null, width: 12 },
   { header: "Branch", value: (m) => m.branchName ?? "", width: 18 },
 ];
 
@@ -274,6 +279,20 @@ export default function MembersPage() {
                               <Snowflake className="h-3.5 w-3.5" aria-hidden="true" />
                               {member.freezeDaysLeft} day{member.freezeDaysLeft === 1 ? "" : "s"}
                             </span>
+                          ) : null}
+                          {bonusLabel(member.currentBonusDays ?? 0) ? (
+                            <span className="text-xs font-medium text-success" title="Free bonus time">
+                              {bonusLabel(member.currentBonusDays ?? 0)}
+                            </span>
+                          ) : null}
+                          {member.balanceDue && member.balanceDue > 0 ? (
+                            <Link
+                              href={`/members/${member.memberId}`}
+                              className="inline-flex items-center rounded-full bg-warning-soft px-2 py-0.5 text-xs font-medium text-warning"
+                              data-testid="balance-due"
+                            >
+                              Balance due EGP {member.balanceDue.toLocaleString()}
+                            </Link>
                           ) : null}
                         </div>
                       </td>

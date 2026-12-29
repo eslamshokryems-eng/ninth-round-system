@@ -1,3 +1,4 @@
+import type { SaleTerms } from "@9thround/shared-kernel";
 import type { PaymentMethod, ProgramType } from "./registration";
 
 /**
@@ -21,6 +22,8 @@ export interface SellAdditionalMembershipInput {
   sessionCount: number | null;
   programType: ProgramType | null;
   soldBy: string | null;
+  /** Flexible sale form (20261229000003): months + days, bonus, % discount, split payments, automatic receipt number. Omitted = the old single-payment sale. */
+  terms?: SaleTerms | null;
 }
 
 export interface SellAdditionalMembershipOutput {

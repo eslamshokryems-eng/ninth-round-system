@@ -11,7 +11,8 @@ import type {
   LeadSource,
   LeadTimelineEntry,
 } from "@9thround/sales";
-import type { MembershipType, PaymentMethod } from "@9thround/reception";
+import { egMobileProgress, type MembershipType } from "@9thround/reception";
+import { SaleTermsFields, initialSaleForm, mainPaymentMethod, summarizeSale } from "../../../../../src/features/sale-form/sale-form";
 import type { StaffCandidate } from "@9thround/identity";
 import { useAuthStore } from "../../../../../src/features/auth/store";
 import { getReceptionModule, getSalesModule } from "../../../../../src/lib/composition-root";
@@ -58,13 +59,6 @@ const LOST_REASONS: { value: LeadLostReason; label: string }[] = [
   { value: "chose_competitor", label: "Chose a competitor" },
   { value: "unreachable", label: "Unreachable" },
   { value: "other", label: "Other" },
-];
-
-const PAYMENT_METHODS: { value: PaymentMethod; label: string }[] = [
-  { value: "cash", label: "Cash" },
-  { value: "visa", label: "Visa" },
-  { value: "instapay", label: "Instapay" },
-  { value: "vodafone_cash", label: "Vodafone Cash" },
 ];
 
 const ACTION_LABEL: Record<string, string> = {
@@ -128,11 +122,9 @@ export default function LeadDetailPage() {
 
   const [isConvertOpen, setIsConvertOpen] = useState(false);
   const [convertTypeId, setConvertTypeId] = useState<string | null>(null);
-  const [receiptNumber, setReceiptNumber] = useState("");
-  const [priceText, setPriceText] = useState("");
-  const [discountText, setDiscountText] = useState("0");
+  const [convertSale, setConvertSale] = useState(() => initialSaleForm());
   const [startDate, setStartDate] = useState(todayIso());
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod | null>(null);
+  const [phone2, setPhone2] = useState("");
   const [dateOfBirth, setDateOfBirth] = useState("");
   const [nationalId, setNationalId] = useState("");
   const [convertError, setConvertError] = useState<string | null>(null);
@@ -311,19 +303,27 @@ export default function LeadDetailPage() {
     void loadTimeline();
   }
 
+  function convertSummaryNow() {
+    const type = membershipTypes.find((t) => t.id === convertTypeId) ?? null;
+    return summarizeSale(convertSale, startDate, type?.durationDays ?? null, role === "super_admin");
+  }
+
   async function handleConvert() {
-    if (!convertTypeId || !paymentMethod) return;
+    const convertSummary = convertSummaryNow();
+    if (!convertTypeId || !convertSummary.terms) return;
     setConvertError(null);
     setIsConverting(true);
 
     const result = await getSalesModule().convertLead.execute({
       leadId,
       membershipTypeId: convertTypeId,
-      receiptNumber: receiptNumber.trim(),
-      price: Number(priceText) || 0,
-      discount: Number(discountText) || 0,
+      receiptNumber: "",
+      price: convertSummary.price,
+      discount: convertSummary.discount,
       startDate,
-      paymentMethod,
+      paymentMethod: mainPaymentMethod(convertSummary.terms),
+      terms: convertSummary.terms,
+      phone2: phone2.trim() || null,
       notes: null,
       nationalId: nationalId.trim() || null,
       dateOfBirth: isIsoDate(dateOfBirth) ? dateOfBirth : null,
@@ -450,29 +450,42 @@ export default function LeadDetailPage() {
                 isSelected={convertTypeId === type.id}
                 onClick={() => {
                   setConvertTypeId(type.id);
-                  if (!priceText && type.price > 0) setPriceText(String(type.price));
+                  if (!convertSale.priceText && type.price > 0) setConvertSale((c) => ({ ...c, priceText: String(type.price) }));
                 }}
               />
             ))}
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <TextField label="Receipt Number" value={receiptNumber} onChange={(e) => setReceiptNumber(e.target.value)} />
             <DateField label="Start Date" testId="convert-start" required value={startDate} onChange={setStartDate} quickPicks={[{ label: "Today", value: todayIso() }]} />
-            <TextField label="Price" type="number" value={priceText} onChange={(e) => setPriceText(e.target.value)} />
-            <TextField label="Discount" type="number" value={discountText} onChange={(e) => setDiscountText(e.target.value)} />
             <DateField label="Date of Birth" testId="convert-dob" value={dateOfBirth} onChange={setDateOfBirth} />
             <TextField label="National ID" value={nationalId} onChange={(e) => setNationalId(e.target.value)} />
+            <TextField
+              label="Second Mobile (optional)"
+              inputMode="tel"
+              value={phone2}
+              onChange={(e) => setPhone2(e.target.value)}
+              {...(phone2.trim() && !egMobileProgress(phone2).isValid ? { error: `${egMobileProgress(phone2).typed}/11 digits` } : {})}
+            />
           </div>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {PAYMENT_METHODS.map((option) => (
-              <OptionCard key={option.value} label={option.label} isSelected={paymentMethod === option.value} onClick={() => setPaymentMethod(option.value)} />
-            ))}
-          </div>
+          <SaleTermsFields
+            state={convertSale}
+            onChange={setConvertSale}
+            startDate={startDate}
+            presetDays={membershipTypes.find((t) => t.id === convertTypeId)?.durationDays ?? null}
+            isSuperAdmin={role === "super_admin"}
+            testId="convert"
+          />
           {convertError ? <p className="text-sm text-danger">{convertError}</p> : null}
           <Button
             onClick={() => void handleConvert()}
             isLoading={isConverting}
-            disabled={!convertTypeId || !paymentMethod || !receiptNumber.trim() || !isIsoDate(startDate) || dateOfBirth === INVALID_DATE}
+            disabled={
+              !convertTypeId ||
+              !convertSummaryNow().terms ||
+              !isIsoDate(startDate) ||
+              dateOfBirth === INVALID_DATE ||
+              (phone2.trim() !== "" && !egMobileProgress(phone2).isValid)
+            }
           >
             Confirm Conversion
           </Button>

@@ -68,6 +68,7 @@ import { SupabaseMembershipFreezeRepository } from "./infrastructure/supabase-me
 import { MembershipFreezes } from "./application/membership-freezes";
 import { SupabaseGuestVisitRepository } from "./infrastructure/supabase-guest-visit-repository";
 import { GuestVisits } from "./application/guest-visits";
+import { SupabaseMembershipBalanceRepository } from "./infrastructure/supabase-membership-balance-repository";
 
 export type { DashboardStats } from "./domain/dashboard-stats";
 export type { DashboardRepository } from "./domain/dashboard-repository";
@@ -116,6 +117,7 @@ export type {
 } from "./domain/guest-visit";
 export { GUEST_VISIT_TYPES, egMobileProgress, localEgMobile, normalizeEgMobile } from "./domain/guest-visit";
 export { GuestVisits, validateGuestInput } from "./application/guest-visits";
+export type { CollectBalanceInput, CollectBalanceOutput, MembershipBalance } from "./domain/membership-balance";
 export type { UpdateMemberInput } from "./domain/update-member";
 export type { CheckInHistoryEntry, CheckInMemberOutput, RecentCheckInEntry, TodayCheckInEntry } from "./domain/check-in";
 export type { UploadMemberPhotoInput, UploadMemberPhotoOutput } from "./domain/member-photo";
@@ -271,6 +273,8 @@ export function createReceptionModule(client: TypedSupabaseClient) {
     expenses: new ExpensesManagement(new SupabaseExpensesManagementRepository(client)),
     membershipFreezes: new MembershipFreezes(new SupabaseMembershipFreezeRepository(client)),
     guestVisits: new GuestVisits(new SupabaseGuestVisitRepository(client)),
+    /** Flexible sale form: money still due, and paying it later. */
+    membershipBalances: new SupabaseMembershipBalanceRepository(client),
     /** Super admin: a package's guest passes (copied to each new membership of that package). */
     updateMembershipTypeGuestPasses: (typeId: string, passes: number) => membershipTypesRepository.updateGuestPasses(typeId, passes),
     /** Super admin: a package's freeze allowance (copied to each new membership of that package). */
