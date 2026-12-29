@@ -110,7 +110,7 @@ export interface StaffClientAssignmentRow {
 
 // --- 9th Round Reception & Membership System (docs/phase-1/14-reception-membership.md) ---
 
-export type MembershipStatus = "active" | "expired" | "cancelled";
+export type MembershipStatus = "active" | "expired" | "cancelled" | "transferred";
 export type MembershipPaymentStatus = "paid" | "partial" | "unpaid";
 export type MembershipPaymentMethod = "cash" | "visa" | "instapay" | "vodafone_cash";
 export type MembershipAlertType = "expiring_7_days" | "expiring_3_days" | "expiring_today" | "expired";

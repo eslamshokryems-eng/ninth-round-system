@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
 import type { CheckInHistoryEntry, Gender, MemberDetail, MembershipType, ProgramType } from "@9thround/reception";
 import type { StaffCandidate } from "@9thround/identity";
 import { useAuthStore } from "../../../../src/features/auth/store";
@@ -24,6 +25,7 @@ import { deriveMembershipStatus } from "../../../../src/lib/membership-status";
 import { FreezePanel } from "../../../../src/features/membership-freeze/freeze-panel";
 import { BalancePanel } from "../../../../src/features/sale-form/balance-panel";
 import { MemberReferralLine } from "../../../../src/features/referral/member-referral";
+import { TransferPanel } from "../../../../src/features/membership-transfer/transfer-panel";
 import { bonusLabel } from "@9thround/shared-kernel";
 import { GuestPassesPanel } from "../../../../src/features/guests/guest-passes-panel";
 import { checkInErrorText } from "../../../../src/features/membership-freeze/check-in-error";
@@ -557,6 +559,19 @@ export default function MemberDetailPage() {
       ) : null}
 
       {activeMembership && role && role !== "coach" ? (
+        <TransferPanel
+          key={activeMembership.membershipId}
+          memberId={memberId}
+          membership={activeMembership}
+          role={role}
+          onDone={(notice) => {
+            setFreezeNotice(notice);
+            void loadDetail();
+          }}
+        />
+      ) : null}
+
+      {activeMembership && role && role !== "coach" ? (
         <FreezePanel
           memberId={memberId}
           membership={activeMembership}
@@ -1058,6 +1073,12 @@ export default function MemberDetailPage() {
                     <td className="py-2 pr-4 text-muted">{entry.membershipNumber}</td>
                     <td className="py-2 pr-4 text-muted">
                       {formatDate(entry.startDate)} → {formatDate(entry.endDate)}
+                      {entry.transferredToMemberId ? (
+                        <Link href={`/members/${entry.transferredToMemberId}`} className="ml-1 text-xs font-medium text-brand hover:text-brand-hover">
+                          Transferred → receiver
+                        </Link>
+                      ) : null}
+                      {entry.transferredFromMembershipId ? <span className="ml-1 text-xs text-muted">(received by transfer)</span> : null}
                       {bonusLabel(entry.bonusDays ?? 0) ? (
                         <span className="ml-1 text-xs font-medium text-success">{bonusLabel(entry.bonusDays ?? 0)}</span>
                       ) : null}

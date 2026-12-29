@@ -18,7 +18,7 @@ export function cairoTodayIso(now: Date = new Date()): string {
 }
 
 const MEMBERSHIP_EMBED =
-  "memberships(id, status, end_date, price, final_price, bonus_days, tracks_balance, freeze_days_allowed, freeze_days_used, " +
+  "memberships(id, status, end_date, price, final_price, bonus_days, tracks_balance, freeze_days_allowed, freeze_days_used, transferred_to_member_id, " +
   "membership_freezes(start_date, planned_days, end_date, cancelled_at), membership_payments(amount))";
 
 interface MemberSearchRow {
@@ -138,6 +138,7 @@ export function toSearchResult(row: MemberSearchRow, todayIso: string = cairoTod
     frozenUntil: freeze.frozenUntil,
     freezeDaysLeft: freeze.freezeDaysLeft,
     ...priceFields(current),
+    transferredToMemberId: (current as { transferred_to_member_id?: string | null } | null)?.transferred_to_member_id ?? null,
   };
 }
 

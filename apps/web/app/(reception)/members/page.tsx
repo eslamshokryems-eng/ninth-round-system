@@ -31,9 +31,9 @@ const deriveStatus = deriveMembershipStatus;
 
 const PAGE_SIZE = 15;
 
-type StatusFilter = "all" | "Active" | "Expiring Soon" | "Expired" | "Frozen" | "Balance due" | "No membership";
+type StatusFilter = "all" | "Active" | "Expiring Soon" | "Expired" | "Frozen" | "Balance due" | "Transferred" | "No membership";
 
-const STATUS_FILTER_OPTIONS: StatusFilter[] = ["all", "Active", "Expiring Soon", "Expired", "Frozen", "Balance due", "No membership"];
+const STATUS_FILTER_OPTIONS: StatusFilter[] = ["all", "Active", "Expiring Soon", "Expired", "Frozen", "Balance due", "Transferred", "No membership"];
 
 /** Bulk WhatsApp and notifications: same roles as can_message_members_in_bulk() (20261229000006). Reception gets single-row WhatsApp. */
 const CAN_BULK = new Set(["branch_manager", "super_admin", "sales_employee"]);
@@ -513,6 +513,11 @@ export default function MembersPage() {
                             label={status.text === "Frozen" && member.frozenUntil ? `Frozen until ${formatDate(addDaysIso(member.frozenUntil, -1))}` : status.text}
                             tone={membershipStatusTone(status.text)}
                           />
+                          {status.text === "Transferred" && member.transferredToMemberId ? (
+                            <Link href={`/members/${member.transferredToMemberId}`} className="text-xs font-medium text-brand hover:text-brand-hover" data-testid="transferred-to">
+                              to receiver →
+                            </Link>
+                          ) : null}
                           {member.freezeDaysLeft !== null && member.freezeDaysLeft !== undefined ? (
                             <span
                               className="inline-flex items-center gap-1 text-xs text-info"

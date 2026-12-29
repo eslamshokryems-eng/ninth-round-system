@@ -1,7 +1,7 @@
 import type { MembershipStatus } from "@9thround/reception";
 
 export interface DerivedMembershipStatus {
-  text: "No membership" | "Expired" | "Expiring Soon" | "Active" | "Frozen";
+  text: "No membership" | "Expired" | "Expiring Soon" | "Active" | "Frozen" | "Transferred";
   className: string;
 }
 
@@ -19,6 +19,7 @@ export function deriveMembershipStatus(
   frozenUntil: string | null = null,
 ): DerivedMembershipStatus {
   if (status === null) return { text: "No membership", className: "text-muted" };
+  if (status === "transferred") return { text: "Transferred", className: "text-muted" };
   if (status === "expired" || status === "cancelled") return { text: "Expired", className: "text-danger" };
   if (frozenUntil) return { text: "Frozen", className: "text-info" };
   if (endDate) {
