@@ -3,6 +3,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import type { MemberExportRow, MemberSearchResult } from "@9thround/reception";
+import { BULK_LIMIT, type SavedMemberSegment } from "@9thround/reception";
+import { WhatsAppQueue, type QueueMember } from "../../../src/features/members-list/whatsapp-queue";
+import { NotifyDialog } from "../../../src/features/members-list/notify-dialog";
 import { getReceptionModule } from "../../../src/lib/composition-root";
 import { translateErrorCode } from "../../../src/lib/translate-error";
 import { deriveMembershipStatus } from "../../../src/lib/membership-status";
@@ -28,9 +31,13 @@ const deriveStatus = deriveMembershipStatus;
 
 const PAGE_SIZE = 15;
 
-type StatusFilter = "all" | "Active" | "Expiring Soon" | "Expired" | "Frozen" | "No membership";
+type StatusFilter = "all" | "Active" | "Expiring Soon" | "Expired" | "Frozen" | "Balance due" | "No membership";
 
-const STATUS_FILTER_OPTIONS: StatusFilter[] = ["all", "Active", "Expiring Soon", "Expired", "Frozen", "No membership"];
+const STATUS_FILTER_OPTIONS: StatusFilter[] = ["all", "Active", "Expiring Soon", "Expired", "Frozen", "Balance due", "No membership"];
+
+/** Bulk WhatsApp and notifications: same roles as can_message_members_in_bulk() (20261229000006). Reception gets single-row WhatsApp. */
+const CAN_BULK = new Set(["branch_manager", "super_admin", "sales_employee"]);
+const CAN_WHATSAPP = new Set(["branch_manager", "super_admin", "sales_employee", "reception"]);
 
 function memberStatus(member: MemberSearchResult) {
   return deriveStatus(member.activeMembershipStatus, member.activeMembershipEndDate, member.frozenUntil ?? null);
@@ -38,7 +45,9 @@ function memberStatus(member: MemberSearchResult) {
 
 /** The page's Status + Expiration filters — one function so the table and Export to Excel can never disagree. */
 function matchesFilters(member: MemberSearchResult, statusFilter: StatusFilter, fromDate: string, toDate: string): boolean {
-  if (statusFilter !== "all") {
+  if (statusFilter === "Balance due") {
+    if (!member.balanceDue || member.balanceDue <= 0) return false;
+  } else if (statusFilter !== "all") {
     const status = memberStatus(member).text;
     if (status !== statusFilter) return false;
   }
@@ -76,7 +85,14 @@ const EXPORT_COLUMNS: ExportColumn<MemberExportRow>[] = [
 
 /** Members (Phase 5) — the full member list by default, live search by name/phone/member ID once you type; real data only. */
 export default function MembersPage() {
-  const [allMembers, setAllMembers] = useState<MemberSearchResult[]>([]);
+  const [allMembers, setAllMembers] = useState<(MemberSearchResult & { branchName?: string | null })[]>([]);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [queue, setQueue] = useState<QueueMember[] | null>(null);
+  const [notifyIds, setNotifyIds] = useState<string[] | null>(null);
+  const [segments, setSegments] = useState<SavedMemberSegment[]>([]);
+  const [segmentName, setSegmentName] = useState("");
+  const [isNamingSegment, setIsNamingSegment] = useState(false);
+  const [segmentError, setSegmentError] = useState<string | null>(null);
   const [isLoadingAll, setIsLoadingAll] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -98,7 +114,8 @@ export default function MembersPage() {
   const loadAll = useCallback(async () => {
     setIsLoadingAll(true);
     setLoadError(null);
-    const result = await getReceptionModule().listMembers.execute();
+    // Every member (paged by the repository), so the chip counts, "select all in this filter" and the table agree.
+    const result = await getReceptionModule().exportMembers.execute({ query: null });
     setIsLoadingAll(false);
     if (result.isErr) {
       setLoadError(translateErrorCode(result.error.code));
@@ -134,6 +151,14 @@ export default function MembersPage() {
   const rows = useMemo(() => {
     return baseRows.filter((member) => matchesFilters(member, statusFilter, fromDate, toDate));
   }, [baseRows, statusFilter, fromDate, toDate]);
+  // Same function and same rows as the table, so a chip's count is always the number of rows it shows.
+  const chipCounts = useMemo(() => {
+    const counts = new Map<StatusFilter, number>();
+    for (const option of STATUS_FILTER_OPTIONS) {
+      counts.set(option, baseRows.filter((member) => matchesFilters(member, option, fromDate, toDate)).length);
+    }
+    return counts;
+  }, [baseRows, fromDate, toDate]);
   const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
   const currentPage = Math.min(page, pageCount);
   const pagedRows = rows.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
@@ -154,10 +179,82 @@ export default function MembersPage() {
       setCheckInFeedback({ memberId, text: checkInErrorText(result.error), isError: true });
       return;
     }
-    setCheckInFeedback({ memberId, text: result.value.alreadyCheckedIn ? "Already checked in today." : "Checked in.", isError: false });
+    const name = rows.find((m) => m.memberId === memberId)?.fullName ?? "Member";
+    setCheckInFeedback({
+      memberId,
+      text: result.value.alreadyCheckedIn ? `${name} is already checked in today.` : `${name} checked in.`,
+      isError: false,
+    });
   }
 
   const role = useAuthStore((state) => state.role);
+  const canBulk = !!role && CAN_BULK.has(role);
+  const canWhatsApp = !!role && CAN_WHATSAPP.has(role);
+  const showPrices = !!role && role !== "coach";
+
+  const loadSegments = useCallback(async () => {
+    const r = await getReceptionModule().memberContacts.listSegments();
+    if (r.isOk) setSegments(r.value);
+  }, []);
+  useEffect(() => {
+    if (role && role !== "coach") void loadSegments();
+  }, [role, loadSegments]);
+
+  // A changed filter or search drops rows that are no longer shown from the selection.
+  useEffect(() => {
+    const visible = new Set(rows.map((m) => m.memberId));
+    setSelected((prev) => {
+      const next = new Set([...prev].filter((id) => visible.has(id)));
+      return next.size === prev.size ? prev : next;
+    });
+  }, [rows]);
+
+  function toQueueMember(m: MemberSearchResult & { branchName?: string | null }): QueueMember {
+    return { memberId: m.memberId, fullName: m.fullName, phone: m.phone, endDate: m.activeMembershipEndDate, branch: m.branchName ?? null };
+  }
+  const selectedRows = rows.filter((m) => selected.has(m.memberId));
+
+  function toggle(id: string) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function applySegment(segment: SavedMemberSegment) {
+    const f = segment.filters;
+    const status = typeof f.status === "string" && (STATUS_FILTER_OPTIONS as string[]).includes(f.status) ? (f.status as StatusFilter) : "all";
+    setStatusFilter(status);
+    setFromDate(typeof f.from === "string" ? f.from : "");
+    setToDate(typeof f.to === "string" ? f.to : "");
+    void runSearch(typeof f.query === "string" ? f.query : "");
+    setPage(1);
+  }
+
+  async function saveSegment() {
+    setSegmentError(null);
+    const r = await getReceptionModule().memberContacts.saveSegment(segmentName.trim(), {
+      status: statusFilter,
+      from: fromDate || null,
+      to: toDate || null,
+      query: query.trim() || null,
+    });
+    if (r.isErr) {
+      setSegmentError(translateErrorCode(r.error.code));
+      return;
+    }
+    setIsNamingSegment(false);
+    setSegmentName("");
+    void loadSegments();
+  }
+
+  async function deleteSegment(id: string) {
+    const r = await getReceptionModule().memberContacts.deleteSegment(id);
+    if (r.isErr) setSegmentError(translateErrorCode(r.error.code));
+    void loadSegments();
+  }
   const canExport = usePermission("members.view") && role !== "coach";
 
   async function fetchExportRows(): Promise<MemberExportRow[] | { error: string }> {
@@ -214,6 +311,121 @@ export default function MembersPage() {
         ) : null}
       </FilterBar>
 
+      <div className="mb-4 flex flex-wrap gap-2" data-testid="status-chips">
+        {STATUS_FILTER_OPTIONS.map((option) => (
+          <button
+            key={option}
+            type="button"
+            onClick={() => {
+              setStatusFilter(option);
+              setPage(1);
+            }}
+            className={`rounded-full border px-3 py-1 text-xs font-medium ${
+              statusFilter === option ? "border-brand bg-brand/10 text-brand" : "border-line text-muted hover:text-ink"
+            }`}
+          >
+            {option === "all" ? "All" : option} <span className="tabular-nums">{chipCounts.get(option) ?? 0}</span>
+          </button>
+        ))}
+      </div>
+
+      {role && role !== "coach" ? (
+        <div className="mb-4 flex flex-wrap items-center gap-2 text-sm">
+          {segments.length > 0 ? (
+            <SelectField
+              label="Saved segments"
+              value=""
+              onChange={(e) => {
+                const seg = segments.find((x) => x.id === e.target.value);
+                if (seg) applySegment(seg);
+              }}
+              className="w-56"
+            >
+              <option value="">Open a saved segment…</option>
+              {segments.map((seg) => (
+                <option key={seg.id} value={seg.id}>
+                  {seg.name}
+                </option>
+              ))}
+            </SelectField>
+          ) : null}
+          {isNamingSegment ? (
+            <div className="flex items-end gap-2">
+              <TextField label="Segment name" maxLength={80} value={segmentName} onChange={(e) => setSegmentName(e.target.value)} />
+              <Button size="sm" disabled={!segmentName.trim()} onClick={() => void saveSegment()}>
+                Save
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => setIsNamingSegment(false)}>
+                Cancel
+              </Button>
+            </div>
+          ) : (
+            <Button size="sm" variant="secondary" className="self-end" onClick={() => setIsNamingSegment(true)}>
+              Save this view
+            </Button>
+          )}
+          {segments.length > 0 ? (
+            <details className="self-end text-xs text-muted">
+              <summary className="cursor-pointer">Manage</summary>
+              <ul className="mt-1 space-y-1">
+                {segments.map((seg) => (
+                  <li key={seg.id} className="flex items-center gap-2">
+                    <span className="text-ink">{seg.name}</span>
+                    <button type="button" className="text-danger" onClick={() => void deleteSegment(seg.id)}>
+                      Delete
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ) : null}
+          {segmentError ? <p className="w-full text-xs text-danger">{segmentError}</p> : null}
+        </div>
+      ) : null}
+
+      {queue ? (
+        <div className="mb-4">
+          <WhatsAppQueue
+            members={queue}
+            onClose={() => {
+              setQueue(null);
+              setSelected(new Set());
+            }}
+          />
+        </div>
+      ) : null}
+      {notifyIds ? (
+        <div className="mb-4">
+          <NotifyDialog memberIds={notifyIds} onClose={() => setNotifyIds(null)} />
+        </div>
+      ) : null}
+
+      {canBulk && rows.length > 0 ? (
+        <div className="mb-3 flex flex-wrap items-center gap-3 text-sm" data-testid="bulk-bar">
+          <span className="text-muted">{selected.size} selected</span>
+          {selected.size < rows.length ? (
+            <button type="button" className="font-medium text-brand hover:text-brand-hover" onClick={() => setSelected(new Set(rows.map((m) => m.memberId)))}>
+              Select all {rows.length} in this filter
+            </button>
+          ) : (
+            <button type="button" className="font-medium text-muted hover:text-ink" onClick={() => setSelected(new Set())}>
+              Clear selection
+            </button>
+          )}
+          {selected.size > 0 ? (
+            <>
+              <Button size="sm" onClick={() => setQueue(selectedRows.map(toQueueMember))}>
+                WhatsApp {Math.min(selected.size, BULK_LIMIT)}
+              </Button>
+              <Button size="sm" variant="secondary" onClick={() => setNotifyIds(selectedRows.map((m) => m.memberId))}>
+                Notify
+              </Button>
+              {selected.size > BULK_LIMIT ? <span className="text-xs text-warning">Bulk sends take {BULK_LIMIT} members at most.</span> : null}
+            </>
+          ) : null}
+        </div>
+      ) : null}
+
       {currentError ? (
         <EmptyState
           variant="error"
@@ -244,6 +456,26 @@ export default function MembersPage() {
             <table className="ui-table w-full text-left text-sm">
               <thead className="bg-surface text-xs uppercase text-muted">
                 <tr>
+                  {canBulk ? (
+                    <th className="w-8 px-4 py-3">
+                      <input
+                        type="checkbox"
+                        aria-label="Select this page"
+                        className="h-4 w-4 accent-gold"
+                        checked={pagedRows.length > 0 && pagedRows.every((m) => selected.has(m.memberId))}
+                        onChange={(e) =>
+                          setSelected((prev) => {
+                            const next = new Set(prev);
+                            for (const m of pagedRows) {
+                              if (e.target.checked) next.add(m.memberId);
+                              else next.delete(m.memberId);
+                            }
+                            return next;
+                          })
+                        }
+                      />
+                    </th>
+                  ) : null}
                   <th className="px-4 py-3">Name</th>
                   <th className="px-4 py-3">Phone</th>
                   <th className="px-4 py-3">Member ID</th>
@@ -257,6 +489,17 @@ export default function MembersPage() {
                   const feedback = checkInFeedback?.memberId === member.memberId ? checkInFeedback : null;
                   return (
                     <tr key={member.memberId} className="border-t border-line hover:bg-surface-subtle">
+                      {canBulk ? (
+                        <td className="px-4 py-3">
+                          <input
+                            type="checkbox"
+                            aria-label={`Select ${member.fullName}`}
+                            className="h-4 w-4 accent-gold"
+                            checked={selected.has(member.memberId)}
+                            onChange={() => toggle(member.memberId)}
+                          />
+                        </td>
+                      ) : null}
                       <td className="px-4 py-3">
                         <Link href={`/members/${member.memberId}`} className="font-medium text-ink hover:text-brand">
                           {member.fullName}
@@ -285,6 +528,14 @@ export default function MembersPage() {
                               {bonusLabel(member.currentBonusDays ?? 0)}
                             </span>
                           ) : null}
+                          {showPrices && member.currentFinalPrice !== null && member.currentFinalPrice !== undefined ? (
+                            <span className="text-xs tabular-nums text-muted" data-testid="row-price">
+                              {member.currentPrice && member.currentPrice > member.currentFinalPrice ? (
+                                <span className="mr-1 line-through">{member.currentPrice.toLocaleString()}</span>
+                              ) : null}
+                              {member.currentFinalPrice.toLocaleString()} EGP
+                            </span>
+                          ) : null}
                           {member.balanceDue && member.balanceDue > 0 ? (
                             <Link
                               href={`/members/${member.memberId}`}
@@ -311,6 +562,15 @@ export default function MembersPage() {
                           >
                             Renew
                           </Link>
+                          {canWhatsApp ? (
+                            <button
+                              type="button"
+                              onClick={() => setQueue([toQueueMember(member)])}
+                              className="text-xs font-medium text-success hover:opacity-80"
+                            >
+                              WhatsApp
+                            </button>
+                          ) : null}
                         </div>
                         {feedback ? (
                           <p className={`mt-1 text-xs ${feedback.isError ? "text-danger" : "text-gold"}`}>
