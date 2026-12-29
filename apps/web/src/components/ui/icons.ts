@@ -20,6 +20,7 @@ const icon = (component: unknown) => component as Icon;
 export const AlertTriangle = icon(Lucide.AlertTriangle);
 export const CheckCircle2 = icon(Lucide.CheckCircle2);
 export const Info = icon(Lucide.Info);
+export const Snowflake = icon(Lucide.Snowflake);
 export const XCircle = icon(Lucide.XCircle);
 export const Inbox = icon(Lucide.Inbox);
 export const LayoutDashboard = icon(Lucide.LayoutDashboard);
