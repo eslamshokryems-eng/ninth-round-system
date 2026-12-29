@@ -9,6 +9,7 @@ import { TextField } from "../../../src/components/ui/text-field";
 import { Button } from "../../../src/components/ui/button";
 import { useAuthStore } from "../../../src/features/auth/store";
 import { translateErrorCode } from "../../../src/lib/translate-error";
+import { TransferSettingsCard } from "../../../src/features/membership-transfer/transfer-settings-card";
 
 /** Memberships (Phase 5) — the membership type catalog (real, configurable data) plus a quick search to jump into a member's record and renew there. */
 export default function MembershipsPage() {
@@ -76,6 +77,7 @@ export default function MembershipsPage() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-8">
+      <TransferSettingsCard />
       <div>
         <h1 className="mb-4 text-2xl font-semibold text-ink">Membership Types</h1>
         {isLoadingTypes ? (

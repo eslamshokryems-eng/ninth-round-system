@@ -40,7 +40,7 @@ export function StatusBadge({ label, tone }: StatusBadgeProps) {
  * pure domain-status logic with no UI/color concern, matching the existing
  * separation in this codebase (domain layers don't know about Tailwind).
  */
-export function membershipStatusTone(text: "No membership" | "Expired" | "Expiring Soon" | "Active" | "Frozen"): StatusTone {
+export function membershipStatusTone(text: "No membership" | "Expired" | "Expiring Soon" | "Active" | "Frozen" | "Transferred"): StatusTone {
   switch (text) {
     case "Active":
       return "success";
@@ -52,5 +52,7 @@ export function membershipStatusTone(text: "No membership" | "Expired" | "Expiri
       return "neutral";
     case "Frozen":
       return "info";
+    case "Transferred":
+      return "neutral";
   }
 }

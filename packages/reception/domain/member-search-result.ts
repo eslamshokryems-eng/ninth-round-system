@@ -1,4 +1,4 @@
-export type MembershipStatus = "active" | "expired" | "cancelled";
+export type MembershipStatus = "active" | "expired" | "cancelled" | "transferred";
 
 export interface MemberSearchResult {
   memberId: string;
@@ -19,6 +19,8 @@ export interface MemberSearchResult {
   /** Money still due on the current membership (only memberships sold with the flexible form track it). */
   balanceDue?: number | null;
   currentMembershipId?: string | null;
+  /** The receiver when the current membership was transferred (20261229000007_membership_transfer.sql). */
+  transferredToMemberId?: string | null;
 }
 
 /** One member with their current membership (same "current" rule as the Members list), for Export to Excel. */

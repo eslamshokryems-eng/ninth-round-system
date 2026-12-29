@@ -25,6 +25,9 @@ export interface MembershipHistoryEntry {
   guestPassesUsed?: number;
   /** Free bonus days on this membership (20261229000003_flexible_sale_form.sql). */
   bonusDays?: number;
+  /** Membership transfer (20261229000007). */
+  transferredToMemberId?: string | null;
+  transferredFromMembershipId?: string | null;
 }
 
 export interface MemberDetail {
