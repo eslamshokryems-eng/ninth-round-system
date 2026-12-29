@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import dynamic from "next/dynamic";
 import { getReceptionModule } from "../lib/composition-root";
-import { translateErrorCode } from "../lib/translate-error";
+import { checkInErrorText } from "../features/membership-freeze/check-in-error";
 import { Button } from "./ui/button";
 import { TextField } from "./ui/text-field";
 
@@ -59,7 +59,7 @@ export function DashboardCheckInBox({ onCheckedIn }: { onCheckedIn: () => void }
 
     setIsProcessing(false);
     if (outcome.isErr) {
-      setResult({ isError: true, text: translateErrorCode(outcome.error.code) });
+      setResult({ isError: true, text: checkInErrorText(outcome.error) });
       return;
     }
     setResult({ isError: false, text: `Checked in: ${outcome.value.fullName}` });

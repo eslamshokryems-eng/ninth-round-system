@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useAuthStore } from "../../../src/features/auth/store";
 import { getReceptionModule } from "../../../src/lib/composition-root";
-import { translateErrorCode } from "../../../src/lib/translate-error";
+import { checkInErrorText } from "../../../src/features/membership-freeze/check-in-error";
 import { Card } from "../../../src/components/ui/card";
 import { Button } from "../../../src/components/ui/button";
 import { TextField } from "../../../src/components/ui/text-field";
@@ -44,7 +44,7 @@ export default function ScanCheckInPage() {
 
     setIsProcessing(false);
     if (outcome.isErr) {
-      setResult({ isError: true, text: translateErrorCode(outcome.error.code) });
+      setResult({ isError: true, text: checkInErrorText(outcome.error) });
       return;
     }
     if (outcome.value.alreadyCheckedIn) {
