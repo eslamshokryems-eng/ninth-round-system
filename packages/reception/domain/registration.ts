@@ -1,4 +1,5 @@
 import type { SaleTerms } from "@9thround/shared-kernel";
+import type { MemberReferral } from "./referral-source";
 export type Gender = "female" | "male" | "unspecified";
 export type PaymentMethod = "cash" | "visa" | "instapay" | "vodafone_cash";
 /** The sport/program a membership is for — orthogonal to MembershipType (duration/price package). Never backfilled on historical rows; null means unclassified. */
@@ -38,6 +39,8 @@ export interface RegisterMembershipInput {
   terms?: SaleTerms | null;
   /** Second phone (flexible sale form only). */
   phone2?: string | null;
+  /** How they heard about us (20261229000004). Required by the sale form; omitted = left Unknown. */
+  referral?: MemberReferral | null;
 }
 
 export interface RegisterMembershipOutput {

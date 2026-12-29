@@ -40,7 +40,7 @@ export class SupabaseMemberDetailRepository implements MemberDetailRepository {
       .from("members")
       .select(
         `id, member_code, qr_code, profile_image_url, full_name, phone, email, gender, date_of_birth, national_id,
-         emergency_contact_name, emergency_contact_phone, address, notes,
+         emergency_contact_name, emergency_contact_phone, address, notes, referral_source, referral_detail, referred_by_member_id,
          memberships (
            id, membership_number, start_date, end_date, price, discount, final_price,
            payment_method, status, session_count, coach_id, program_type, freeze_days_allowed, freeze_times_allowed, freeze_days_used, guest_passes_total, guest_passes_used, bonus_days, membership_types (name), coach:profiles!memberships_coach_id_fkey (full_name)
@@ -55,6 +55,13 @@ export class SupabaseMemberDetailRepository implements MemberDetailRepository {
     }
     if (!data) {
       return err(domainError("MEMBER_NOT_FOUND", "Member not found."));
+    }
+
+    const referral = data as unknown as { referral_source?: string | null; referral_detail?: string | null; referred_by_member_id?: string | null };
+    let referredByName: string | null = null;
+    if (referral.referred_by_member_id) {
+      const { data: referrer } = await this.client.from("members").select("full_name").eq("id", referral.referred_by_member_id).maybeSingle();
+      referredByName = (referrer as { full_name: string } | null)?.full_name ?? null;
     }
 
     return ok({
@@ -72,6 +79,10 @@ export class SupabaseMemberDetailRepository implements MemberDetailRepository {
       emergencyContactPhone: data.emergency_contact_phone,
       address: data.address,
       notes: data.notes,
+      referralSource: referral.referral_source ?? null,
+      referralDetail: referral.referral_detail ?? null,
+      referredByMemberId: referral.referred_by_member_id ?? null,
+      referredByName,
       // `membership_types`/`coach`, nested inside each membership row, are
       // both to-one embeds — real PostgREST returns each as a single
       // object, not an array. The previous `[0]` indexing on those objects
