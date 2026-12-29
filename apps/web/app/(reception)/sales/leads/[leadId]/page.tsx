@@ -30,6 +30,7 @@ import { InteractionForm } from "../../../../../src/components/sales/interaction
 import { SALES_ROLES } from "../../../../../src/lib/staff-roles";
 import { StatusBadge, type StatusTone } from "../../../../../src/components/ui/status-badge";
 import { Phone, UserCheck } from "../../../../../src/components/ui/icons";
+import { GuestLeadBadge } from "../../../../../src/features/guests/guest-lead-badge";
 
 // Same labels and colours as the Leads list (display only).
 const LEAD_STATUS_LABEL: Record<string, string> = { new: "New", contacted: "Contacted", follow_up: "Follow-up", converted: "Converted", lost: "Lost" };
@@ -379,6 +380,7 @@ export default function LeadDetailPage() {
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="break-words text-2xl font-semibold tracking-tight text-ink">{detail.fullName}</h1>
               <StatusBadge label={LEAD_STATUS_LABEL[detail.status] ?? detail.status} tone={LEAD_STATUS_TONE[detail.status] ?? "neutral"} />
+              <GuestLeadBadge leadId={leadId} />
             </div>
             <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-13 text-ink-2">
               <span className="inline-flex items-center gap-1.5"><Phone className="h-3.5 w-3.5 text-muted" aria-hidden="true" />{detail.phone}</span>

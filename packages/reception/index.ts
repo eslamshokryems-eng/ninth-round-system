@@ -66,6 +66,8 @@ import { SupabasePerformanceReportRepository } from "./infrastructure/supabase-p
 import { SupabasePerformanceTargetRepository } from "./infrastructure/supabase-performance-target-repository";
 import { SupabaseMembershipFreezeRepository } from "./infrastructure/supabase-membership-freeze-repository";
 import { MembershipFreezes } from "./application/membership-freezes";
+import { SupabaseGuestVisitRepository } from "./infrastructure/supabase-guest-visit-repository";
+import { GuestVisits } from "./application/guest-visits";
 
 export type { DashboardStats } from "./domain/dashboard-stats";
 export type { DashboardRepository } from "./domain/dashboard-repository";
@@ -104,6 +106,16 @@ export {
   openFreeze,
 } from "./domain/membership-freeze";
 export { MembershipFreezes, validateFreezeInput } from "./application/membership-freezes";
+export type {
+  CheckInGuestInput,
+  CheckInGuestOutput,
+  GuestReportMonth,
+  GuestTopHost,
+  GuestVisit,
+  GuestVisitType,
+} from "./domain/guest-visit";
+export { GUEST_VISIT_TYPES, egMobileProgress, localEgMobile, normalizeEgMobile } from "./domain/guest-visit";
+export { GuestVisits, validateGuestInput } from "./application/guest-visits";
 export type { UpdateMemberInput } from "./domain/update-member";
 export type { CheckInHistoryEntry, CheckInMemberOutput, RecentCheckInEntry, TodayCheckInEntry } from "./domain/check-in";
 export type { UploadMemberPhotoInput, UploadMemberPhotoOutput } from "./domain/member-photo";
@@ -258,6 +270,9 @@ export function createReceptionModule(client: TypedSupabaseClient) {
     uploadMemberPhoto: new UploadMemberPhotoUseCase(memberPhotoRepository),
     expenses: new ExpensesManagement(new SupabaseExpensesManagementRepository(client)),
     membershipFreezes: new MembershipFreezes(new SupabaseMembershipFreezeRepository(client)),
+    guestVisits: new GuestVisits(new SupabaseGuestVisitRepository(client)),
+    /** Super admin: a package's guest passes (copied to each new membership of that package). */
+    updateMembershipTypeGuestPasses: (typeId: string, passes: number) => membershipTypesRepository.updateGuestPasses(typeId, passes),
     /** Super admin: a package's freeze allowance (copied to each new membership of that package). */
     updateMembershipTypeFreezeAllowance: (typeId: string, days: number, times: number) =>
       membershipTypesRepository.updateFreezeAllowance(typeId, days, times),

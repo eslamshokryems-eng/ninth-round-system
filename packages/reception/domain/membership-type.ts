@@ -8,4 +8,6 @@ export interface MembershipType {
   /** Freeze allowance copied to each membership sold with this package. */
   freezeDaysAllowed?: number;
   freezeTimesAllowed?: number;
+  /** Guest passes copied to each membership sold with this package. */
+  guestPassesIncluded?: number;
 }

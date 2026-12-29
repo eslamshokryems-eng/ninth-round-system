@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import type { DashboardStats, ExpiringMembership, RecentCheckInEntry, TodayCheckInEntry } from "@9thround/reception";
+import type { DashboardStats, ExpiringMembership, GuestVisit, RecentCheckInEntry, TodayCheckInEntry } from "@9thround/reception";
 import { useAuthStore } from "../../../src/features/auth/store";
 import { getReceptionModule } from "../../../src/lib/composition-root";
 import { StatCard } from "../../../src/components/ui/stat-card";
@@ -14,7 +14,8 @@ import { EmptyState } from "../../../src/components/ui/empty-state";
 import { SkeletonCardRow } from "../../../src/components/ui/loading-skeleton";
 import { CheckInTrendChart } from "../../../src/components/check-in-trend-chart";
 import { DashboardCheckInBox } from "../../../src/components/dashboard-check-in-box";
-import { formatDate, formatTime } from "../../../src/lib/dates";
+import { formatDate, formatTime, todayIso } from "../../../src/lib/dates";
+import { tabClass } from "../../../src/components/ui/tabs";
 import { BarChart3, CalendarClock, IdCard, ScanLine, UserPlus, Users, Wallet, XCircle } from "../../../src/components/ui/icons";
 
 const canSeeRevenue = (role: string | null) => role === "branch_manager" || role === "super_admin";
@@ -79,6 +80,9 @@ export default function DashboardPage() {
   const [recentCheckIns, setRecentCheckIns] = useState<RecentCheckInEntry[]>([]);
   const [isLoadingRecent, setIsLoadingRecent] = useState(true);
 
+  const [recentTab, setRecentTab] = useState<"members" | "guests">("members");
+  const [todayGuests, setTodayGuests] = useState<GuestVisit[]>([]);
+
   const [expiring, setExpiring] = useState<ExpiringMembership[]>([]);
   const [isLoadingExpiring, setIsLoadingExpiring] = useState(true);
 
@@ -100,8 +104,12 @@ export default function DashboardPage() {
     setIsLoadingRecent(true);
     const result = await getReceptionModule().listRecentCheckIns.execute();
     if (result.isOk) setRecentCheckIns(result.value);
+    if (branchId) {
+      const guests = await getReceptionModule().guestVisits.listForDay(branchId, todayIso());
+      if (guests.isOk) setTodayGuests(guests.value);
+    }
     setIsLoadingRecent(false);
-  }, []);
+  }, [branchId]);
 
   const loadExpiring = useCallback(async () => {
     if (!branchId) return;
@@ -215,7 +223,36 @@ export default function DashboardPage() {
               </Link>
             }
           />
-          {isLoadingRecent ? (
+          <div role="tablist" aria-label="Recent check-ins" className="mb-3 flex gap-5 border-b border-line">
+            <button type="button" role="tab" aria-selected={recentTab === "members"} className={tabClass(recentTab === "members")} onClick={() => setRecentTab("members")}>
+              Members ({recentCheckIns.length})
+            </button>
+            <button type="button" role="tab" aria-selected={recentTab === "guests"} className={tabClass(recentTab === "guests")} onClick={() => setRecentTab("guests")} data-testid="recent-guests-tab">
+              Guests ({todayGuests.length})
+            </button>
+          </div>
+          {recentTab === "guests" ? (
+            todayGuests.length === 0 ? (
+              <EmptyState message="No guests yet today." />
+            ) : (
+              <ul className="divide-y divide-line">
+                {todayGuests.slice(0, 8).map((g) => (
+                  <li key={g.visitId} className="flex items-center gap-3 py-2.5">
+                    <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-info-soft text-xs font-semibold text-info">
+                      {g.guestName.charAt(0).toUpperCase()}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium text-ink">{g.guestName}</p>
+                      <p className="text-xs text-muted">
+                        {formatTime(new Date(g.visitedAt))}
+                        {g.hostName ? ` · guest of ${g.hostName}` : g.visitType === "free_trial" ? " · free trial" : " · day pass"}
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )
+          ) : isLoadingRecent ? (
             <p className="text-sm text-muted">Loading…</p>
           ) : recentCheckIns.length === 0 ? (
             <EmptyState message="No check-ins yet today." />

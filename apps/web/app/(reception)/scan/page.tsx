@@ -9,6 +9,8 @@ import { Card } from "../../../src/components/ui/card";
 import { Button } from "../../../src/components/ui/button";
 import { TextField } from "../../../src/components/ui/text-field";
 import { QrScanner } from "../../../src/components/qr-scanner";
+import { Tabs } from "../../../src/components/ui/tabs";
+import { GuestCheckInForm } from "../../../src/features/guests/guest-check-in-form";
 
 // Same role split as check_in_member()'s own RLS
 // (20260806000006_check_ins.sql: reception/branch_manager/super_admin —
@@ -29,6 +31,8 @@ interface ScanResult {
  */
 export default function ScanCheckInPage() {
   const role = useAuthStore((state) => state.role);
+  const branchId = useAuthStore((state) => state.branchId);
+  const [tab, setTab] = useState<"member" | "guest">("member");
 
   const [isProcessing, setIsProcessing] = useState(false);
   const [result, setResult] = useState<ScanResult | null>(null);
@@ -77,8 +81,24 @@ export default function ScanCheckInPage() {
     <div className="mx-auto max-w-md space-y-6">
       <div>
         <h1 className="text-2xl font-semibold text-ink">Scan Check-In</h1>
-        <p className="text-sm text-muted">Point the camera at the member&apos;s QR code.</p>
+        <p className="text-sm text-muted">
+          {tab === "member" ? "Point the camera at the member\u2019s QR code." : "Guests: a member\u2019s guest uses one of their passes and goes to Sales as a lead."}
+        </p>
       </div>
+
+      <Tabs
+        label="Check-in type"
+        items={[
+          { id: "member", label: "Member" },
+          { id: "guest", label: "Guest" },
+        ]}
+        value={tab}
+        onChange={setTab}
+      />
+
+      {tab === "guest" ? <GuestCheckInForm branchId={branchId} /> : null}
+      {tab === "member" ? (
+      <>
 
       <QrScanner onDecode={(text) => void handleCode(text)} isPaused={isProcessing || result !== null} />
 
@@ -120,6 +140,8 @@ export default function ScanCheckInPage() {
           </Button>
         </form>
       </div>
+      </>
+      ) : null}
     </div>
   );
 }
