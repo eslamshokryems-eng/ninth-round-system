@@ -342,7 +342,10 @@ begin
     v_lead_created := true;
   else
     update public.leads
-       set assigned_to = coalesce(v_lead.assigned_to, v_owner),
+       -- Production's trg_enforce_lead_assignment_rules lets only a branch manager or super admin
+       -- assign a lead to someone else, so reception leaves an unassigned lead in the branch pool.
+       set assigned_to = case when v_lead.assigned_to is null and v_role in ('branch_manager', 'super_admin')
+                              then v_owner else v_lead.assigned_to end,
            status = case when v_lead.status = 'lost' then 'follow_up'::public.lead_status else v_lead.status end,
            referred_by_member_id = coalesce(v_lead.referred_by_member_id, v_host.id)
      where id = v_lead.id

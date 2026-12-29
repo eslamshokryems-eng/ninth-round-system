@@ -144,3 +144,18 @@ select st.eq('G10c', 'top host: Host One, 1 guest, 1 converted', (select host_na
 select st.eq('G10d', 'reception cannot read the report', st.err_has(st.try($q$select * from public.guest_visit_report('9e570000-0000-4000-8000-0000000000b1', public.cairo_today() - 30, public.cairo_today())$q$), 'NOT_AUTHORIZED'), 'ok');
 :su
 select st.eq('G11', 'audit rows for guest check-ins', (select (count(*) >= 5)::text from public.admin_audit_log where action = 'guest_check_in'), 'true');
+
+-- G12: an existing UNASSIGNED lead. Production's trg_enforce_lead_assignment_rules lets only a manager or
+-- super admin assign a lead to someone else, so reception's visit leaves it in the branch pool.
+insert into public.leads (id, branch_id, full_name, phone, source, status) values
+  ('9e570000-0000-4000-8000-0000000009a1', '9e570000-0000-4000-8000-0000000000b1', 'Pool Lead One', '01099990001', 'walk_in', 'new'),
+  ('9e570000-0000-4000-8000-0000000009a2', '9e570000-0000-4000-8000-0000000000b1', 'Pool Lead Two', '01099990002', 'walk_in', 'new')
+  on conflict do nothing;
+:rec
+select st.eq('G12', 'reception: visit for an existing unassigned lead works', st.try($q$select * from public.check_in_guest('9e570000-0000-4000-8000-0000000000b1','free_trial','Pool Lead One','01099990001',null,null)$q$), 'ok');
+:mgr
+select st.eq('G12b', 'manager: visit for an existing unassigned lead works', st.try($q$select * from public.check_in_guest('9e570000-0000-4000-8000-0000000000b1','free_trial','Pool Lead Two','01099990002',null,null)$q$), 'ok');
+:su
+select st.eq('G12c', 'reception left it unassigned; manager gave it to a salesperson',
+  (select (select coalesce(assigned_to::text, 'none') from public.leads where id = '9e570000-0000-4000-8000-0000000009a1') || ' ' ||
+          (select (assigned_to is not null)::text from public.leads where id = '9e570000-0000-4000-8000-0000000009a2')), 'none true');
