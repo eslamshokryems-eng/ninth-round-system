@@ -48,6 +48,13 @@ export class SupabaseRegistrationRepository implements RegistrationRepository {
         p_sold_by: input.soldBy,
         ...saleTermsRpcArgs(input.terms),
         ...(input.terms ? { p_phone_2: input.phone2 ?? null } : {}),
+        ...(input.referral
+          ? {
+              p_referral_source: input.referral.source,
+              p_referral_detail: input.referral.detail?.trim() || null,
+              p_referred_by_member_id: input.referral.referredByMemberId,
+            }
+          : {}),
       } as never)
       .single();
 

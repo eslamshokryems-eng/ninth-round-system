@@ -7,16 +7,21 @@ import { RevenueTab } from "./revenue-tab";
 import { MembershipsTab } from "./memberships-tab";
 import { SalesTab } from "./sales-tab";
 import { GuestsTab } from "./guests-tab";
+import { SourcesTab } from "./sources-tab";
 import { TAB_LIST_CLASS, tabClass } from "../../../src/components/ui/tabs";
 
-type Tab = "revenue" | "memberships" | "sales" | "guests";
+type Tab = "revenue" | "memberships" | "sales" | "guests" | "sources";
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "revenue", label: "Revenue" },
   { id: "memberships", label: "Memberships" },
   { id: "sales", label: "Sales" },
   { id: "guests", label: "Guests" },
+  { id: "sources", label: "Members by source" },
 ];
+
+/** Sales employees open Reports for their own sales by source only (members_by_source_report scopes it to them). */
+const SALES_TABS = TABS.filter((t) => t.id === "sources");
 
 /**
  * Reports — real data, date-range filtered, exportable to Excel. Branch
@@ -27,9 +32,11 @@ const TABS: { id: Tab; label: string }[] = [
  */
 export default function ReportsPage() {
   const role = useAuthStore((state) => state.role);
-  const [tab, setTab] = useState<Tab>("revenue");
+  const isSales = role === "sales_employee";
+  const [tab, setTab] = useState<Tab>(isSales ? "sources" : "revenue");
+  const tabs = isSales ? SALES_TABS : TABS;
 
-  if (role !== "branch_manager" && role !== "super_admin") {
+  if (role !== "branch_manager" && role !== "super_admin" && !isSales) {
     return (
       <div className="mx-auto max-w-2xl">
         <Card>
@@ -44,7 +51,7 @@ export default function ReportsPage() {
       <h1 className="mb-6 text-2xl font-semibold text-ink">Reports</h1>
 
       <div className={TAB_LIST_CLASS}>
-        {TABS.map((t) => (
+        {tabs.map((t) => (
           <button
             key={t.id}
             type="button"
@@ -56,10 +63,11 @@ export default function ReportsPage() {
         ))}
       </div>
 
-      {tab === "revenue" ? <RevenueTab /> : null}
-      {tab === "memberships" ? <MembershipsTab /> : null}
-      {tab === "sales" ? <SalesTab /> : null}
-      {tab === "guests" ? <GuestsTab /> : null}
+      {tab === "revenue" && !isSales ? <RevenueTab /> : null}
+      {tab === "memberships" && !isSales ? <MembershipsTab /> : null}
+      {tab === "sales" && !isSales ? <SalesTab /> : null}
+      {tab === "guests" && !isSales ? <GuestsTab /> : null}
+      {tab === "sources" ? <SourcesTab /> : null}
     </div>
   );
 }

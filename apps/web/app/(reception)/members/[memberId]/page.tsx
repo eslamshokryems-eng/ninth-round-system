@@ -23,6 +23,7 @@ import { CalendarDays, Phone } from "../../../../src/components/ui/icons";
 import { deriveMembershipStatus } from "../../../../src/lib/membership-status";
 import { FreezePanel } from "../../../../src/features/membership-freeze/freeze-panel";
 import { BalancePanel } from "../../../../src/features/sale-form/balance-panel";
+import { MemberReferralLine } from "../../../../src/features/referral/member-referral";
 import { bonusLabel } from "@9thround/shared-kernel";
 import { GuestPassesPanel } from "../../../../src/features/guests/guest-passes-panel";
 import { checkInErrorText } from "../../../../src/features/membership-freeze/check-in-error";
@@ -503,6 +504,9 @@ export default function MemberDetailPage() {
                   {activeMembership.membershipTypeName} · until {formatDate(activeMembership.endDate)}
                 </span>
               ) : null}
+            </div>
+            <div className="mt-2">
+              <MemberReferralLine detail={detail} canEdit={!!role && role !== "coach"} onSaved={() => void loadDetail()} />
             </div>
           </div>
         </div>

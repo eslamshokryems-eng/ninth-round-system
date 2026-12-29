@@ -42,5 +42,10 @@ export interface MemberDetail {
   emergencyContactPhone: string | null;
   address: string | null;
   notes: string | null;
+  /** How they heard about us (20261229000004); null = Unknown. */
+  referralSource?: string | null;
+  referralDetail?: string | null;
+  referredByMemberId?: string | null;
+  referredByName?: string | null;
   membershipHistory: MembershipHistoryEntry[];
 }

@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useState, type ChangeEvent } from "react";
 import Link from "next/link";
-import { egMobileProgress, type Gender, type MembershipType, type ProgramType } from "@9thround/reception";
+import { egMobileProgress, referralProblem, type Gender, type MembershipType, type ProgramType } from "@9thround/reception";
+import { EMPTY_REFERRAL, ReferralFields, toMemberReferral } from "../../../../src/features/referral/referral-fields";
 import type { StaffCandidate } from "@9thround/identity";
 import { useAuthStore } from "../../../../src/features/auth/store";
 import { getReceptionModule } from "../../../../src/lib/composition-root";
@@ -54,6 +55,7 @@ export default function AddMemberPage() {
   const [phone, setPhone] = useState("");
   const [phone2, setPhone2] = useState("");
   const [phoneTakenBy, setPhoneTakenBy] = useState<string | null>(null);
+  const [referral, setReferral] = useState(EMPTY_REFERRAL);
   const [gender, setGender] = useState<Gender | null>(null);
   const [dateOfBirth, setDateOfBirth] = useState("");
   const [nationalId, setNationalId] = useState("");
@@ -144,6 +146,7 @@ export default function AddMemberPage() {
     (phone2.trim() === "" || phone2Check.isValid) &&
     membershipTypeId !== null &&
     summary.terms !== null &&
+    referralProblem(toMemberReferral(referral)) === null &&
     salesPerson !== null &&
     isIsoDate(startDate) &&
     dateOfBirth !== INVALID_DATE;
@@ -193,6 +196,7 @@ export default function AddMemberPage() {
       paymentMethod: mainPaymentMethod(summary.terms),
       terms: summary.terms,
       phone2: phone2.trim() || null,
+      referral: toMemberReferral(referral),
       notes: notes.trim() || null,
       address: address.trim() || null,
       emergencyContactName: emergencyContactName.trim() || null,
@@ -301,6 +305,7 @@ export default function AddMemberPage() {
           <TextField label="Emergency Contact Name" value={emergencyContactName} onChange={(e) => setEmergencyContactName(e.target.value)} />
           <TextField label="Emergency Contact Phone" value={emergencyContactPhone} onChange={(e) => setEmergencyContactPhone(e.target.value)} />
         </div>
+        <ReferralFields value={referral} onChange={setReferral} />
         <div>
           <p className="mb-2 text-xs font-medium text-muted">Gender</p>
           <div className="grid gap-3 sm:grid-cols-3">
