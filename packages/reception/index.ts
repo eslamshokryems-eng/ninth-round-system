@@ -69,6 +69,7 @@ import { MembershipFreezes } from "./application/membership-freezes";
 import { SupabaseGuestVisitRepository } from "./infrastructure/supabase-guest-visit-repository";
 import { GuestVisits } from "./application/guest-visits";
 import { SupabaseReferralSourceRepository } from "./infrastructure/supabase-referral-source-repository";
+import { SupabaseCheckInAnalyticsRepository } from "./infrastructure/supabase-check-in-analytics-repository";
 import { SupabaseMembershipBalanceRepository } from "./infrastructure/supabase-membership-balance-repository";
 
 export type { DashboardStats } from "./domain/dashboard-stats";
@@ -119,6 +120,8 @@ export type {
 export { GUEST_VISIT_TYPES, egMobileProgress, localEgMobile, normalizeEgMobile } from "./domain/guest-visit";
 export { GuestVisits, validateGuestInput } from "./application/guest-visits";
 export type { MemberReferral, ReferralSource, SourceReportRow } from "./domain/referral-source";
+export type { CheckInAnalyticsQuery, CheckInStats, CheckInTimelineEntry } from "./domain/check-in-analytics";
+export { GYM_WEEKDAYS, groupByDay, gymWeek, gymWeekday, heatmapGrid, shiftDays } from "./domain/check-in-analytics";
 export { REFERRAL_SOURCES, SOCIAL_PLATFORMS, referralLine, referralProblem, referralSourceLabel, sourceReportTotals } from "./domain/referral-source";
 export type { CollectBalanceInput, CollectBalanceOutput, MembershipBalance } from "./domain/membership-balance";
 export type { UpdateMemberInput } from "./domain/update-member";
@@ -277,6 +280,7 @@ export function createReceptionModule(client: TypedSupabaseClient) {
     membershipFreezes: new MembershipFreezes(new SupabaseMembershipFreezeRepository(client)),
     guestVisits: new GuestVisits(new SupabaseGuestVisitRepository(client)),
     referralSources: new SupabaseReferralSourceRepository(client),
+    checkInAnalytics: new SupabaseCheckInAnalyticsRepository(client),
     /** Flexible sale form: money still due, and paying it later. */
     membershipBalances: new SupabaseMembershipBalanceRepository(client),
     /** Super admin: a package's guest passes (copied to each new membership of that package). */
