@@ -16,6 +16,10 @@ export interface MembershipHistoryEntry {
   coachFullName: string | null;
   sessionCount: number | null;
   programType: ProgramType | null;
+  /** Freeze allowance on this membership (20261229000001_membership_freeze.sql). */
+  freezeDaysAllowed?: number;
+  freezeTimesAllowed?: number;
+  freezeDaysUsed?: number;
 }
 
 export interface MemberDetail {

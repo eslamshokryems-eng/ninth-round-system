@@ -3,6 +3,24 @@ import type { Result } from "@9thround/shared-kernel";
 import type { TypedSupabaseClient } from "@9thround/supabase-client";
 import type { ExpiringMembershipRepository } from "../domain/expiring-membership-repository";
 import type { ExpiringMembership, ExpiringMembershipExport } from "../domain/expiring-membership";
+import { frozenUntil } from "../domain/membership-freeze";
+
+interface FreezeEmbed {
+  start_date: string;
+  planned_days: number;
+  end_date: string | null;
+  cancelled_at: string | null;
+}
+
+/** A membership frozen today is not "expiring" (its end date already moved; reminders wait until it is back). */
+function isFrozenToday(freezes: FreezeEmbed[] | null | undefined): boolean {
+  const input = {
+    daysAllowed: 0,
+    daysUsed: 0,
+    freezes: (freezes ?? []).map((f) => ({ startDate: f.start_date, plannedDays: f.planned_days, endDate: f.end_date, cancelledAt: f.cancelled_at })),
+  };
+  return frozenUntil(input, todayIso()) !== null;
+}
 
 function todayIso(): string {
   return new Date().toISOString().slice(0, 10);
@@ -27,6 +45,7 @@ interface ExpiringMembershipRow {
   // field it infers resolves to `any`, so casting to this hand-written,
   // correct-by-construction shape is not fighting a real type guarantee.
   members: { full_name: string | null; phone: string | null } | null;
+  membership_freezes?: FreezeEmbed[] | null;
 }
 
 export class SupabaseExpiringMembershipRepository implements ExpiringMembershipRepository {
@@ -37,7 +56,7 @@ export class SupabaseExpiringMembershipRepository implements ExpiringMembershipR
     // (current_date through current_date + 6) so this list and that count never disagree.
     const { data, error } = await this.client
       .from("memberships")
-      .select("id, member_id, membership_number, end_date, members (full_name, phone)")
+      .select("id, member_id, membership_number, end_date, members (full_name, phone), membership_freezes (start_date, planned_days, end_date, cancelled_at)")
       .eq("branch_id", branchId)
       .eq("status", "active")
       .gte("end_date", todayIso())
@@ -56,7 +75,7 @@ export class SupabaseExpiringMembershipRepository implements ExpiringMembershipR
     // real production bug (confirmed live on the Expiring page), not just
     // defensive typing.
     return ok(
-      (data as unknown as ExpiringMembershipRow[]).map((row) => ({
+      (data as unknown as ExpiringMembershipRow[]).filter((row) => !isFrozenToday(row.membership_freezes)).map((row) => ({
         membershipId: row.id,
         memberId: row.member_id,
         memberFullName: row.members?.full_name ?? "—",
@@ -74,7 +93,7 @@ export class SupabaseExpiringMembershipRepository implements ExpiringMembershipR
     for (let fromRow = 0; ; fromRow += PAGE) {
       const { data, error } = await this.client
         .from("memberships")
-        .select("id, member_id, membership_number, start_date, end_date, status, members (full_name, phone, member_code), membership_type:membership_types (name), branch:branches (name)")
+        .select("id, member_id, membership_number, start_date, end_date, status, members (full_name, phone, member_code), membership_type:membership_types (name), branch:branches (name), membership_freezes (start_date, planned_days, end_date, cancelled_at)")
         .eq("branch_id", branchId)
         .eq("status", "active")
         .gte("end_date", todayIso())
@@ -87,6 +106,7 @@ export class SupabaseExpiringMembershipRepository implements ExpiringMembershipR
       }
       const rows = data as unknown as ExpiringExportRow[];
       for (const row of rows) {
+        if (isFrozenToday(row.membership_freezes)) continue;
         out.push({
           membershipId: row.id,
           memberId: row.member_id,
@@ -117,4 +137,5 @@ interface ExpiringExportRow {
   members: { full_name: string | null; phone: string | null; member_code: string | null } | null;
   membership_type: { name: string | null } | null;
   branch: { name: string | null } | null;
+  membership_freezes?: FreezeEmbed[] | null;
 }

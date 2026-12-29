@@ -20,6 +20,8 @@ import { useSelfSeller } from "../../../../src/lib/self-seller";
 import { StatusBadge, type StatusTone } from "../../../../src/components/ui/status-badge";
 import { CalendarDays, Phone } from "../../../../src/components/ui/icons";
 import { deriveMembershipStatus } from "../../../../src/lib/membership-status";
+import { FreezePanel } from "../../../../src/features/membership-freeze/freeze-panel";
+import { checkInErrorText } from "../../../../src/features/membership-freeze/check-in-error";
 
 const CAN_DELETE_MEMBER = new Set(["branch_manager", "super_admin"]);
 /** Who can take money on this page (renew / add package / upgrade) and see membership prices. Sales employees can too (decision 2026-12-26): each seller enters the receipt for the money they collected, from their own account, and is locked as its seller (useSelfSeller). Coaches keep the read-only view. */
@@ -81,6 +83,7 @@ export default function MemberDetailPage() {
 
   const [isQrVisible, setIsQrVisible] = useState(false);
   const [checkInFeedback, setCheckInFeedback] = useState<{ text: string; isError: boolean } | null>(null);
+  const [freezeNotice, setFreezeNotice] = useState<string | null>(null);
   const [isCheckingIn, setIsCheckingIn] = useState(false);
 
   const [checkInHistory, setCheckInHistory] = useState<CheckInHistoryEntry[]>([]);
@@ -232,7 +235,7 @@ export default function MemberDetailPage() {
     const result = await getReceptionModule().checkInMember.execute(memberId);
     setIsCheckingIn(false);
     if (result.isErr) {
-      setCheckInFeedback({ text: translateErrorCode(result.error.code), isError: true });
+      setCheckInFeedback({ text: checkInErrorText(result.error), isError: true });
       return;
     }
     setCheckInFeedback({ text: result.value.alreadyCheckedIn ? "Already checked in today." : "Checked in.", isError: false });
@@ -551,6 +554,21 @@ export default function MemberDetailPage() {
         ) : null}
       </div>
       </Card>
+
+      {freezeNotice ? <p className="text-sm text-gold" data-testid="freeze-notice">{freezeNotice}</p> : null}
+
+      {activeMembership && role && role !== "coach" ? (
+        <FreezePanel
+          memberId={memberId}
+          membership={activeMembership}
+          role={role}
+          onChanged={(notice) => {
+            setFreezeNotice(notice);
+            void loadDetail();
+          }}
+          onCheckIn={handleCheckIn}
+        />
+      ) : null}
 
       {isDeleteConfirmOpen ? (
         <Card className="space-y-3 border-danger/40">

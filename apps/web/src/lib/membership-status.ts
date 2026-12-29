@@ -1,7 +1,7 @@
 import type { MembershipStatus } from "@9thround/reception";
 
 export interface DerivedMembershipStatus {
-  text: "No membership" | "Expired" | "Expiring Soon" | "Active";
+  text: "No membership" | "Expired" | "Expiring Soon" | "Active" | "Frozen";
   className: string;
 }
 
@@ -15,9 +15,12 @@ export interface DerivedMembershipStatus {
 export function deriveMembershipStatus(
   status: MembershipStatus | null,
   endDate: string | null,
+  /** First day back when the membership is frozen today (MemberSearchResult.frozenUntil); "Frozen" wins over the rest. */
+  frozenUntil: string | null = null,
 ): DerivedMembershipStatus {
   if (status === null) return { text: "No membership", className: "text-muted" };
   if (status === "expired" || status === "cancelled") return { text: "Expired", className: "text-danger" };
+  if (frozenUntil) return { text: "Frozen", className: "text-info" };
   if (endDate) {
     const daysLeft = Math.ceil((new Date(endDate).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
     // A negative daysLeft means end_date has already passed. This has to be

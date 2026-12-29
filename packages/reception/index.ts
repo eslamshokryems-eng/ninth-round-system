@@ -64,6 +64,8 @@ import { SupabaseRevenueReportRepository } from "./infrastructure/supabase-reven
 import { SupabaseMembershipsReportRepository } from "./infrastructure/supabase-memberships-report-repository";
 import { SupabasePerformanceReportRepository } from "./infrastructure/supabase-performance-report-repository";
 import { SupabasePerformanceTargetRepository } from "./infrastructure/supabase-performance-target-repository";
+import { SupabaseMembershipFreezeRepository } from "./infrastructure/supabase-membership-freeze-repository";
+import { MembershipFreezes } from "./application/membership-freezes";
 
 export type { DashboardStats } from "./domain/dashboard-stats";
 export type { DashboardRepository } from "./domain/dashboard-repository";
@@ -82,6 +84,26 @@ export type {
   SellAdditionalMembershipOutput,
 } from "./domain/additional-membership";
 export type { MemberDetail, MembershipHistoryEntry } from "./domain/member-detail";
+export type {
+  FreezeAllowance,
+  FreezeMembershipInput,
+  FreezeState,
+  MembershipFreeze,
+  SetFreezeAllowanceInput,
+} from "./domain/membership-freeze";
+export {
+  addDaysToIso,
+  currentFreeze,
+  daysBetweenIso,
+  freezeDaysLeft,
+  freezeReturnDate,
+  freezeState,
+  freezeTimesUsed,
+  frozenUntil,
+  isWithinAllowance,
+  openFreeze,
+} from "./domain/membership-freeze";
+export { MembershipFreezes, validateFreezeInput } from "./application/membership-freezes";
 export type { UpdateMemberInput } from "./domain/update-member";
 export type { CheckInHistoryEntry, CheckInMemberOutput, RecentCheckInEntry, TodayCheckInEntry } from "./domain/check-in";
 export type { UploadMemberPhotoInput, UploadMemberPhotoOutput } from "./domain/member-photo";
@@ -235,6 +257,10 @@ export function createReceptionModule(client: TypedSupabaseClient) {
     checkInByQrCode: new CheckInByQrCodeUseCase(memberSearchRepository, checkInRepository),
     uploadMemberPhoto: new UploadMemberPhotoUseCase(memberPhotoRepository),
     expenses: new ExpensesManagement(new SupabaseExpensesManagementRepository(client)),
+    membershipFreezes: new MembershipFreezes(new SupabaseMembershipFreezeRepository(client)),
+    /** Super admin: a package's freeze allowance (copied to each new membership of that package). */
+    updateMembershipTypeFreezeAllowance: (typeId: string, days: number, times: number) =>
+      membershipTypesRepository.updateFreezeAllowance(typeId, days, times),
     recordExpense: new RecordExpenseUseCase(expenseRepository),
     listExpenses: new ListExpensesUseCase(expenseRepository),
     recordEquipmentSale: new RecordEquipmentSaleUseCase(equipmentSaleRepository),

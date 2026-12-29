@@ -41,6 +41,11 @@ export class SupabaseCheckInRepository implements CheckInRepository {
       if (error.message.includes("NO_ACTIVE_MEMBERSHIP")) {
         return err(domainError("NO_ACTIVE_MEMBERSHIP", "This member has no active membership."));
       }
+      if (error.message.includes("MEMBERSHIP_FROZEN")) {
+        // The message is the first day back ("YYYY-MM-DD"), so screens can name it.
+        const until = /\d{4}-\d{2}-\d{2}/.exec(error.message)?.[0] ?? "";
+        return err(domainError("MEMBERSHIP_FROZEN", until));
+      }
       return err(domainError("CHECK_IN_FAILED", error.message));
     }
 

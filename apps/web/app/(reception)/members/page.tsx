@@ -14,7 +14,9 @@ import { FilterBar } from "../../../src/components/ui/filter-bar";
 import { EmptyState } from "../../../src/components/ui/empty-state";
 import { StatusBadge, membershipStatusTone } from "../../../src/components/ui/status-badge";
 import { SkeletonTable } from "../../../src/components/ui/loading-skeleton";
-import { isIsoDate } from "../../../src/lib/dates";
+import { addDaysIso, formatDate, isIsoDate } from "../../../src/lib/dates";
+import { Snowflake } from "../../../src/components/ui/icons";
+import { checkInErrorText } from "../../../src/features/membership-freeze/check-in-error";
 import { DateField } from "../../../src/components/ui/date-field";
 import { ExportExcelButton } from "../../../src/components/ui/export-excel-button";
 import { usePermission } from "../../../src/lib/use-permission";
@@ -25,14 +27,18 @@ const deriveStatus = deriveMembershipStatus;
 
 const PAGE_SIZE = 15;
 
-type StatusFilter = "all" | "Active" | "Expiring Soon" | "Expired" | "No membership";
+type StatusFilter = "all" | "Active" | "Expiring Soon" | "Expired" | "Frozen" | "No membership";
 
-const STATUS_FILTER_OPTIONS: StatusFilter[] = ["all", "Active", "Expiring Soon", "Expired", "No membership"];
+const STATUS_FILTER_OPTIONS: StatusFilter[] = ["all", "Active", "Expiring Soon", "Expired", "Frozen", "No membership"];
+
+function memberStatus(member: MemberSearchResult) {
+  return deriveStatus(member.activeMembershipStatus, member.activeMembershipEndDate, member.frozenUntil ?? null);
+}
 
 /** The page's Status + Expiration filters — one function so the table and Export to Excel can never disagree. */
 function matchesFilters(member: MemberSearchResult, statusFilter: StatusFilter, fromDate: string, toDate: string): boolean {
   if (statusFilter !== "all") {
-    const status = deriveStatus(member.activeMembershipStatus, member.activeMembershipEndDate).text;
+    const status = memberStatus(member).text;
     if (status !== statusFilter) return false;
   }
   if (fromDate || toDate) {
@@ -57,7 +63,9 @@ const EXPORT_COLUMNS: ExportColumn<MemberExportRow>[] = [
   { header: "Membership Type", value: (m) => m.membershipTypeName ?? "", width: 20 },
   { header: "Start Date", value: (m) => m.membershipStartDate, type: "date" },
   { header: "End Date", value: (m) => m.activeMembershipEndDate, type: "date" },
-  { header: "Membership Status", value: (m) => deriveStatus(m.activeMembershipStatus, m.activeMembershipEndDate).text, width: 18 },
+  { header: "Membership Status", value: (m) => memberStatus(m).text, width: 18 },
+  { header: "Frozen Until", value: (m) => m.frozenUntil ?? null, type: "date" },
+  { header: "Freeze Days Left", value: (m) => m.freezeDaysLeft ?? null, width: 14 },
   { header: "Branch", value: (m) => m.branchName ?? "", width: 18 },
 ];
 
@@ -138,7 +146,7 @@ export default function MembersPage() {
     setCheckInFeedback(null);
     const result = await getReceptionModule().checkInMember.execute(memberId);
     if (result.isErr) {
-      setCheckInFeedback({ memberId, text: translateErrorCode(result.error.code), isError: true });
+      setCheckInFeedback({ memberId, text: checkInErrorText(result.error), isError: true });
       return;
     }
     setCheckInFeedback({ memberId, text: result.value.alreadyCheckedIn ? "Already checked in today." : "Checked in.", isError: false });
@@ -240,7 +248,7 @@ export default function MembersPage() {
               </thead>
               <tbody>
                 {pagedRows.map((member) => {
-                  const status = deriveStatus(member.activeMembershipStatus, member.activeMembershipEndDate);
+                  const status = memberStatus(member);
                   const feedback = checkInFeedback?.memberId === member.memberId ? checkInFeedback : null;
                   return (
                     <tr key={member.memberId} className="border-t border-line hover:bg-surface-subtle">
@@ -252,7 +260,22 @@ export default function MembersPage() {
                       <td className="px-4 py-3 text-muted">{member.phone}</td>
                       <td className="px-4 py-3 text-muted">{member.memberCode}</td>
                       <td className="px-4 py-3">
-                        <StatusBadge label={status.text} tone={membershipStatusTone(status.text)} />
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <StatusBadge
+                            label={status.text === "Frozen" && member.frozenUntil ? `Frozen until ${formatDate(addDaysIso(member.frozenUntil, -1))}` : status.text}
+                            tone={membershipStatusTone(status.text)}
+                          />
+                          {member.freezeDaysLeft !== null && member.freezeDaysLeft !== undefined ? (
+                            <span
+                              className="inline-flex items-center gap-1 text-xs text-info"
+                              title="Freeze days left on this membership"
+                              data-testid="freeze-days-left"
+                            >
+                              <Snowflake className="h-3.5 w-3.5" aria-hidden="true" />
+                              {member.freezeDaysLeft} day{member.freezeDaysLeft === 1 ? "" : "s"}
+                            </span>
+                          ) : null}
+                        </div>
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-3">
